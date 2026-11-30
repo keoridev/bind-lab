@@ -84,10 +84,30 @@ export interface VirtualKeyDef {
   finger: FingerId;
   hasBump?: boolean;
   widthClass?: string;
+  guide?: string;
 }
 
+export const KEY_GUIDE_DESCRIPTIONS: Record<string, string> = {
+  Space:
+    "Пробел (Space) — самая длинная клавиша внизу. Делает отступ между словами.",
+  Backspace:
+    "Backspace — в правом верхнем углу буквенного блока. Стирает лишний символ слева от курсора.",
+  Enter:
+    "Enter — крупная клавиша справа. Переносит курсор на новую строку или подтверждает действие.",
+  ShiftLeft:
+    "Левый Shift — в нижнем левом углу. Зажми и нажми букву правой руки, чтобы написать её заглавной.",
+  ShiftRight:
+    "Правый Shift — в нижнем правом углу. Зажми и нажми букву левой руки, чтобы написать её заглавной.",
+  CapsLock:
+    "Caps Lock — слева над Shift. Включает режим всех заглавных букв (не забудь выключить после слова).",
+  Tab:
+    "Tab — слева над Caps Lock. Делает большой отступ или переключает поля формы.",
+  Delete:
+    "Delete (Del) — справа от блока букв. Удаляет символ справа от курсора или выбранный файл.",
+};
+
 export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
-  // Цифровой ряд
+  // Цифровой ряд + Backspace + Delete
   [
     { code: "Digit1", ru: "1", ruShift: "!", en: "1", enShift: "!", finger: "lp" },
     { code: "Digit2", ru: "2", ruShift: '"', en: "2", enShift: "@", finger: "lr" },
@@ -101,9 +121,12 @@ export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
     { code: "Digit0", ru: "0", ruShift: ")", en: "0", enShift: ")", finger: "rp" },
     { code: "Minus", ru: "-", ruShift: "_", en: "-", enShift: "_", finger: "rp" },
     { code: "Equal", ru: "=", ruShift: "+", en: "=", enShift: "+", finger: "rp" },
+    { code: "Backspace", ru: "Backspace", en: "Backspace", finger: "rp", widthClass: "w-24" },
+    { code: "Delete", ru: "Del", en: "Del", finger: "rp", widthClass: "w-12" },
   ],
-  // Верхний буквенный ряд
+  // Tab + Верхний буквенный ряд
   [
+    { code: "Tab", ru: "Tab", en: "Tab", finger: "lp", widthClass: "w-14" },
     { code: "KeyQ", ru: "й", ruShift: "Й", en: "q", enShift: "Q", finger: "lp" },
     { code: "KeyW", ru: "ц", ruShift: "Ц", en: "w", enShift: "W", finger: "lr" },
     { code: "KeyE", ru: "у", ruShift: "У", en: "e", enShift: "E", finger: "lm" },
@@ -117,8 +140,9 @@ export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
     { code: "BracketLeft", ru: "х", ruShift: "Х", en: "[", enShift: "{", finger: "rp" },
     { code: "BracketRight", ru: "ъ", ruShift: "Ъ", en: "]", enShift: "}", finger: "rp" },
   ],
-  // Домашний ряд
+  // CapsLock + Домашний ряд + Enter
   [
+    { code: "CapsLock", ru: "Caps", en: "Caps", finger: "lp", widthClass: "w-16" },
     { code: "KeyA", ru: "ф", ruShift: "Ф", en: "a", enShift: "A", finger: "lp" },
     { code: "KeyS", ru: "ы", ruShift: "Ы", en: "s", enShift: "S", finger: "lr" },
     { code: "KeyD", ru: "в", ruShift: "В", en: "d", enShift: "D", finger: "lm" },
@@ -130,10 +154,11 @@ export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
     { code: "KeyL", ru: "д", ruShift: "Д", en: "l", enShift: "L", finger: "rr" },
     { code: "Semicolon", ru: "ж", ruShift: "Ж", en: ";", enShift: ":", finger: "rp" },
     { code: "Quote", ru: "э", ruShift: "Э", en: "'", enShift: '"', finger: "rp" },
+    { code: "Enter", ru: "Enter", en: "Enter", finger: "rp", widthClass: "w-20" },
   ],
   // Нижний ряд + Shift
   [
-    { code: "ShiftLeft", ru: "Shift", en: "Shift", finger: "lp", widthClass: "w-16" },
+    { code: "ShiftLeft", ru: "Shift", en: "Shift", finger: "lp", widthClass: "w-20" },
     { code: "KeyZ", ru: "я", ruShift: "Я", en: "z", enShift: "Z", finger: "lp" },
     { code: "KeyX", ru: "ч", ruShift: "Ч", en: "x", enShift: "X", finger: "lr" },
     { code: "KeyC", ru: "с", ruShift: "С", en: "c", enShift: "C", finger: "lm" },
@@ -144,11 +169,11 @@ export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
     { code: "Comma", ru: "б", ruShift: "Б", en: ",", enShift: "<", finger: "rm" },
     { code: "Period", ru: "ю", ruShift: "Ю", en: ".", enShift: ">", finger: "rr" },
     { code: "Slash", ru: ".", ruShift: ",", en: "/", enShift: "?", finger: "rp" },
-    { code: "ShiftRight", ru: "Shift", en: "Shift", finger: "rp", widthClass: "w-16" },
+    { code: "ShiftRight", ru: "Shift", en: "Shift", finger: "rp", widthClass: "w-20" },
   ],
   // Пробел
   [
-    { code: "Space", ru: "Пробел", en: "Space", finger: "thumb", widthClass: "w-64" },
+    { code: "Space", ru: "Пробел", en: "Space", finger: "thumb", widthClass: "w-72" },
   ],
 ];
 
@@ -169,6 +194,14 @@ export function findKeyForChar(
     return {
       code: "Space",
       finger: "thumb",
+      needsShift: false,
+      shiftCode: null,
+    };
+  }
+  if (char === "\n") {
+    return {
+      code: "Enter",
+      finger: "rp",
       needsShift: false,
       shiftCode: null,
     };
@@ -206,9 +239,42 @@ export interface TypingExercise {
   ru: string;
   en: string;
   forcedLayout?: TypingLayout;
+  callout?: string;
+  mode?: "standard" | "backspace_fix" | "capslock_word";
+  initialTextRu?: string;
+  initialTextEn?: string;
 }
 
 export const TYPING_EXERCISES: Record<string, TypingExercise> = {
+  typ_space: {
+    ru: "кот дом",
+    en: "cat dog",
+    callout: "Самая длинная клавиша внизу — делает отступ между словами",
+  },
+  typ_backspace: {
+    ru: "кот",
+    en: "cat",
+    mode: "backspace_fix",
+    initialTextRu: "котт",
+    initialTextEn: "catt",
+    callout: "Стирает лишнюю букву слева от курсора",
+  },
+  typ_enter: {
+    ru: "Привет\nМир",
+    en: "Hello\nWorld",
+    callout: "Переносит курсор на новую строку",
+  },
+  typ_shift: {
+    ru: "Анна",
+    en: "Anna",
+    callout: "Зажми Shift и нажми букву, чтобы написать её заглавной",
+  },
+  typ_capslock: {
+    ru: "КОД",
+    en: "CODE",
+    mode: "capslock_word",
+    callout: "Включает режим всех заглавных букв (не забудь выключить после слова)",
+  },
   typ1: {
     ru: "аоао оаоа аоао",
     en: "fjfj jfjf fjfj",
@@ -260,4 +326,3 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     forcedLayout: "EN",
   },
 };
-

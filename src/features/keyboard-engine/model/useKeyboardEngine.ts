@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { TopicLevel } from "@/entities/level";
-import type { VirtualModifiers } from "@/entities/session";
+import { useSessionStore, type VirtualModifiers } from "@/entities/session";
 import { soundSynth } from "@/shared/lib";
 
 interface UseKeyboardEngineOptions {
@@ -91,7 +91,11 @@ export function useKeyboardEngine({
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
         Boolean(target?.isContentEditable);
-      const isTypingModule = currentLevel?.topic === "typing";
+      const activeTopic = useSessionStore.getState().activeTopic;
+
+      if (activeTopic === "typing" || isInputFocused) {
+        return;
+      }
 
       const isModifier =
         event.key === "Control" ||
@@ -101,7 +105,6 @@ export function useKeyboardEngine({
       const hasAnyModifier =
         event.ctrlKey || event.altKey || event.metaKey;
 
-      // Всегда обновляем состояние нажатых клавиш для визуальной подсветки
       setPressedCodes((prev) => {
         if (prev.has(event.code)) return prev;
         const next = new Set(prev);
@@ -109,8 +112,7 @@ export function useKeyboardEngine({
         return next;
       });
 
-      // Пропускаем обычные символьные клавиши без модификаторов в модуле Печать или внутри input/textarea
-      if ((isTypingModule || isInputFocused) && !hasAnyModifier && !isModifier) {
+      if (!hasAnyModifier && !isModifier && currentLevel?.topic === "typing") {
         return;
       }
 
@@ -118,7 +120,7 @@ export function useKeyboardEngine({
         soundSynth.playKeyClick(isModifier);
 
         // Подсказка, если ученик нажал целевую клавишу без зажатого модификатора
-        if (!isModifier && !isTypingModule && !isInputFocused && currentLevel) {
+        if (!isModifier && currentLevel) {
           const modifierTokens = currentLevel.keys.filter(
             (k) => !k.isText && MODIFIER_IDS.has(k.id)
           );
