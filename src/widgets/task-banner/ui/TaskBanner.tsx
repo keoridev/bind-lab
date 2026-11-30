@@ -69,24 +69,40 @@ export function TaskBanner({
   const modifierTokens = level.keys.filter(
     (k) => !k.isText && MODIFIER_IDS.has(k.id as VirtualModifierKey)
   );
-  const nonModifierTokens = level.keys.filter(
-    (k) => !k.isText && !MODIFIER_IDS.has(k.id as VirtualModifierKey)
-  );
-  const hasModifiers = modifierTokens.length > 0 && nonModifierTokens.length > 0;
-  const anyModifierHeld = modifierTokens.some((k) =>
-    isTokenPressed(k.id, pressedCodes, virtualModifiers)
-  );
+  const hasModifiers = modifierTokens.length > 0 && level.keys.length >= 2;
   const showStepGuide =
     hasModifiers && !examMode && statusKind !== "success";
+
+  // Разбиваем level.keys на независимые пары/группы (по разделителям isText: «или», «->», «и»)
+  const groupIndices: number[] = [];
+  let currentGroup = 0;
+  level.keys.forEach((k, i) => {
+    if (k.isText) {
+      groupIndices[i] = -1;
+      currentGroup += 1;
+    } else {
+      groupIndices[i] = currentGroup;
+    }
+  });
+
+  const groupHasModHeld = new Map<number, boolean>();
+  level.keys.forEach((k, i) => {
+    const g = groupIndices[i];
+    if (g === -1) return;
+    if (
+      MODIFIER_IDS.has(k.id as VirtualModifierKey) &&
+      isTokenPressed(k.id, pressedCodes, virtualModifiers)
+    ) {
+      groupHasModHeld.set(g, true);
+    }
+  });
+  const anyGroupHasModHeld = Array.from(groupHasModHeld.values()).some(Boolean);
 
   const activeVirtualLabels = (
     Object.keys(virtualModifiers) as VirtualModifierKey[]
   )
     .filter((k) => virtualModifiers[k])
     .map((k) => MODIFIER_LABELS[k]);
-
-  const firstModId = modifierTokens[0]?.id;
-  const firstNonModId = nonModifierTokens[0]?.id;
 
   return (
     <section
@@ -172,6 +188,16 @@ export function TaskBanner({
             );
             const masked = examMode && statusKind !== "success";
             const isMod = MODIFIER_IDS.has(token.id as VirtualModifierKey);
+            const g = groupIndices[idx];
+            const groupTokens = level.keys.filter(
+              (_, i) => groupIndices[i] === g
+            );
+            const firstInGroup = groupTokens[0];
+            const lastInGroup = groupTokens[groupTokens.length - 1];
+            const thisGroupModHeld = groupHasModHeld.get(g) ?? false;
+            const isFirstInGroup = firstInGroup === token;
+            const isLastInGroup =
+              lastInGroup === token && groupTokens.length >= 2;
 
             let state: KeycapState = "idle";
             if (statusKind === "success") {
@@ -179,26 +205,36 @@ export function TaskBanner({
             } else if (pressed) {
               state = "active";
             } else if (showStepGuide) {
-              if (isMod) {
-                state = anyModifierHeld ? "idle" : "active";
+              if (anyGroupHasModHeld) {
+                // Подсвечиваем только ту пару, в которой сейчас зажат модификатор
+                state =
+                  thisGroupModHeld && isLastInGroup ? "ready" : "muted";
               } else {
-                state = anyModifierHeld ? "ready" : "muted";
+                state = isFirstInGroup ? "active" : "muted";
               }
             }
 
             let stepCaption: string | null = null;
             let stepCaptionColor = "text-[#71717A]";
-            if (showStepGuide) {
-              if (token.id === firstModId) {
-                stepCaption = anyModifierHeld
-                  ? "Удерживается"
-                  : "1. Зажми и держи";
-                stepCaptionColor = "text-[#818CF8]";
-              } else if (token.id === firstNonModId) {
-                stepCaption = anyModifierHeld ? "Жми сейчас!" : "2. Нажми";
-                stepCaptionColor = anyModifierHeld
-                  ? "text-amber-400"
-                  : "text-[#71717A]";
+            if (showStepGuide && groupTokens.length >= 2) {
+              if (anyGroupHasModHeld) {
+                if (thisGroupModHeld) {
+                  if (pressed) {
+                    stepCaption = "Удерживается";
+                    stepCaptionColor = "text-[#818CF8]";
+                  } else if (isLastInGroup) {
+                    stepCaption = "Жми сейчас!";
+                    stepCaptionColor = "text-amber-400";
+                  }
+                }
+              } else {
+                if (isFirstInGroup) {
+                  stepCaption = "1. Зажми и держи";
+                  stepCaptionColor = "text-[#818CF8]";
+                } else if (isLastInGroup) {
+                  stepCaption = "2. Нажми";
+                  stepCaptionColor = "text-[#71717A]";
+                }
               }
             }
 

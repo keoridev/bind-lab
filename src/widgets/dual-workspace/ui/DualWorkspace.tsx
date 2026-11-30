@@ -92,10 +92,13 @@ export function DualWorkspace({
     const pending = pendingSelectionRef.current;
     if (!pending) return;
     pendingSelectionRef.current = null;
-    const el = editorRef.current;
-    if (!el) return;
-    el.focus();
-    el.setSelectionRange(pending.start, pending.end);
+    const timer = window.setTimeout(() => {
+      const el = editorRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(pending.start, pending.end);
+    }, 50);
+    return () => window.clearTimeout(timer);
   }, [editorText, level.id]);
 
   // Инициализация уровня Блокнота
