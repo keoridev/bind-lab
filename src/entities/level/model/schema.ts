@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+export const TopicKeySchema = z.enum([
+  "notepad",
+  "windows",
+  "browser",
+  "touchpad",
+]);
+
+export type TopicKey = z.infer<typeof TopicKeySchema>;
+
+export const KeyTokenSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  isText: z.boolean().optional(),
+  clickable: z.boolean().optional(),
+});
+
+export type KeyToken = z.infer<typeof KeyTokenSchema>;
+
+export const TopicLevelSchema = z.object({
+  id: z.string().min(1),
+  topic: TopicKeySchema,
+  order: z.number().int().min(1),
+  title: z.string().min(1),
+  desc: z.string().min(1),
+  life: z.string().min(1),
+  comboLabel: z.string().min(1),
+  keys: z.array(KeyTokenSchema).min(1),
+  initialSelectionStart: z.number().int().min(0).optional(),
+  initialSelectionEnd: z.number().int().min(0).optional(),
+});
+
+export type TopicLevel = z.infer<typeof TopicLevelSchema>;

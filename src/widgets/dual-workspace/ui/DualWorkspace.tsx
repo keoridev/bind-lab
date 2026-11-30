@@ -1,0 +1,649 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FileText, PenLine, Search } from "lucide-react";
+import type { TopicLevel } from "@/entities/level";
+import { PresetToolbar } from "@/features/preset-loader";
+import { cn, detectLayoutFromChar, type KeyboardLayout } from "@/shared/lib";
+
+interface NotepadWorkspaceProps {
+  level: TopicLevel;
+  isSolved: boolean;
+  onStartTimer: () => void;
+  onSolved: () => void;
+  onContextMenuBlocked: (e: React.MouseEvent) => void;
+}
+
+interface HistorySnapshot {
+  value: string;
+  start: number;
+  end: number;
+}
+
+const NP5_ORIG = "Важный отчет: система работает стабильно и без сбоев.";
+const NP5_CORRUPTED = "Важный отчет: [СБОЙ_ДАННЫХ_###]";
+
+function generateCode(): string {
+  const digits = Math.floor(1000 + Math.random() * 9000);
+  return `SYS-${digits}-KEY`;
+}
+
+export function DualWorkspace({
+  level,
+  isSolved,
+  onStartTimer,
+  onSolved,
+  onContextMenuBlocked,
+}: NotepadWorkspaceProps) {
+  const sourceRef = useRef<HTMLTextAreaElement | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
+  const findInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [sourceText, setSourceText] = useState("");
+  const [editorText, setEditorText] = useState("");
+  const [sourceSelLen, setSourceSelLen] = useState(0);
+  const [editorSelLen, setEditorSelLen] = useState(0);
+  const [cursorPos, setCursorPos] = useState(0);
+
+  const [undoStack, setUndoStack] = useState<HistorySnapshot[]>([]);
+  const [redoStack, setRedoStack] = useState<HistorySnapshot[]>([]);
+  const [clipboardText, setClipboardText] = useState("");
+  const [layout, setLayout] = useState<KeyboardLayout | null>(null);
+  const [actionLogs, setActionLogs] = useState<string[]>([
+    "Ожидание действий с клавиатуры",
+  ]);
+
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
+
+  // Специальные флаги для уровней Блокнота
+  const flagsRef = useRef({
+    accessCode: "",
+    np8SecretWord: "",
+    np2SelectedAll: false,
+    np4CutDone: false,
+    np7CtrlBackspace: 0,
+  });
+
+  const addLog = useCallback((entry: string) => {
+    setActionLogs((prev) => {
+      const cleaned =
+        prev.length === 1 && prev[0] === "Ожидание действий с клавиатуры"
+          ? []
+          : prev;
+      return [...cleaned.slice(-3), entry];
+    });
+  }, []);
+
+  const pendingSelectionRef = useRef<{ start: number; end: number } | null>(
+    null
+  );
+
+  const applyEditorSelection = useCallback(
+    (text: string, start: number, end: number) => {
+      pendingSelectionRef.current = { start, end };
+      setEditorText(text);
+      setCursorPos(start);
+      setEditorSelLen(Math.abs(end - start));
+    },
+    []
+  );
+
+  // Принудительно устанавливаем фокус и позицию курсора после рендера текста уровня
+  useEffect(() => {
+    const pending = pendingSelectionRef.current;
+    if (!pending) return;
+    pendingSelectionRef.current = null;
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(pending.start, pending.end);
+  }, [editorText, level.id]);
+
+  // Инициализация уровня Блокнота
+  const setupLevel = useCallback(() => {
+    setFindOpen(false);
+    setFindQuery("");
+    flagsRef.current.np2SelectedAll = false;
+    flagsRef.current.np4CutDone = false;
+    flagsRef.current.np7CtrlBackspace = 0;
+
+    let src = "";
+    let ed = "";
+    let selStart = 0;
+    let selEnd = 0;
+    let initialUndo: HistorySnapshot[] = [];
+    let initialRedo: HistorySnapshot[] = [];
+
+    switch (level.id) {
+      case "np1":
+        src = "Ожидаемый результат в Блокноте:\nПривет World";
+        break;
+      case "np2":
+        src = "Нажмите Ctrl + A внутри правого Блокнота.";
+        ed =
+          "Блокнот хранит текстовые заметки, списки и фрагменты кода.\nЧтобы скопировать весь файл целиком, не нужно тянуть мышку сверху вниз — достаточно нажать Ctrl + A.";
+        break;
+      case "np3": {
+        const code = generateCode();
+        flagsRef.current.accessCode = code;
+        src = code;
+        break;
+      }
+      case "np4":
+        src = "Правильный порядок:\nСтрока 1\nСтрока 2";
+        ed = "Строка 2\nСтрока 1";
+        break;
+      case "np5":
+        src = `Оригинал до сбоя:\n${NP5_ORIG}`;
+        ed = NP5_CORRUPTED;
+        selStart = NP5_CORRUPTED.length;
+        selEnd = NP5_CORRUPTED.length;
+        initialUndo = [
+          { value: NP5_ORIG, start: 0, end: 0 },
+          {
+            value: NP5_CORRUPTED,
+            start: NP5_CORRUPTED.length,
+            end: NP5_CORRUPTED.length,
+          },
+        ];
+        break;
+      case "np6": {
+        const v1 = "Версия файла: 1.0 (черновик)";
+        const v2 = "Версия файла: 2.0 (готово)";
+        src = `Ожидаемый результат:\n${v2}`;
+        ed = v1;
+        selStart = v1.length;
+        selEnd = v1.length;
+        initialRedo = [{ value: v2, start: v2.length, end: v2.length }];
+        break;
+      }
+      case "np7":
+        src = "Итоговая строка:\n>>> текст_заметки <<<";
+        ed = "текст_заметки";
+        selStart = 6;
+        selEnd = 6;
+        break;
+      case "np8": {
+        const phrase = "Я изучаю скучный старый метод";
+        src = "Итоговая фраза:\nЯ изучаю быстрый метод";
+        ed = phrase;
+        const pos = phrase.indexOf("скучный");
+        selStart = pos;
+        selEnd = pos;
+        break;
+      }
+      case "np9":
+        src = "Оставьте только:\nКод работает идеально";
+        ed = "Код работает идеально баг ошибка сбой";
+        selStart = ed.length;
+        selEnd = ed.length;
+        break;
+      case "np10": {
+        const secret = generateCode();
+        flagsRef.current.np8SecretWord = secret;
+        src =
+          "Нажмите Ctrl + F, найдите строку «СЕКРЕТ: ...» и оставьте в Блокноте только сам код.";
+        ed = `Журнал Блокнота #101: запуск модуля.\nЖурнал Блокнота #102: проверка памяти.\nЖурнал Блокнота #103: СЕКРЕТ: ${secret}\nЖурнал Блокнота #104: завершение.`;
+        break;
+      }
+      case "np11":
+        src = "Итоговая фраза:\nМой компьютер быстро работает всегда";
+        ed = "Мой компьютер работает всегда";
+        break;
+      case "np12": {
+        const s = "Код XXX готов";
+        src = "Итоговая строка:\nКод готов";
+        ed = s;
+        const p = s.indexOf("XXX");
+        selStart = p;
+        selEnd = p;
+        break;
+      }
+      case "np13":
+        src = "Итоговая фраза:\nТест выполнен отлично";
+        ed = "Тест выполнен плохо";
+        selStart = ed.length;
+        selEnd = ed.length;
+        break;
+      case "np14": {
+        const s = "Система мусор сбой активна";
+        src = "Итоговая фраза:\nСистема активна";
+        ed = s;
+        const p = s.indexOf("мусор");
+        selStart = p;
+        selEnd = p;
+        break;
+      }
+      case "np15":
+        src = "Оставьте только:\nГотово";
+        ed = "Готово [удалить весь этот длинный хвост до конца строки]";
+        selStart = 6;
+        selEnd = 6;
+        break;
+      default:
+        break;
+    }
+
+    const finalStart = level.initialSelectionStart ?? selStart;
+    const finalEnd = level.initialSelectionEnd ?? selEnd;
+
+    setSourceText(src);
+    setSourceSelLen(0);
+    setUndoStack(
+      initialUndo.length > 0
+        ? initialUndo
+        : [{ value: ed, start: finalStart, end: finalEnd }]
+    );
+    setRedoStack(initialRedo);
+    applyEditorSelection(ed, finalStart, finalEnd);
+  }, [
+    level.id,
+    level.initialSelectionStart,
+    level.initialSelectionEnd,
+    applyEditorSelection,
+  ]);
+
+  useEffect(() => {
+    setupLevel();
+  }, [setupLevel]);
+
+  // Глобальный перехват Ctrl+F в Блокноте
+  useEffect(() => {
+    const handleFindShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.code === "KeyF") {
+        e.preventDefault();
+        onStartTimer();
+        setFindOpen(true);
+        requestAnimationFrame(() => {
+          findInputRef.current?.focus();
+          findInputRef.current?.select();
+        });
+      }
+    };
+    window.addEventListener("keydown", handleFindShortcut);
+    return () => window.removeEventListener("keydown", handleFindShortcut);
+  }, [onStartTimer]);
+
+  const checkLevelCompletion = useCallback(
+    (val: string, selStart: number, selEnd: number) => {
+      if (isSolved) return;
+      let passed = false;
+
+      switch (level.id) {
+        case "np1":
+          passed = val.trim() === "Привет World";
+          break;
+        case "np2":
+          passed =
+            flagsRef.current.np2SelectedAll &&
+            val.length > 0 &&
+            selStart === 0 &&
+            selEnd === val.length;
+          break;
+        case "np3":
+          passed = val.trim() === flagsRef.current.accessCode;
+          break;
+        case "np4": {
+          const lines = val
+            .trim()
+            .split(/\r?\n/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          passed =
+            flagsRef.current.np4CutDone &&
+            lines.length === 2 &&
+            lines[0] === "Строка 1" &&
+            lines[1] === "Строка 2";
+          break;
+        }
+        case "np5":
+          passed = val === NP5_ORIG;
+          break;
+        case "np6":
+          passed = val === "Версия файла: 2.0 (готово)";
+          break;
+        case "np7":
+          passed = val === ">>> текст_заметки <<<";
+          break;
+        case "np8":
+          passed = val.trim() === "Я изучаю быстрый метод";
+          break;
+        case "np9":
+          passed =
+            flagsRef.current.np7CtrlBackspace >= 2 &&
+            val.trim() === "Код работает идеально";
+          break;
+        case "np10":
+          passed = val.trim() === flagsRef.current.np8SecretWord;
+          break;
+        case "np11":
+          passed = val.trim() === "Мой компьютер быстро работает всегда";
+          break;
+        case "np12":
+          passed = val.replace(/\s+/g, " ").trim() === "Код готов";
+          break;
+        case "np13":
+          passed = val.trim() === "Тест выполнен отлично";
+          break;
+        case "np14":
+          passed = val.replace(/\s+/g, " ").trim() === "Система активна";
+          break;
+        case "np15":
+          passed = val.trim() === "Готово";
+          break;
+      }
+
+      if (passed) {
+        onSolved();
+      }
+    },
+    [isSolved, level.id, onSolved]
+  );
+
+  const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    if (isSolved) return;
+    onStartTimer();
+    const nextVal = e.target.value;
+    const start = e.target.selectionStart;
+    const end = e.target.selectionEnd;
+
+    const nativeEvent = e.nativeEvent as InputEvent;
+    if (nativeEvent.data && /[а-яёА-ЯЁa-zA-Z]/.test(nativeEvent.data)) {
+      setLayout((prev) =>
+        detectLayoutFromChar(nativeEvent.data!.slice(-1), prev ?? "RU")
+      );
+    }
+
+    setEditorText(nextVal);
+    setCursorPos(start);
+    setEditorSelLen(Math.abs(end - start));
+    setUndoStack((prev) => {
+      const last = prev[prev.length - 1];
+      if (last && last.value === nextVal) return prev;
+      return [...prev.slice(-59), { value: nextVal, start, end }];
+    });
+    setRedoStack([]);
+    checkLevelCompletion(nextVal, start, end);
+  };
+
+  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (isSolved) return;
+    onStartTimer();
+
+    if (e.key.length === 1 && /[а-яёА-ЯЁa-zA-Z]/.test(e.key)) {
+      setLayout((prev) => detectLayoutFromChar(e.key, prev ?? "RU"));
+    }
+
+    const isMod = e.ctrlKey || e.metaKey;
+
+    if (isMod && !e.shiftKey && !e.altKey && e.code === "KeyZ") {
+      e.preventDefault();
+      if (undoStack.length > 1) {
+        const cur = undoStack[undoStack.length - 1];
+        const nextUndo = undoStack.slice(0, -1);
+        const prevSnap = nextUndo[nextUndo.length - 1];
+        setUndoStack(nextUndo);
+        setRedoStack((r) => [...r, cur]);
+        applyEditorSelection(prevSnap.value, prevSnap.start, prevSnap.end);
+        addLog("Отмена (Ctrl+Z)");
+        checkLevelCompletion(prevSnap.value, prevSnap.start, prevSnap.end);
+      }
+      return;
+    }
+
+    if (
+      (isMod && !e.shiftKey && !e.altKey && e.code === "KeyY") ||
+      (isMod && e.shiftKey && !e.altKey && e.code === "KeyZ")
+    ) {
+      e.preventDefault();
+      if (redoStack.length > 0) {
+        const nextSnap = redoStack[redoStack.length - 1];
+        setRedoStack((r) => r.slice(0, -1));
+        setUndoStack((u) => [...u, nextSnap]);
+        applyEditorSelection(nextSnap.value, nextSnap.start, nextSnap.end);
+        addLog("Возврат (Ctrl+Y)");
+        checkLevelCompletion(nextSnap.value, nextSnap.start, nextSnap.end);
+      }
+      return;
+    }
+
+    if (isMod && e.code === "KeyA") {
+      flagsRef.current.np2SelectedAll = true;
+      addLog("Выделено всё (Ctrl+A)");
+      requestAnimationFrame(() => {
+        const el = editorRef.current;
+        if (!el) return;
+        setEditorSelLen(Math.abs(el.selectionEnd - el.selectionStart));
+        setCursorPos(el.selectionStart);
+        checkLevelCompletion(el.value, el.selectionStart, el.selectionEnd);
+      });
+    }
+
+    if (isMod && e.code === "Backspace") {
+      flagsRef.current.np7CtrlBackspace += 1;
+      addLog("Удалено слово (Ctrl+Backspace)");
+    }
+  };
+
+  const handleEditorSelectOrKeyUp = () => {
+    const el = editorRef.current;
+    if (!el) return;
+    setEditorSelLen(Math.abs(el.selectionEnd - el.selectionStart));
+    setCursorPos(el.selectionStart);
+    checkLevelCompletion(el.value, el.selectionStart, el.selectionEnd);
+  };
+
+  const handleSourceSelect = () => {
+    const el = sourceRef.current;
+    if (!el) return;
+    setSourceSelLen(Math.abs(el.selectionEnd - el.selectionStart));
+  };
+
+  const findMatchesCount = (() => {
+    const q = findQuery.trim();
+    if (!q) return 0;
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matches = editorText.match(new RegExp(escaped, "gi"));
+    return matches ? matches.length : 0;
+  })();
+
+  const lineCount = editorText === "" ? 1 : editorText.split(/\r?\n/).length;
+
+  return (
+    <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.25fr]">
+      {/* Левая панель: Документ-источник */}
+      <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#18181B]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A] bg-[#111114] px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
+            <FileText className="h-4 w-4 text-[#6366F1]" />
+            <span>Документ-источник</span>
+          </div>
+          <PresetToolbar
+            showPresets={level.id === "np3"}
+            onLoadRandom={() => {
+              setSourceText(
+                `Токен: ${generateCode()}\nИспользуйте Ctrl + C и Ctrl + V.`
+              );
+              addLog("Случайный текст загружен");
+            }}
+            onLoadBuggy={() => {
+              setSourceText(
+                "Привет   мир!!   тут   лишние   пробелы   и   баг"
+              );
+              addLog("Заготовка с ошибками загружена");
+            }}
+            onReset={() => {
+              setupLevel();
+              addLog("Поле сброшено");
+            }}
+          />
+        </div>
+
+        <textarea
+          ref={sourceRef}
+          readOnly
+          spellCheck={false}
+          value={sourceText}
+          onSelect={handleSourceSelect}
+          onKeyUp={handleSourceSelect}
+          onMouseUp={handleSourceSelect}
+          onCopy={() => {
+            onStartTimer();
+            const el = sourceRef.current;
+            if (!el) return;
+            const sel = el.value.slice(el.selectionStart, el.selectionEnd);
+            if (sel) {
+              setClipboardText(sel);
+              addLog("Скопировано из источника");
+            }
+          }}
+          onContextMenu={onContextMenuBlocked}
+          aria-label="Документ-источник"
+          className="min-h-[220px] flex-1 resize-y bg-[#0C0C0F] p-4 font-mono text-[13.5px] leading-[1.65] text-[#D4D4D8] outline-none focus:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.45)]"
+        />
+
+        <div className="flex items-center justify-between border-t border-[#27272A] bg-[#111114] px-3.5 py-2 text-[11.5px] text-[#A1A1AA]">
+          <span>Только для выделения и копирования</span>
+          <span className="font-mono">
+            Симв: {sourceText.length} | Выделено: {sourceSelLen}
+          </span>
+        </div>
+      </div>
+
+      {/* Правая панель: Рабочий Блокнот */}
+      <div
+        className={cn(
+          "flex flex-col overflow-hidden rounded-[14px] border bg-[#18181B] transition-all",
+          isSolved
+            ? "border-[#10B981] shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_38px_-16px_rgba(16,185,129,0.25)]"
+            : "border-[#27272A]"
+        )}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A] bg-[#111114] px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
+            <PenLine className="h-4 w-4 text-[#10B981]" />
+            <span>Рабочий Блокнот</span>
+          </div>
+          <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+            Стр: {lineCount} | Симв: {editorText.length} | Выделено:{" "}
+            {editorSelLen}
+          </span>
+        </div>
+
+        {findOpen && (
+          <div className="flex items-center gap-2 border-b border-[#27272A] bg-[#111114] px-3.5 py-2">
+            <Search className="h-4 w-4 text-[#A1A1AA]" />
+            <input
+              ref={findInputRef}
+              type="text"
+              value={findQuery}
+              onChange={(e) => setFindQuery(e.target.value)}
+              placeholder="Поиск в Блокноте (введите слово)..."
+              className="h-8 flex-1 rounded-md border border-[#3F3F46] bg-[#09090B] px-2.5 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#6366F1]"
+            />
+            <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+              {findMatchesCount} совп.
+            </span>
+          </div>
+        )}
+
+        <textarea
+          ref={editorRef}
+          spellCheck={false}
+          autoComplete="off"
+          value={editorText}
+          onChange={handleEditorChange}
+          onKeyDown={handleEditorKeyDown}
+          onKeyUp={handleEditorSelectOrKeyUp}
+          onSelect={handleEditorSelectOrKeyUp}
+          onMouseUp={handleEditorSelectOrKeyUp}
+          onCopy={() => {
+            onStartTimer();
+            const el = editorRef.current;
+            if (!el) return;
+            const sel = el.value.slice(el.selectionStart, el.selectionEnd);
+            if (sel) {
+              setClipboardText(sel);
+              addLog("Скопировано (Ctrl+C)");
+            }
+          }}
+          onCut={() => {
+            onStartTimer();
+            const el = editorRef.current;
+            if (!el) return;
+            const sel = el.value.slice(el.selectionStart, el.selectionEnd);
+            if (sel) {
+              setClipboardText(sel);
+              addLog("Вырезано (Ctrl+X)");
+            }
+            flagsRef.current.np4CutDone = true;
+          }}
+          onPaste={(e) => {
+            onStartTimer();
+            const pasted = e.clipboardData?.getData("text") || clipboardText;
+            if (pasted) setClipboardText(pasted);
+            addLog("Вставлено (Ctrl+V)");
+          }}
+          onContextMenu={onContextMenuBlocked}
+          placeholder="Кликните сюда и работайте с клавиатуры..."
+          aria-label="Рабочий Блокнот"
+          className="min-h-[220px] flex-1 resize-y bg-[#09090B] p-4 font-mono text-[13.5px] leading-[1.65] text-[#FAFAFA] placeholder-[#71717A] outline-none focus:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.45)]"
+        />
+
+        {/* Телеметрия */}
+        <div className="flex flex-col gap-2 border-t border-[#27272A] bg-[#18181B] px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "rounded-md border px-2 py-0.5 font-mono text-[11.5px] font-semibold",
+                  layout === "RU" &&
+                    "border-[#6366F1]/50 bg-[#6366F1]/15 text-[#E0E7FF]",
+                  layout === "EN" &&
+                    "border-[#10B981]/50 bg-[#10B981]/15 text-[#D1FAE5]",
+                  !layout &&
+                    "border-[#27272A] bg-[#09090B] text-[#A1A1AA]"
+                )}
+              >
+                Раскладка: {layout ?? "—"}
+              </span>
+
+              <span className="max-w-[280px] truncate rounded-md border border-[#27272A] bg-[#09090B] px-2 py-0.5 font-mono text-[11.5px] text-[#A1A1AA]">
+                Буфер:{" "}
+                <strong className="font-medium text-[#FAFAFA]">
+                  {clipboardText
+                    ? `"${clipboardText.replace(/\s+/g, " ").slice(0, 24)}"`
+                    : "пусто"}
+                </strong>
+              </span>
+            </div>
+
+            <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+              Курсор: {cursorPos}
+            </span>
+          </div>
+
+          <div className="flex w-full items-center gap-1.5 overflow-hidden font-mono text-[11px] text-[#71717A]">
+            {actionLogs.map((entry, idx) => (
+              <span
+                key={`${entry}-${idx}`}
+                className="flex min-w-0 items-center gap-1.5"
+              >
+                {idx > 0 && <span className="shrink-0">-&gt;</span>}
+                <span
+                  className={cn(
+                    "truncate rounded border px-2 py-0.5",
+                    idx === actionLogs.length - 1
+                      ? "border-[#6366F1]/45 bg-[#09090B] text-[#FAFAFA]"
+                      : "border-[#27272A] bg-[#09090B] text-[#A1A1AA]"
+                  )}
+                >
+                  {entry}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

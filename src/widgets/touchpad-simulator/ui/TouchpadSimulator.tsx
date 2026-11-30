@@ -1,0 +1,400 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Plus, Touchpad } from "lucide-react";
+import type { TopicLevel } from "@/entities/level";
+import { cn } from "@/shared/lib";
+
+interface TouchpadSimulatorProps {
+  level: TopicLevel;
+  isSolved: boolean;
+  onStartTimer: () => void;
+  onSolved: () => void;
+}
+
+export function TouchpadSimulator({
+  level,
+  isSolved,
+  onStartTimer,
+  onSolved,
+}: TouchpadSimulatorProps) {
+  const [activeFingers, setActiveFingers] = useState(0);
+  const [padStatus, setPadStatus] = useState(
+    "Выполните жест на тачпаде в зоне справа"
+  );
+  const [deltaText, setDeltaText] = useState("0, 0");
+  const [zoom, setZoom] = useState(100);
+  const [actionHint, setActionHint] = useState("Зона активна");
+
+  // Состояния сцен
+  const [folderOpened, setFolderOpened] = useState(false);
+  const [ctxOpen, setCtxOpen] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [dropped, setDropped] = useState(false);
+
+  const fingerTimerRef = useRef<number | null>(null);
+  const scrollXRef = useRef<HTMLDivElement | null>(null);
+  const zoomBoxRef = useRef<HTMLDivElement | null>(null);
+
+  const pulseFingers = useCallback((count: number, label: string) => {
+    setActiveFingers(count);
+    setPadStatus(label);
+    if (fingerTimerRef.current !== null) {
+      window.clearTimeout(fingerTimerRef.current);
+    }
+    fingerTimerRef.current = window.setTimeout(() => {
+      setActiveFingers(0);
+    }, 380);
+  }, []);
+
+  useEffect(() => {
+    setActiveFingers(0);
+    setDeltaText("0, 0");
+    setZoom(100);
+    setPadStatus("Выполните жест на тачпаде в зоне справа");
+    setActionHint("Зона активна");
+    setFolderOpened(false);
+    setCtxOpen(false);
+    setDragOver(false);
+    setDropped(false);
+  }, [level.id]);
+
+  useEffect(() => {
+    return () => {
+      if (fingerTimerRef.current !== null) {
+        window.clearTimeout(fingerTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Обработка Pinch-to-Zoom (Ctrl + wheel) с passive: false
+  useEffect(() => {
+    if (level.id !== "tp3") return;
+    const el = zoomBoxRef.current;
+    if (!el) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      onStartTimer();
+      const step = e.deltaY < 0 ? 12 : -12;
+      setZoom((prev) => {
+        const next = Math.max(60, Math.min(220, prev + step));
+        pulseFingers(2, `Щипок (Масштаб ${next}%)`);
+        if (next >= 150 && !isSolved) {
+          onSolved();
+        }
+        return next;
+      });
+    };
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, [level.id, isSolved, onStartTimer, onSolved, pulseFingers]);
+
+  return (
+    <section className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
+      {/* Левая карточка: сенсор тачпада */}
+      <div className="flex flex-col justify-between gap-4 rounded-[14px] border border-[#27272A] bg-[#18181B] p-4">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
+          <Touchpad className="h-4 w-4 text-[#6366F1]" />
+          <span>Сенсор тачпада</span>
+        </div>
+
+        <div className="flex h-44 flex-col items-center justify-center gap-3 rounded-xl border border-[#27272A] bg-[#09090B] p-4 text-center">
+          <div className="flex items-center gap-2.5">
+            {[1, 2, 3].map((num) => (
+              <span
+                key={num}
+                className={cn(
+                  "h-3.5 w-3.5 rounded-full border transition-all duration-150",
+                  activeFingers >= num
+                    ? "scale-125 border-[#6366F1] bg-[#6366F1] shadow-[0_0_12px_rgba(99,102,241,0.6)]"
+                    : "border-[#3F3F46] bg-[#18181B]"
+                )}
+              />
+            ))}
+          </div>
+          <p className="text-xs text-[#A1A1AA]">{padStatus}</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 text-xs text-[#A1A1AA]">
+          <div className="rounded-lg border border-[#27272A] bg-[#09090B] px-2.5 py-2">
+            Сдвиг:{" "}
+            <strong className="font-mono text-[#FAFAFA]">{deltaText}</strong>
+          </div>
+          <div className="rounded-lg border border-[#27272A] bg-[#09090B] px-2.5 py-2">
+            Масштаб:{" "}
+            <strong className="font-mono text-[#FAFAFA]">{zoom}%</strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Правая область жестов */}
+      <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#18181B]">
+        <div className="flex items-center justify-between border-b border-[#27272A] bg-[#111114] px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
+            <Plus className="h-4 w-4 text-[#10B981]" />
+            <span>Интерактивная область жестов</span>
+          </div>
+          <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+            {actionHint}
+          </span>
+        </div>
+
+        <div className="relative flex-1 bg-[#09090B] p-5">
+          {level.id === "tp1" && (
+            <div
+              onWheel={(e) => {
+                onStartTimer();
+                setDeltaText(`${Math.round(e.deltaX)}, ${Math.round(e.deltaY)}`);
+                pulseFingers(2, "Скролл двумя пальцами");
+              }}
+              onScroll={(e) => {
+                const box = e.currentTarget;
+                if (
+                  box.scrollTop + box.clientHeight >= box.scrollHeight - 16 &&
+                  !isSolved
+                ) {
+                  setActionHint("Прокручено до конца");
+                  onSolved();
+                }
+              }}
+              className="h-[220px] overflow-y-auto rounded-xl border border-[#27272A] bg-[#18181B] p-4 text-sm text-[#A1A1AA]"
+            >
+              <p className="mb-4 text-[#FAFAFA]">
+                Проведите двумя пальцами по тачпаду вниз, чтобы пролистать
+                документ.
+              </p>
+              <div className="flex h-[460px] flex-col justify-between text-xs text-[#71717A]">
+                <span>Строка 10: начало документа</span>
+                <span>Строка 20: середина текста</span>
+                <span>Строка 30: продолжайте скролл вниз</span>
+                <div className="flex items-center justify-between rounded-lg border border-[#10B981]/50 bg-[#10B981]/10 px-3 py-2 text-[#10B981]">
+                  <span>Цель достигнута: конец документа</span>
+                  <span className="font-mono">100%</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {level.id === "tp2" && (
+            <div
+              ref={scrollXRef}
+              onWheel={(e) => {
+                onStartTimer();
+                const box = scrollXRef.current;
+                if (box && e.shiftKey && Math.abs(e.deltaY) > 0 && e.deltaX === 0) {
+                  box.scrollLeft += e.deltaY;
+                }
+                setDeltaText(`${Math.round(e.deltaX)}, ${Math.round(e.deltaY)}`);
+                pulseFingers(2, "Горизонтальный скролл");
+              }}
+              onScroll={(e) => {
+                const box = e.currentTarget;
+                if (
+                  box.scrollLeft + box.clientWidth >= box.scrollWidth - 16 &&
+                  !isSolved
+                ) {
+                  setActionHint("Финишная колонка видна");
+                  onSolved();
+                }
+              }}
+              className="overflow-x-auto whitespace-nowrap rounded-xl border border-[#27272A] bg-[#18181B] p-4"
+            >
+              <div className="flex h-[180px] w-[980px] items-center justify-between text-xs">
+                <span className="rounded-lg border border-[#27272A] bg-[#09090B] px-3 py-2 text-[#FAFAFA]">
+                  Колонка 1 (Старт)
+                </span>
+                <span className="rounded-lg border border-[#27272A] bg-[#09090B] px-3 py-2 text-[#A1A1AA]">
+                  Колонка 2
+                </span>
+                <span className="rounded-lg border border-[#27272A] bg-[#09090B] px-3 py-2 text-[#A1A1AA]">
+                  Колонка 3
+                </span>
+                <span className="rounded-lg border border-[#10B981]/50 bg-[#10B981]/10 px-3 py-2 text-[#10B981]">
+                  Колонка 4 (Финиш)
+                </span>
+              </div>
+            </div>
+          )}
+
+          {level.id === "tp3" && (
+            <div
+              ref={zoomBoxRef}
+              className="flex h-[220px] items-center justify-center overflow-hidden rounded-xl border border-[#27272A] bg-[#18181B]"
+            >
+              <div
+                style={{ transform: `scale(${(zoom / 100).toFixed(2)})` }}
+                className="rounded-xl border border-[#6366F1]/50 bg-[#6366F1]/15 px-5 py-3 font-mono text-sm font-semibold text-[#FAFAFA] transition-transform duration-100"
+              >
+                Схема архитектуры · {zoom}%
+              </div>
+            </div>
+          )}
+
+          {level.id === "tp4" && (
+            <div
+              onDoubleClick={() => {
+                onStartTimer();
+                setFolderOpened(true);
+                pulseFingers(1, "Двойной тап выполнен");
+                if (!isSolved) onSolved();
+              }}
+              className={cn(
+                "flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-sm transition-colors",
+                folderOpened
+                  ? "border-[#10B981] bg-[#10B981]/10 text-[#10B981]"
+                  : "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+              )}
+            >
+              <span>Папка: Проекты_2026</span>
+              <span className="font-mono text-xs text-[#A1A1AA]">
+                Сделайте двойной тап
+              </span>
+            </div>
+          )}
+
+          {level.id === "tp5" && (
+            <div
+              onDoubleClick={() => {
+                onStartTimer();
+                const sel = window.getSelection()?.toString().trim() ?? "";
+                pulseFingers(1, `Выделено: ${sel || "слово"}`);
+                if (sel.toLowerCase().includes("алгоритм") && !isSolved) {
+                  onSolved();
+                }
+              }}
+              className="rounded-xl border border-[#27272A] bg-[#18181B] p-5 text-[15px] leading-relaxed text-[#FAFAFA]"
+            >
+              Быстрый <strong className="text-[#E0E7FF]">Алгоритм</strong>{" "}
+              ускоряет поиск данных в любой системе.
+            </div>
+          )}
+
+          {level.id === "tp6" && (
+            <div className="relative">
+              <div
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  onStartTimer();
+                  pulseFingers(2, "Тап двумя пальцами");
+                  setCtxOpen(true);
+                }}
+                className="flex items-center justify-between rounded-xl border border-[#27272A] bg-[#18181B] px-4 py-3 text-sm text-[#FAFAFA]"
+              >
+                <span>Файл: Отчет.pdf</span>
+                <span className="font-mono text-xs text-[#A1A1AA]">
+                  Тап 2 пальцами
+                </span>
+              </div>
+
+              {ctxOpen && (
+                <div className="mt-2 flex w-48 flex-col overflow-hidden rounded-lg border border-[#3F3F46] bg-[#202025] p-1 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => setCtxOpen(false)}
+                    className="rounded px-3 py-1.5 text-left text-xs text-[#A1A1AA] hover:bg-white/5 hover:text-[#FAFAFA]"
+                  >
+                    Открыть
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCtxOpen(false);
+                      if (!isSolved) onSolved();
+                    }}
+                    className="rounded px-3 py-1.5 text-left text-xs font-medium text-[#FAFAFA] hover:bg-[#6366F1]/25"
+                  >
+                    Переименовать
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCtxOpen(false)}
+                    className="rounded px-3 py-1.5 text-left text-xs text-[#A1A1AA] hover:bg-white/5 hover:text-[#FAFAFA]"
+                  >
+                    Копировать
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {level.id === "tp7" && (
+            <div
+              onAuxClick={(e) => {
+                if (e.button === 1) {
+                  e.preventDefault();
+                  onStartTimer();
+                  pulseFingers(3, "Тап тремя пальцами (Средний клик)");
+                  if (!isSolved) onSolved();
+                }
+              }}
+              onClick={(e) => {
+                if (e.ctrlKey || e.metaKey) {
+                  e.preventDefault();
+                  onStartTimer();
+                  pulseFingers(3, "Открыто в новой вкладке");
+                  if (!isSolved) onSolved();
+                }
+              }}
+              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#27272A] bg-[#18181B] px-4 py-3 text-sm text-[#FAFAFA] hover:border-[#6366F1]"
+            >
+              <span>Ссылка: Документация API</span>
+              <span className="font-mono text-xs text-[#A1A1AA]">
+                Тап 3 пальцами / Ctrl+клик
+              </span>
+            </div>
+          )}
+
+          {level.id === "tp8" && (
+            <div className="space-y-6">
+              {!dropped && (
+                <div
+                  draggable
+                  onDragStart={(e) => {
+                    onStartTimer();
+                    e.dataTransfer.setData("text/plain", "archive");
+                    pulseFingers(1, "Захват файла");
+                  }}
+                  className="flex cursor-grab items-center justify-between rounded-xl border border-[#27272A] bg-[#18181B] px-4 py-3 text-sm text-[#FAFAFA] active:cursor-grabbing"
+                >
+                  <span>Файл: Архив.zip (Перетащите меня)</span>
+                  <span className="font-mono text-xs text-[#A1A1AA]">
+                    Удержание + движение
+                  </span>
+                </div>
+              )}
+
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOver(true);
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  onStartTimer();
+                  setDragOver(false);
+                  setDropped(true);
+                  pulseFingers(1, "Файл перемещен");
+                  if (!isSolved) onSolved();
+                }}
+                className={cn(
+                  "flex min-h-[76px] items-center justify-between rounded-xl border border-dashed px-4 py-3 text-sm transition-colors",
+                  dropped || dragOver
+                    ? "border-[#10B981] bg-[#10B981]/10 text-[#10B981]"
+                    : "border-[#3F3F46] bg-[#18181B]/60 text-[#A1A1AA]"
+                )}
+              >
+                <span>Папка назначения: Готово</span>
+                <span className="font-mono text-xs">
+                  {dropped ? "Перемещено!" : "Бросьте файл сюда"}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+

@@ -1,0 +1,270 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import {
+  LEVELS_BY_TOPIC,
+  TOPIC_ORDER,
+  TOTAL_ALL_LEVELS,
+  type TopicKey,
+  type TopicLevel,
+} from "@/entities/level";
+import { soundSynth } from "@/shared/lib";
+
+export interface MistakeEntry {
+  combo: string;
+  title: string;
+  count: number;
+}
+
+export interface SessionState {
+  activeTopic: TopicKey;
+  topicIndices: Record<TopicKey, number>;
+  completedLevelIds: string[];
+  elapsedMs: number;
+  timerRunning: boolean;
+  combo: number;
+  maxCombo: number;
+  totalErrors: number;
+  levelHadMistake: boolean;
+  mistakesMap: Record<string, MistakeEntry>;
+  examMode: boolean;
+  soundEnabled: boolean;
+  winStickyActive: boolean;
+  isFullscreenLocked: boolean;
+  summaryVisible: boolean;
+
+  switchTopic: (topic: TopicKey) => void;
+  goToLevel: (index: number) => void;
+  ensureTimer: () => void;
+  stopTimer: () => void;
+  addElapsedMs: (deltaMs: number) => void;
+  completeLevel: (level: TopicLevel) => {
+    allCompleted: boolean;
+    nextTopic?: TopicKey;
+  };
+  registerMistake: (level: TopicLevel) => void;
+  toggleExamMode: () => void;
+  toggleSound: () => void;
+  toggleWinSticky: () => void;
+  setWinSticky: (val: boolean) => void;
+  setFullscreenLocked: (val: boolean) => void;
+  resetAllProgress: () => void;
+}
+
+const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
+  notepad: 0,
+  windows: 0,
+  browser: 0,
+  touchpad: 0,
+};
+
+export const useSessionStore = create<SessionState>()(
+  persist(
+    (set, get) => ({
+      activeTopic: "notepad",
+      topicIndices: { ...INITIAL_TOPIC_INDICES },
+      completedLevelIds: [],
+      elapsedMs: 0,
+      timerRunning: false,
+      combo: 0,
+      maxCombo: 0,
+      totalErrors: 0,
+      levelHadMistake: false,
+      mistakesMap: {},
+      examMode: false,
+      soundEnabled: true,
+      winStickyActive: false,
+      isFullscreenLocked: false,
+      summaryVisible: false,
+
+      switchTopic: (topic) => {
+        set({
+          activeTopic: topic,
+          levelHadMistake: false,
+          winStickyActive: false,
+          summaryVisible: false,
+        });
+      },
+
+      goToLevel: (index) => {
+        const { activeTopic, topicIndices } = get();
+        const max = LEVELS_BY_TOPIC[activeTopic].length;
+        if (index < 0 || index >= max) return;
+        set({
+          topicIndices: { ...topicIndices, [activeTopic]: index },
+          levelHadMistake: false,
+          winStickyActive: false,
+          summaryVisible: false,
+        });
+      },
+
+      ensureTimer: () => {
+        if (!get().timerRunning && !get().summaryVisible) {
+          set({ timerRunning: true });
+        }
+      },
+
+      stopTimer: () => set({ timerRunning: false }),
+
+      addElapsedMs: (deltaMs) => {
+        if (!get().timerRunning || get().summaryVisible) return;
+        set((s) => ({ elapsedMs: s.elapsedMs + deltaMs }));
+      },
+
+      completeLevel: (level) => {
+        const {
+          activeTopic,
+          topicIndices,
+          completedLevelIds,
+          combo,
+          maxCombo,
+          levelHadMistake,
+        } = get();
+
+        const nextCompleted = completedLevelIds.includes(level.id)
+          ? completedLevelIds
+          : [...completedLevelIds, level.id];
+
+        const nextCombo = levelHadMistake ? combo : combo + 1;
+        const nextMaxCombo = Math.max(maxCombo, nextCombo);
+
+        soundSynth.playSuccess();
+
+        const topicLevels = LEVELS_BY_TOPIC[activeTopic];
+        const curIdx = topicIndices[activeTopic];
+
+        if (curIdx < topicLevels.length - 1) {
+          set({
+            completedLevelIds: nextCompleted,
+            combo: nextCombo,
+            maxCombo: nextMaxCombo,
+            levelHadMistake: false,
+            winStickyActive: false,
+            topicIndices: { ...topicIndices, [activeTopic]: curIdx + 1 },
+          });
+          return { allCompleted: false };
+        }
+
+        if (nextCompleted.length >= TOTAL_ALL_LEVELS) {
+          set({
+            completedLevelIds: nextCompleted,
+            combo: nextCombo,
+            maxCombo: nextMaxCombo,
+            timerRunning: false,
+            summaryVisible: true,
+          });
+          return { allCompleted: true };
+        }
+
+        const nextTopic = TOPIC_ORDER.find((t) =>
+          LEVELS_BY_TOPIC[t].some((l) => !nextCompleted.includes(l.id))
+        );
+
+        if (nextTopic) {
+          const nextIdx = LEVELS_BY_TOPIC[nextTopic].findIndex(
+            (l) => !nextCompleted.includes(l.id)
+          );
+          set({
+            completedLevelIds: nextCompleted,
+            combo: nextCombo,
+            maxCombo: nextMaxCombo,
+            levelHadMistake: false,
+            winStickyActive: false,
+            activeTopic: nextTopic,
+            topicIndices: {
+              ...topicIndices,
+              [nextTopic]: nextIdx >= 0 ? nextIdx : 0,
+            },
+          });
+          return { allCompleted: false, nextTopic };
+        }
+
+        set({
+          completedLevelIds: nextCompleted,
+          combo: nextCombo,
+          maxCombo: nextMaxCombo,
+          timerRunning: false,
+          summaryVisible: true,
+        });
+        return { allCompleted: true };
+      },
+
+      registerMistake: (level) => {
+        soundSynth.playError();
+        set((state) => {
+          const prev = state.mistakesMap[level.id];
+          return {
+            levelHadMistake: true,
+            combo: 0,
+            totalErrors: state.totalErrors + 1,
+            mistakesMap: {
+              ...state.mistakesMap,
+              [level.id]: {
+                combo: level.comboLabel,
+                title: level.title,
+                count: prev ? prev.count + 1 : 1,
+              },
+            },
+          };
+        });
+      },
+
+      toggleExamMode: () => {
+        set((s) => ({ examMode: !s.examMode }));
+      },
+
+      toggleSound: () => {
+        set((s) => {
+          const next = !s.soundEnabled;
+          soundSynth.setEnabled(next);
+          return { soundEnabled: next };
+        });
+      },
+
+      toggleWinSticky: () => {
+        set((s) => ({ winStickyActive: !s.winStickyActive }));
+      },
+
+      setWinSticky: (val) => set({ winStickyActive: val }),
+
+      setFullscreenLocked: (val) => set({ isFullscreenLocked: val }),
+
+      resetAllProgress: () => {
+        set({
+          activeTopic: "notepad",
+          topicIndices: { ...INITIAL_TOPIC_INDICES },
+          completedLevelIds: [],
+          elapsedMs: 0,
+          timerRunning: false,
+          combo: 0,
+          maxCombo: 0,
+          totalErrors: 0,
+          levelHadMistake: false,
+          mistakesMap: {},
+          winStickyActive: false,
+          summaryVisible: false,
+        });
+      },
+    }),
+    {
+      name: "bindlab-progress-v2",
+      partialize: (state) => ({
+        activeTopic: state.activeTopic,
+        topicIndices: state.topicIndices,
+        completedLevelIds: state.completedLevelIds,
+        elapsedMs: state.elapsedMs,
+        combo: state.combo,
+        maxCombo: state.maxCombo,
+        totalErrors: state.totalErrors,
+        mistakesMap: state.mistakesMap,
+        examMode: state.examMode,
+        soundEnabled: state.soundEnabled,
+        summaryVisible: state.summaryVisible,
+      }),
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          soundSynth.setEnabled(state.soundEnabled);
+        }
+      },
+    }
+  )
+);
