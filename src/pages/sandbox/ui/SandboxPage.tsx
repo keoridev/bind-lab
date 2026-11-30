@@ -38,8 +38,9 @@ export function SandboxPage() {
   );
   const setFullscreenLocked = useSessionStore((s) => s.setFullscreenLocked);
 
-  const topicLevels = LEVELS_BY_TOPIC[activeTopic];
-  const currentLevel = topicLevels[topicIndices[activeTopic]] ?? topicLevels[0];
+  const topicLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
+  const currentLevel =
+    topicLevels[topicIndices[activeTopic] ?? 0] ?? topicLevels[0];
 
   const [statusKind, setStatusKind] = useState<"idle" | "success" | "error">(
     "idle"

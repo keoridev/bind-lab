@@ -65,8 +65,8 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
   const toggleSound = useSessionStore((s) => s.toggleSound);
   const resetAllProgress = useSessionStore((s) => s.resetAllProgress);
 
-  const currentLevels = LEVELS_BY_TOPIC[activeTopic];
-  const currentIdx = topicIndices[activeTopic];
+  const currentLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
+  const currentIdx = topicIndices[activeTopic] ?? 0;
   const topicDoneCount = currentLevels.filter((l) =>
     completedLevelIds.includes(l.id)
   ).length;
@@ -90,7 +90,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
 
           <div className="inline-flex flex-wrap gap-0.5 rounded-lg border border-[#27272A] bg-[#09090B] p-0.5">
             {TOPIC_ORDER.map((topicKey) => {
-              const Icon = TOPIC_ICONS[topicKey];
+              const Icon = TOPIC_ICONS[topicKey] ?? Keyboard;
               const isActive = topicKey === activeTopic;
 
               return (
