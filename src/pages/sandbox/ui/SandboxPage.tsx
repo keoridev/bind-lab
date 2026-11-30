@@ -10,6 +10,7 @@ import { MouseSimulator } from "@/widgets/mouse-simulator";
 import { TaskBanner } from "@/widgets/task-banner";
 import { TouchpadSimulator } from "@/widgets/touchpad-simulator";
 import { TrainerHeader } from "@/widgets/trainer-header";
+import { TypingSimulator } from "@/widgets/typing-simulator";
 import { WindowsSimulator } from "@/widgets/windows-simulator";
 
 export function SandboxPage() {
@@ -27,6 +28,7 @@ export function SandboxPage() {
   const addElapsedMs = useSessionStore((s) => s.addElapsedMs);
   const completeLevel = useSessionStore((s) => s.completeLevel);
   const registerMistake = useSessionStore((s) => s.registerMistake);
+  const recordTypingResult = useSessionStore((s) => s.recordTypingResult);
   const toggleWinSticky = useSessionStore((s) => s.toggleWinSticky);
   const toggleVirtualModifier = useSessionStore(
     (s) => s.toggleVirtualModifier
@@ -140,6 +142,20 @@ export function SandboxPage() {
           statusKind={statusKind}
           statusText={statusText}
         />
+
+        {activeTopic === "typing" && (
+          <TypingSimulator
+            level={currentLevel}
+            isSolved={statusKind === "success"}
+            examMode={examMode}
+            pressedCodes={pressedCodes}
+            onStartTimer={ensureTimer}
+            onSolved={(stats) => {
+              recordTypingResult(stats.chars, stats.errors, stats.timeMs);
+              handleSolved();
+            }}
+          />
+        )}
 
         {activeTopic === "notepad" && (
           <DualWorkspace

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const TopicKeySchema = z.enum([
+  "typing",
   "notepad",
   "windows",
   "browser",

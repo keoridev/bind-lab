@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Timer,
   Touchpad,
+  Type,
   Volume2,
   VolumeX,
   Zap,
@@ -39,6 +40,7 @@ function formatTimeMs(ms: number): string {
 }
 
 const TOPIC_ICONS: Record<TopicKey, typeof FileText> = {
+  typing: Type,
   notepad: FileText,
   windows: LayoutGrid,
   browser: Globe,

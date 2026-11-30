@@ -1,0 +1,262 @@
+export type TypingLayout = "RU" | "EN";
+
+export type FingerId =
+  | "lp"
+  | "lr"
+  | "lm"
+  | "li"
+  | "thumb"
+  | "ri"
+  | "rm"
+  | "rr"
+  | "rp";
+
+export interface FingerMeta {
+  label: string;
+  hand: "left" | "right" | "thumb";
+  zoneClass: string;
+  dotClass: string;
+}
+
+export const FINGER_META: Record<FingerId, FingerMeta> = {
+  lp: {
+    label: "Левый мизинец",
+    hand: "left",
+    zoneClass: "border-rose-500/40 bg-rose-500/10 text-rose-100",
+    dotClass: "bg-rose-400",
+  },
+  lr: {
+    label: "Левый безымянный",
+    hand: "left",
+    zoneClass: "border-amber-500/40 bg-amber-500/10 text-amber-100",
+    dotClass: "bg-amber-400",
+  },
+  lm: {
+    label: "Левый средний",
+    hand: "left",
+    zoneClass: "border-emerald-500/40 bg-emerald-500/10 text-emerald-100",
+    dotClass: "bg-emerald-400",
+  },
+  li: {
+    label: "Левый указательный",
+    hand: "left",
+    zoneClass: "border-sky-500/40 bg-sky-500/10 text-sky-100",
+    dotClass: "bg-sky-400",
+  },
+  thumb: {
+    label: "Большой палец",
+    hand: "thumb",
+    zoneClass: "border-indigo-500/40 bg-indigo-500/10 text-indigo-100",
+    dotClass: "bg-indigo-400",
+  },
+  ri: {
+    label: "Правый указательный",
+    hand: "right",
+    zoneClass: "border-violet-500/40 bg-violet-500/10 text-violet-100",
+    dotClass: "bg-violet-400",
+  },
+  rm: {
+    label: "Правый средний",
+    hand: "right",
+    zoneClass: "border-emerald-500/40 bg-emerald-500/10 text-emerald-100",
+    dotClass: "bg-emerald-400",
+  },
+  rr: {
+    label: "Правый безымянный",
+    hand: "right",
+    zoneClass: "border-amber-500/40 bg-amber-500/10 text-amber-100",
+    dotClass: "bg-amber-400",
+  },
+  rp: {
+    label: "Правый мизинец",
+    hand: "right",
+    zoneClass: "border-rose-500/40 bg-rose-500/10 text-rose-100",
+    dotClass: "bg-rose-400",
+  },
+};
+
+export interface VirtualKeyDef {
+  code: string;
+  ru: string;
+  ruShift?: string;
+  en: string;
+  enShift?: string;
+  finger: FingerId;
+  hasBump?: boolean;
+  widthClass?: string;
+}
+
+export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
+  // Цифровой ряд
+  [
+    { code: "Digit1", ru: "1", ruShift: "!", en: "1", enShift: "!", finger: "lp" },
+    { code: "Digit2", ru: "2", ruShift: '"', en: "2", enShift: "@", finger: "lr" },
+    { code: "Digit3", ru: "3", ruShift: "№", en: "3", enShift: "#", finger: "lm" },
+    { code: "Digit4", ru: "4", ruShift: ";", en: "4", enShift: "$", finger: "li" },
+    { code: "Digit5", ru: "5", ruShift: "%", en: "5", enShift: "%", finger: "li" },
+    { code: "Digit6", ru: "6", ruShift: ":", en: "6", enShift: "^", finger: "ri" },
+    { code: "Digit7", ru: "7", ruShift: "?", en: "7", enShift: "&", finger: "ri" },
+    { code: "Digit8", ru: "8", ruShift: "*", en: "8", enShift: "*", finger: "rm" },
+    { code: "Digit9", ru: "9", ruShift: "(", en: "9", enShift: "(", finger: "rr" },
+    { code: "Digit0", ru: "0", ruShift: ")", en: "0", enShift: ")", finger: "rp" },
+    { code: "Minus", ru: "-", ruShift: "_", en: "-", enShift: "_", finger: "rp" },
+    { code: "Equal", ru: "=", ruShift: "+", en: "=", enShift: "+", finger: "rp" },
+  ],
+  // Верхний буквенный ряд
+  [
+    { code: "KeyQ", ru: "й", ruShift: "Й", en: "q", enShift: "Q", finger: "lp" },
+    { code: "KeyW", ru: "ц", ruShift: "Ц", en: "w", enShift: "W", finger: "lr" },
+    { code: "KeyE", ru: "у", ruShift: "У", en: "e", enShift: "E", finger: "lm" },
+    { code: "KeyR", ru: "к", ruShift: "К", en: "r", enShift: "R", finger: "li" },
+    { code: "KeyT", ru: "е", ruShift: "Е", en: "t", enShift: "T", finger: "li" },
+    { code: "KeyY", ru: "н", ruShift: "Н", en: "y", enShift: "Y", finger: "ri" },
+    { code: "KeyU", ru: "г", ruShift: "Г", en: "u", enShift: "U", finger: "ri" },
+    { code: "KeyI", ru: "ш", ruShift: "Ш", en: "i", enShift: "I", finger: "rm" },
+    { code: "KeyO", ru: "щ", ruShift: "Щ", en: "o", enShift: "O", finger: "rr" },
+    { code: "KeyP", ru: "з", ruShift: "З", en: "p", enShift: "P", finger: "rp" },
+    { code: "BracketLeft", ru: "х", ruShift: "Х", en: "[", enShift: "{", finger: "rp" },
+    { code: "BracketRight", ru: "ъ", ruShift: "Ъ", en: "]", enShift: "}", finger: "rp" },
+  ],
+  // Домашний ряд
+  [
+    { code: "KeyA", ru: "ф", ruShift: "Ф", en: "a", enShift: "A", finger: "lp" },
+    { code: "KeyS", ru: "ы", ruShift: "Ы", en: "s", enShift: "S", finger: "lr" },
+    { code: "KeyD", ru: "в", ruShift: "В", en: "d", enShift: "D", finger: "lm" },
+    { code: "KeyF", ru: "а", ruShift: "А", en: "f", enShift: "F", finger: "li", hasBump: true },
+    { code: "KeyG", ru: "п", ruShift: "П", en: "g", enShift: "G", finger: "li" },
+    { code: "KeyH", ru: "р", ruShift: "Р", en: "h", enShift: "H", finger: "ri" },
+    { code: "KeyJ", ru: "о", ruShift: "О", en: "j", enShift: "J", finger: "ri", hasBump: true },
+    { code: "KeyK", ru: "л", ruShift: "Л", en: "k", enShift: "K", finger: "rm" },
+    { code: "KeyL", ru: "д", ruShift: "Д", en: "l", enShift: "L", finger: "rr" },
+    { code: "Semicolon", ru: "ж", ruShift: "Ж", en: ";", enShift: ":", finger: "rp" },
+    { code: "Quote", ru: "э", ruShift: "Э", en: "'", enShift: '"', finger: "rp" },
+  ],
+  // Нижний ряд + Shift
+  [
+    { code: "ShiftLeft", ru: "Shift", en: "Shift", finger: "lp", widthClass: "w-16" },
+    { code: "KeyZ", ru: "я", ruShift: "Я", en: "z", enShift: "Z", finger: "lp" },
+    { code: "KeyX", ru: "ч", ruShift: "Ч", en: "x", enShift: "X", finger: "lr" },
+    { code: "KeyC", ru: "с", ruShift: "С", en: "c", enShift: "C", finger: "lm" },
+    { code: "KeyV", ru: "м", ruShift: "М", en: "v", enShift: "V", finger: "li" },
+    { code: "KeyB", ru: "и", ruShift: "И", en: "b", enShift: "B", finger: "li" },
+    { code: "KeyN", ru: "т", ruShift: "Т", en: "n", enShift: "N", finger: "ri" },
+    { code: "KeyM", ru: "ь", ruShift: "Ь", en: "m", enShift: "M", finger: "ri" },
+    { code: "Comma", ru: "б", ruShift: "Б", en: ",", enShift: "<", finger: "rm" },
+    { code: "Period", ru: "ю", ruShift: "Ю", en: ".", enShift: ">", finger: "rr" },
+    { code: "Slash", ru: ".", ruShift: ",", en: "/", enShift: "?", finger: "rp" },
+    { code: "ShiftRight", ru: "Shift", en: "Shift", finger: "rp", widthClass: "w-16" },
+  ],
+  // Пробел
+  [
+    { code: "Space", ru: "Пробел", en: "Space", finger: "thumb", widthClass: "w-64" },
+  ],
+];
+
+const ALL_VIRTUAL_KEYS: VirtualKeyDef[] = KEYBOARD_ROWS.flat();
+
+export interface ExpectedKeyHint {
+  code: string;
+  finger: FingerId;
+  needsShift: boolean;
+  shiftCode: "ShiftLeft" | "ShiftRight" | null;
+}
+
+export function findKeyForChar(
+  char: string,
+  layout: TypingLayout
+): ExpectedKeyHint | null {
+  if (char === " ") {
+    return {
+      code: "Space",
+      finger: "thumb",
+      needsShift: false,
+      shiftCode: null,
+    };
+  }
+
+  for (const key of ALL_VIRTUAL_KEYS) {
+    const base = layout === "RU" ? key.ru : key.en;
+    const shifted = layout === "RU" ? key.ruShift : key.enShift;
+
+    if (char === base) {
+      return {
+        code: key.code,
+        finger: key.finger,
+        needsShift: false,
+        shiftCode: null,
+      };
+    }
+
+    if (shifted && char === shifted) {
+      const hand = FINGER_META[key.finger].hand;
+      const shiftCode = hand === "left" ? "ShiftRight" : "ShiftLeft";
+      return {
+        code: key.code,
+        finger: key.finger,
+        needsShift: true,
+        shiftCode,
+      };
+    }
+  }
+
+  return null;
+}
+
+export interface TypingExercise {
+  ru: string;
+  en: string;
+  forcedLayout?: TypingLayout;
+}
+
+export const TYPING_EXERCISES: Record<string, TypingExercise> = {
+  typ1: {
+    ru: "аоао оаоа аоао",
+    en: "fjfj jfjf fjfj",
+  },
+  typ2: {
+    ru: "ао оа аоа оао ао оа",
+    en: "fj jf fjf jfj fj jf",
+  },
+  typ3: {
+    ru: "фыва олдж фыва олдж",
+    en: "asdf jkl; asdf jkl;",
+  },
+  typ4: {
+    ru: "фасад алло дала жажда лава",
+    en: "fall sad dad lad ask flask",
+  },
+  typ5: {
+    ru: "йцукен гшщз йцук гшщз",
+    en: "qwerty uiop qwer uiop",
+  },
+  typ6: {
+    ru: "код экран урок кибер игра",
+    en: "code typing power input query",
+  },
+  typ7: {
+    ru: "ячсмит ьбю ячсм ьбю",
+    en: "zxcvbnm zxcv bnm",
+  },
+  typ8: {
+    ru: "быстрая слепая печать экономит время",
+    en: "quick brown fox jumps over lazy dog",
+  },
+  typ9: {
+    ru: "Привет Мир Код Игры",
+    en: "Hello World Code Lab",
+  },
+  typ10: {
+    ru: "Уровень 10: привет, мир! Готов?",
+    en: "Level 10: hello, world! Ready?",
+  },
+  typ11: {
+    ru: "Напиши короткий план изучения программирования для школьника.",
+    en: "Напиши короткий план изучения программирования для школьника.",
+    forcedLayout: "RU",
+  },
+  typ12: {
+    ru: '<div class="card">Hello</div>',
+    en: '<div class="card">Hello</div>',
+    forcedLayout: "EN",
+  },
+};

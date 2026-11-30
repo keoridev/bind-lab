@@ -19,6 +19,20 @@ export interface MistakeEntry {
   count: number;
 }
 
+export interface TypingStats {
+  totalChars: number;
+  totalErrors: number;
+  totalTimeMs: number;
+  bestCpm: number;
+}
+
+export interface SpeedTestRecord {
+  wpm: number;
+  cpm: number;
+  cps: number;
+  accuracy: number;
+}
+
 export interface SessionState {
   activeTopic: TopicKey;
   topicIndices: Record<TopicKey, number>;
@@ -30,6 +44,8 @@ export interface SessionState {
   totalErrors: number;
   levelHadMistake: boolean;
   mistakesMap: Record<string, MistakeEntry>;
+  typingStats: TypingStats;
+  speedTestRecords: Record<string, SpeedTestRecord>;
   examMode: boolean;
   soundEnabled: boolean;
   winStickyActive: boolean;
@@ -47,6 +63,8 @@ export interface SessionState {
     nextTopic?: TopicKey;
   };
   registerMistake: (level: TopicLevel) => void;
+  recordTypingResult: (chars: number, errors: number, timeMs: number) => void;
+  saveSpeedTestRecord: (modeKey: string, record: SpeedTestRecord) => boolean;
   toggleExamMode: () => void;
   toggleSound: () => void;
   toggleWinSticky: () => void;
@@ -64,7 +82,15 @@ const INITIAL_VIRTUAL_MODIFIERS: VirtualModifiers = {
   meta: false,
 };
 
+const INITIAL_TYPING_STATS: TypingStats = {
+  totalChars: 0,
+  totalErrors: 0,
+  totalTimeMs: 0,
+  bestCpm: 0,
+};
+
 const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
+  typing: 0,
   notepad: 0,
   windows: 0,
   browser: 0,
@@ -75,7 +101,7 @@ const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
 export const useSessionStore = create<SessionState>()(
   persist(
     (set, get) => ({
-      activeTopic: "notepad",
+      activeTopic: "typing",
       topicIndices: { ...INITIAL_TOPIC_INDICES },
       completedLevelIds: [],
       elapsedMs: 0,
@@ -85,6 +111,8 @@ export const useSessionStore = create<SessionState>()(
       totalErrors: 0,
       levelHadMistake: false,
       mistakesMap: {},
+      typingStats: { ...INITIAL_TYPING_STATS },
+      speedTestRecords: {},
       examMode: false,
       soundEnabled: true,
       winStickyActive: false,
@@ -226,6 +254,35 @@ export const useSessionStore = create<SessionState>()(
         });
       },
 
+      recordTypingResult: (chars, errors, timeMs) => {
+        set((state) => {
+          const safeTime = Math.max(500, timeMs);
+          const cpm = Math.round((chars / (safeTime / 1000)) * 60);
+          return {
+            typingStats: {
+              totalChars: state.typingStats.totalChars + chars,
+              totalErrors: state.typingStats.totalErrors + errors,
+              totalTimeMs: state.typingStats.totalTimeMs + safeTime,
+              bestCpm: Math.max(state.typingStats.bestCpm, cpm),
+            },
+          };
+        });
+      },
+
+      saveSpeedTestRecord: (modeKey, record) => {
+        const prev = get().speedTestRecords[modeKey];
+        const isNewRecord = !prev || record.cpm > prev.cpm;
+        if (isNewRecord) {
+          set((state) => ({
+            speedTestRecords: {
+              ...state.speedTestRecords,
+              [modeKey]: record,
+            },
+          }));
+        }
+        return isNewRecord;
+      },
+
       toggleExamMode: () => {
         set((s) => ({ examMode: !s.examMode }));
       },
@@ -275,7 +332,7 @@ export const useSessionStore = create<SessionState>()(
 
       resetAllProgress: () => {
         set({
-          activeTopic: "notepad",
+          activeTopic: "typing",
           topicIndices: { ...INITIAL_TOPIC_INDICES },
           completedLevelIds: [],
           elapsedMs: 0,
@@ -285,13 +342,15 @@ export const useSessionStore = create<SessionState>()(
           totalErrors: 0,
           levelHadMistake: false,
           mistakesMap: {},
+          typingStats: { ...INITIAL_TYPING_STATS },
           winStickyActive: false,
+          virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
         });
       },
     }),
     {
-      name: "bindlab-progress-v2",
+      name: "bindlab-progress-v3",
       partialize: (state) => ({
         activeTopic: state.activeTopic,
         topicIndices: state.topicIndices,
@@ -301,6 +360,8 @@ export const useSessionStore = create<SessionState>()(
         maxCombo: state.maxCombo,
         totalErrors: state.totalErrors,
         mistakesMap: state.mistakesMap,
+        typingStats: state.typingStats,
+        speedTestRecords: state.speedTestRecords,
         examMode: state.examMode,
         soundEnabled: state.soundEnabled,
         summaryVisible: state.summaryVisible,

@@ -28,9 +28,25 @@ export function ResultsPage() {
   const maxCombo = useSessionStore((s) => s.maxCombo);
   const totalErrors = useSessionStore((s) => s.totalErrors);
   const mistakesMap = useSessionStore((s) => s.mistakesMap);
+  const typingStats = useSessionStore((s) => s.typingStats);
   const resetAllProgress = useSessionStore((s) => s.resetAllProgress);
 
   const avgSpeed = (elapsedMs / 1000 / TOTAL_ALL_LEVELS).toFixed(1);
+  const avgTypingCpm =
+    typingStats.totalTimeMs > 0
+      ? Math.round(
+          (typingStats.totalChars / (typingStats.totalTimeMs / 1000)) * 60
+        )
+      : 0;
+  const typingAccuracy =
+    typingStats.totalChars + typingStats.totalErrors > 0
+      ? Math.round(
+          (typingStats.totalChars /
+            (typingStats.totalChars + typingStats.totalErrors)) *
+            100
+        )
+      : 100;
+
   const mistakesList = Object.values(mistakesMap).sort(
     (a, b) => b.count - a.count
   );
@@ -54,43 +70,57 @@ export function ResultsPage() {
               Итоговая статистика по {TOPIC_ORDER.length} модулям
             </h2>
             <p className="mt-1 text-sm text-[#A1A1AA]">
-              Вы освоили все {TOTAL_ALL_LEVELS} сценариев для Блокнота, Windows,
-              Браузера, Мыши и Тачпада.
+              Вы освоили все {TOTAL_ALL_LEVELS} сценариев: Печать, Блокнот,
+              Windows, Браузер, Мышь и Тачпад.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
               <span className="text-xs text-[#A1A1AA]">Общее время</span>
-              <div className="mt-1 font-mono text-2xl font-bold text-[#FAFAFA]">
+              <div className="mt-1 font-mono text-xl font-bold text-[#FAFAFA]">
                 {formatTimeMs(elapsedMs)}
               </div>
             </div>
 
             <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
               <span className="text-xs text-[#A1A1AA]">Макс. комбо</span>
-              <div className="mt-1 font-mono text-2xl font-bold text-[#10B981]">
+              <div className="mt-1 font-mono text-xl font-bold text-[#10B981]">
                 x{maxCombo}
               </div>
             </div>
 
             <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
-              <span className="text-xs text-[#A1A1AA]">Средняя скорость</span>
-              <div className="mt-1 font-mono text-2xl font-bold text-[#FAFAFA]">
+              <span className="text-xs text-[#A1A1AA]">Скорость печати</span>
+              <div className="mt-1 font-mono text-xl font-bold text-[#818CF8]">
+                {avgTypingCpm} Зн/мин
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
+              <span className="text-xs text-[#A1A1AA]">Точность печати</span>
+              <div className="mt-1 font-mono text-xl font-bold text-[#10B981]">
+                {typingAccuracy}%
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
+              <span className="text-xs text-[#A1A1AA]">Темп курса</span>
+              <div className="mt-1 font-mono text-xl font-bold text-[#FAFAFA]">
                 {avgSpeed} сек/ур.
               </div>
             </div>
 
             <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
               <span className="text-xs text-[#A1A1AA]">Всего ошибок</span>
-              <div className="mt-1 font-mono text-2xl font-bold text-[#FAFAFA]">
+              <div className="mt-1 font-mono text-xl font-bold text-[#FAFAFA]">
                 {totalErrors}
               </div>
             </div>
           </div>
 
-          {/* Прогресс по каждому из 5 модулей */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          {/* Прогресс по каждому из 6 модулей */}
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {TOPIC_ORDER.map((topicKey) => {
               const levels = LEVELS_BY_TOPIC[topicKey];
               const done = levels.filter((l) =>
