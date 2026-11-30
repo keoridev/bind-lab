@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Maximize2,
   Minimize2,
+  Mouse,
   RotateCcw,
   Timer,
   Touchpad,
@@ -41,6 +42,7 @@ const TOPIC_ICONS: Record<TopicKey, typeof FileText> = {
   notepad: FileText,
   windows: LayoutGrid,
   browser: Globe,
+  mouse: Mouse,
   touchpad: Touchpad,
 };
 

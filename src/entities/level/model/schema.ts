@@ -4,6 +4,7 @@ export const TopicKeySchema = z.enum([
   "notepad",
   "windows",
   "browser",
+  "mouse",
   "touchpad",
 ]);
 

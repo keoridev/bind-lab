@@ -6,6 +6,7 @@ import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { ROUTES } from "@/shared/config";
 import { BrowserSimulator } from "@/widgets/browser-simulator";
 import { DualWorkspace } from "@/widgets/dual-workspace";
+import { MouseSimulator } from "@/widgets/mouse-simulator";
 import { TaskBanner } from "@/widgets/task-banner";
 import { TouchpadSimulator } from "@/widgets/touchpad-simulator";
 import { TrainerHeader } from "@/widgets/trainer-header";
@@ -18,7 +19,7 @@ export function SandboxPage() {
   const topicIndices = useSessionStore((s) => s.topicIndices);
   const completedLevelIds = useSessionStore((s) => s.completedLevelIds);
   const examMode = useSessionStore((s) => s.examMode);
-  const winStickyActive = useSessionStore((s) => s.winStickyActive);
+  const virtualModifiers = useSessionStore((s) => s.virtualModifiers);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const summaryVisible = useSessionStore((s) => s.summaryVisible);
 
@@ -27,6 +28,12 @@ export function SandboxPage() {
   const completeLevel = useSessionStore((s) => s.completeLevel);
   const registerMistake = useSessionStore((s) => s.registerMistake);
   const toggleWinSticky = useSessionStore((s) => s.toggleWinSticky);
+  const toggleVirtualModifier = useSessionStore(
+    (s) => s.toggleVirtualModifier
+  );
+  const clearVirtualModifiers = useSessionStore(
+    (s) => s.clearVirtualModifiers
+  );
   const setFullscreenLocked = useSessionStore((s) => s.setFullscreenLocked);
 
   const topicLevels = LEVELS_BY_TOPIC[activeTopic];
@@ -98,7 +105,8 @@ export function SandboxPage() {
   const { pressedCodes, blockContextMenu, toggleFullIntercept } =
     useKeyboardEngine({
       currentLevel,
-      winStickyActive,
+      virtualModifiers,
+      onConsumeVirtualModifiers: clearVirtualModifiers,
       onContextMenuBlocked: () =>
         handleMistake("Контекстное меню отключено. Используйте клавиатуру"),
       onFullscreenChange: setFullscreenLocked,
@@ -118,8 +126,8 @@ export function SandboxPage() {
   }, [statusKind, completeLevel, currentLevel, navigate]);
 
   return (
-    <div className="min-h-screen bg-[#09090B] px-4 py-4 text-[#FAFAFA] sm:px-5 sm:pb-12">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3.5">
+    <div className="min-h-screen bg-[#09090B] px-4 py-3 text-[#FAFAFA] sm:px-5 sm:pb-10">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-3">
         <TrainerHeader onToggleFullscreen={toggleFullIntercept} />
 
         <TaskBanner
@@ -127,8 +135,8 @@ export function SandboxPage() {
           totalInTopic={topicLevels.length}
           pressedCodes={pressedCodes}
           examMode={examMode}
-          winStickyActive={winStickyActive}
-          onToggleWinSticky={toggleWinSticky}
+          virtualModifiers={virtualModifiers}
+          onToggleVirtualModifier={toggleVirtualModifier}
           statusKind={statusKind}
           statusText={statusText}
         />
@@ -147,7 +155,7 @@ export function SandboxPage() {
           <WindowsSimulator
             level={currentLevel}
             isSolved={statusKind === "success"}
-            winStickyActive={winStickyActive}
+            virtualModifiers={virtualModifiers}
             onToggleWinSticky={toggleWinSticky}
             onStartTimer={ensureTimer}
             onSolved={handleSolved}
@@ -160,9 +168,19 @@ export function SandboxPage() {
           <BrowserSimulator
             level={currentLevel}
             isSolved={statusKind === "success"}
+            virtualModifiers={virtualModifiers}
             onStartTimer={ensureTimer}
             onSolved={handleSolved}
             onContextMenuBlocked={blockContextMenu}
+          />
+        )}
+
+        {activeTopic === "mouse" && (
+          <MouseSimulator
+            level={currentLevel}
+            isSolved={statusKind === "success"}
+            onStartTimer={ensureTimer}
+            onSolved={handleSolved}
           />
         )}
 

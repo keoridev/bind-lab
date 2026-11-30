@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { AlertCircle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { TOPIC_META, type TopicLevel } from "@/entities/level";
+import type { VirtualModifierKey, VirtualModifiers } from "@/entities/session";
 import { isTokenPressed } from "@/features/keyboard-engine";
 import { cn } from "@/shared/lib";
 import { Keycap, type KeycapState } from "@/shared/ui";
@@ -10,16 +11,28 @@ interface TaskBannerProps {
   totalInTopic: number;
   pressedCodes: Set<string>;
   examMode: boolean;
-  winStickyActive: boolean;
-  onToggleWinSticky: () => void;
+  virtualModifiers: VirtualModifiers;
+  onToggleVirtualModifier: (mod: VirtualModifierKey) => void;
   statusKind: "idle" | "success" | "error";
   statusText: string;
 }
 
-const MODIFIER_IDS = new Set(["ctrl", "shift", "alt", "meta"]);
+const MODIFIER_IDS = new Set<VirtualModifierKey>([
+  "ctrl",
+  "shift",
+  "alt",
+  "meta",
+]);
+
+const MODIFIER_LABELS: Record<VirtualModifierKey, string> = {
+  ctrl: "Ctrl",
+  shift: "Shift",
+  alt: "Alt",
+  meta: "Win",
+};
 
 const HIGHLIGHT_REGEX =
-  /((?:Ctrl|Win|Alt|Shift)(?:\s*\+\s*(?:Ctrl|Win|Alt|Shift|[A-Za-zА-Яа-я0-9]+))*|«[^»]+»|\b(?:Home|End|F5|F4|Tab|Enter|Backspace|Delete|Esc)\b)/g;
+  /((?:Ctrl|Win|Alt|Shift)(?:\s*\+\s*(?:Ctrl|Win|Alt|Shift|[A-Za-zА-Яа-я0-9]+))*|«[^»]+»|\b(?:Home|End|F5|F4|Tab|Enter|Backspace|Delete|Esc|ЛКМ|ПКМ|СКМ)\b)/g;
 
 function HighlightedDescription({ text }: { text: string }) {
   const parts = text.split(HIGHLIGHT_REGEX);
@@ -46,25 +59,31 @@ export function TaskBanner({
   totalInTopic,
   pressedCodes,
   examMode,
-  winStickyActive,
-  onToggleWinSticky,
+  virtualModifiers,
+  onToggleVirtualModifier,
   statusKind,
   statusText,
 }: TaskBannerProps) {
   const topicTitle = TOPIC_META[level.topic].title;
 
   const modifierTokens = level.keys.filter(
-    (k) => !k.isText && MODIFIER_IDS.has(k.id)
+    (k) => !k.isText && MODIFIER_IDS.has(k.id as VirtualModifierKey)
   );
   const nonModifierTokens = level.keys.filter(
-    (k) => !k.isText && !MODIFIER_IDS.has(k.id)
+    (k) => !k.isText && !MODIFIER_IDS.has(k.id as VirtualModifierKey)
   );
   const hasModifiers = modifierTokens.length > 0 && nonModifierTokens.length > 0;
   const anyModifierHeld = modifierTokens.some((k) =>
-    isTokenPressed(k.id, pressedCodes, winStickyActive)
+    isTokenPressed(k.id, pressedCodes, virtualModifiers)
   );
   const showStepGuide =
     hasModifiers && !examMode && statusKind !== "success";
+
+  const activeVirtualLabels = (
+    Object.keys(virtualModifiers) as VirtualModifierKey[]
+  )
+    .filter((k) => virtualModifiers[k])
+    .map((k) => MODIFIER_LABELS[k]);
 
   const firstModId = modifierTokens[0]?.id;
   const firstNonModId = nonModifierTokens[0]?.id;
@@ -122,8 +141,8 @@ export function TaskBanner({
         </p>
       </div>
 
-      {/* Целевые кейкапы с пошаговой подписью под каждой клавишей */}
-      <div className="flex min-w-[270px] flex-col items-center gap-2 rounded-xl border border-[#27272A] bg-[#09090B] px-4 py-3">
+      {/* Целевые кейкапы: все модификаторы кликабельны */}
+      <div className="flex min-w-[280px] flex-col items-center gap-2 rounded-xl border border-[#27272A] bg-[#09090B] px-4 py-3">
         <span className="text-[11px] uppercase tracking-wider text-[#71717A]">
           Целевая комбинация
         </span>
@@ -147,10 +166,10 @@ export function TaskBanner({
             const pressed = isTokenPressed(
               token.id,
               pressedCodes,
-              winStickyActive
+              virtualModifiers
             );
             const masked = examMode && statusKind !== "success";
-            const isMod = MODIFIER_IDS.has(token.id);
+            const isMod = MODIFIER_IDS.has(token.id as VirtualModifierKey);
 
             let state: KeycapState = "idle";
             if (statusKind === "success") {
@@ -194,11 +213,18 @@ export function TaskBanner({
                     size="lg"
                     pressed={pressed}
                     masked={masked}
-                    clickable={Boolean(token.clickable)}
-                    onClick={token.clickable ? onToggleWinSticky : undefined}
+                    clickable={isMod}
+                    onClick={
+                      isMod
+                        ? () =>
+                            onToggleVirtualModifier(
+                              token.id as VirtualModifierKey
+                            )
+                        : undefined
+                    }
                     title={
-                      token.clickable
-                        ? "Кликните для включения эмуляции клавиши Win"
+                      isMod
+                        ? `Кликните, чтобы зафиксировать ${token.label} на 4 сек.`
                         : undefined
                     }
                     state={state}
@@ -219,11 +245,16 @@ export function TaskBanner({
           })}
         </div>
 
-        {!showStepGuide && (
+        {activeVirtualLabels.length > 0 ? (
+          <span className="text-center text-[11px] font-medium text-[#818CF8]">
+            {activeVirtualLabels.join(" + ")} зажата — нажми вторую клавишу на
+            клавиатуре
+          </span>
+        ) : !showStepGuide ? (
           <span className="text-center text-[11px] text-[#71717A]">
             Подсветка реагирует на реальную клавиатуру
           </span>
-        )}
+        ) : null}
       </div>
     </section>
   );

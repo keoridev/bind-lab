@@ -1,36 +1,55 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { TopicLevel } from "@/entities/level";
+import type { VirtualModifiers } from "@/entities/session";
 import { soundSynth } from "@/shared/lib";
 
 interface UseKeyboardEngineOptions {
   currentLevel?: TopicLevel;
-  winStickyActive?: boolean;
+  virtualModifiers?: VirtualModifiers;
+  onConsumeVirtualModifiers?: () => void;
   onContextMenuBlocked?: () => void;
   onFullscreenChange?: (active: boolean) => void;
 }
 
 const MODIFIER_IDS = new Set(["ctrl", "shift", "alt", "meta"]);
 
+const DEFAULT_VIRTUAL: VirtualModifiers = {
+  ctrl: false,
+  shift: false,
+  alt: false,
+  meta: false,
+};
+
 export function isTokenPressed(
   tokenId: string,
   pressedCodes: Set<string>,
-  winStickyActive = false
+  virtualModifiers: VirtualModifiers = DEFAULT_VIRTUAL
 ): boolean {
   if (tokenId === "ctrl") {
     return (
-      pressedCodes.has("ControlLeft") || pressedCodes.has("ControlRight")
+      virtualModifiers.ctrl ||
+      pressedCodes.has("ControlLeft") ||
+      pressedCodes.has("ControlRight")
     );
   }
   if (tokenId === "shift") {
-    return pressedCodes.has("ShiftLeft") || pressedCodes.has("ShiftRight");
+    return (
+      virtualModifiers.shift ||
+      pressedCodes.has("ShiftLeft") ||
+      pressedCodes.has("ShiftRight")
+    );
   }
   if (tokenId === "alt") {
-    return pressedCodes.has("AltLeft") || pressedCodes.has("AltRight");
+    return (
+      virtualModifiers.alt ||
+      pressedCodes.has("AltLeft") ||
+      pressedCodes.has("AltRight")
+    );
   }
   if (tokenId === "meta") {
     return (
-      winStickyActive ||
+      virtualModifiers.meta ||
       pressedCodes.has("MetaLeft") ||
       pressedCodes.has("MetaRight")
     );
@@ -40,21 +59,40 @@ export function isTokenPressed(
 
 export function useKeyboardEngine({
   currentLevel,
-  winStickyActive = false,
+  virtualModifiers = DEFAULT_VIRTUAL,
+  onConsumeVirtualModifiers,
   onContextMenuBlocked,
   onFullscreenChange,
 }: UseKeyboardEngineOptions = {}) {
   const [pressedCodes, setPressedCodes] = useState<Set<string>>(new Set());
   const lastHintTimeRef = useRef(0);
 
+  // Автосброс виртуальных модификаторов через 4 секунды
+  useEffect(() => {
+    const anyActive =
+      virtualModifiers.ctrl ||
+      virtualModifiers.shift ||
+      virtualModifiers.alt ||
+      virtualModifiers.meta;
+
+    if (!anyActive || !onConsumeVirtualModifiers) return;
+
+    const timer = window.setTimeout(() => {
+      onConsumeVirtualModifiers();
+    }, 4000);
+
+    return () => window.clearTimeout(timer);
+  }, [virtualModifiers, onConsumeVirtualModifiers]);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      const isModifier =
+        event.key === "Control" ||
+        event.key === "Shift" ||
+        event.key === "Alt" ||
+        event.key === "Meta";
+
       if (!event.repeat) {
-        const isModifier =
-          event.key === "Control" ||
-          event.key === "Shift" ||
-          event.key === "Alt" ||
-          event.key === "Meta";
         soundSynth.playKeyClick(isModifier);
 
         // Подсказка, если ученик нажал целевую клавишу без зажатого модификатора
@@ -80,7 +118,10 @@ export function useKeyboardEngine({
               event.shiftKey ||
               event.altKey ||
               event.metaKey ||
-              winStickyActive;
+              virtualModifiers.ctrl ||
+              virtualModifiers.shift ||
+              virtualModifiers.alt ||
+              virtualModifiers.meta;
 
             if (!anyModHeld) {
               const now = Date.now();
@@ -95,6 +136,20 @@ export function useKeyboardEngine({
             }
           }
         }
+      }
+
+      // Если нажата обычная клавиша при активном виртуальном модификаторе — сбрасываем после обработки
+      if (
+        !isModifier &&
+        onConsumeVirtualModifiers &&
+        (virtualModifiers.ctrl ||
+          virtualModifiers.shift ||
+          virtualModifiers.alt ||
+          virtualModifiers.meta)
+      ) {
+        window.setTimeout(() => {
+          onConsumeVirtualModifiers();
+        }, 40);
       }
 
       setPressedCodes((prev) => {
@@ -133,7 +188,12 @@ export function useKeyboardEngine({
       window.removeEventListener("blur", handleBlur);
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
-  }, [currentLevel, winStickyActive, onFullscreenChange]);
+  }, [
+    currentLevel,
+    virtualModifiers,
+    onConsumeVirtualModifiers,
+    onFullscreenChange,
+  ]);
 
   const blockContextMenu = useCallback(
     (event: React.MouseEvent) => {

@@ -4,6 +4,7 @@ export const TOPIC_META: Record<TopicKey, { title: string }> = {
   notepad: { title: "Блокнот" },
   windows: { title: "Windows" },
   browser: { title: "Браузер" },
+  mouse: { title: "Мышь" },
   touchpad: { title: "Тачпад" },
 };
 
@@ -11,6 +12,7 @@ export const TOPIC_ORDER: TopicKey[] = [
   "notepad",
   "windows",
   "browser",
+  "mouse",
   "touchpad",
 ];
 
@@ -626,6 +628,112 @@ const RAW_LEVELS: TopicLevel[] = [
       { id: "tp_drag", label: "Перетащить" },
     ],
   },
+
+  // ==================== МЫШЬ (8) ====================
+  {
+    id: "ms1",
+    topic: "mouse",
+    order: 1,
+    title: "Точный клик (ЛКМ)",
+    desc: "Нажмите левой кнопкой мыши последовательно на 5 подсвечиваемых мишеней разного размера.",
+    life: "Развивает точность наведения на мелкие кнопки и крестики вкладок.",
+    comboLabel: "ЛКМ x5",
+    keys: [
+      { id: "ms_lmb", label: "ЛКМ" },
+      { id: "ms_target", label: "5 мишеней" },
+    ],
+  },
+  {
+    id: "ms2",
+    topic: "mouse",
+    order: 2,
+    title: "Двойной клик (2x ЛКМ)",
+    desc: "Откройте папку «Проекты» на рабочем столе быстрым двойным кликом. Одинарный клик только выделяет папку.",
+    life: "Стандартный способ открытия папок и файлов на рабочем столе.",
+    comboLabel: "2x ЛКМ",
+    keys: [
+      { id: "ms_lmb2", label: "2x ЛКМ" },
+      { id: "ms_open", label: "Открыть папку" },
+    ],
+  },
+  {
+    id: "ms3",
+    topic: "mouse",
+    order: 3,
+    title: "Выделение слова (2x ЛКМ по тексту)",
+    desc: "Выделите двойным кликом слово «алгоритм» в тексте ниже и нажмите кнопку «Подтвердить» (или клавишу Delete).",
+    life: "Мгновенно выделяет целое слово без точного протягивания курсора.",
+    comboLabel: "2x ЛКМ по слову",
+    keys: [
+      { id: "ms_lmb2", label: "2x ЛКМ" },
+      { id: "ms_word", label: "По слову" },
+    ],
+  },
+  {
+    id: "ms4",
+    topic: "mouse",
+    order: 4,
+    title: "Выделение всего абзаца (3x ЛКМ)",
+    desc: "Сделайте тройной клик (3x ЛКМ) по любому месту абзаца ниже, чтобы выделить его целиком одним движением.",
+    life: "Выделяет весь абзац в браузере и редакторах без протягивания мыши.",
+    comboLabel: "3x ЛКМ",
+    keys: [
+      { id: "ms_lmb3", label: "3x ЛКМ" },
+      { id: "ms_para", label: "Весь абзац" },
+    ],
+  },
+  {
+    id: "ms5",
+    topic: "mouse",
+    order: 5,
+    title: "Клик колёсиком (СКМ)",
+    desc: "Закройте 3 рекламные вкладки нажатием колёсика мыши (средняя кнопка) прямо по самим вкладкам, не нажимая на крестик.",
+    life: "Быстрое закрытие вкладок в любом месте вкладки и открытие ссылок в фоне.",
+    comboLabel: "СКМ (Колёсико)",
+    keys: [
+      { id: "ms_mmb", label: "СКМ" },
+      { id: "ms_close", label: "Закрыть 3 вкладки" },
+    ],
+  },
+  {
+    id: "ms6",
+    topic: "mouse",
+    order: 6,
+    title: "Контекстное меню (ПКМ)",
+    desc: "Нажмите правой кнопкой мыши (ПКМ) по файлу «report.txt», чтобы открыть меню, и выберите пункт «Переименовать».",
+    life: "Открывает дополнительные действия с файлами, текстом и страницами.",
+    comboLabel: "ПКМ -> Переименовать",
+    keys: [
+      { id: "ms_rmb", label: "ПКМ" },
+      { id: "ms_rename", label: "Переименовать" },
+    ],
+  },
+  {
+    id: "ms7",
+    topic: "mouse",
+    order: 7,
+    title: "Перетаскивание (Drag & Drop)",
+    desc: "Перетащите 3 файла «.png» в папку «Изображения», а файлы «.txt» — в папку «Документы».",
+    life: "Сортировка файлов по папкам и загрузка картинок перетаскиванием.",
+    comboLabel: "Drag & Drop",
+    keys: [
+      { id: "ms_hold", label: "Зажать ЛКМ" },
+      { id: "ms_drop", label: "Перетащить" },
+    ],
+  },
+  {
+    id: "ms8",
+    topic: "mouse",
+    order: 8,
+    title: "Горизонтальный скролл (Shift + Колесо)",
+    desc: "Зажмите Shift и покрутите колёсико мыши, чтобы прокрутить широкую таблицу вправо до финишной отметки.",
+    life: "Удобная прокрутка широких таблиц Excel и лент монтажа.",
+    comboLabel: "Shift + Колёсико",
+    keys: [
+      { id: "shift", label: "Shift" },
+      { id: "ms_wheel", label: "Колёсико" },
+    ],
+  },
 ];
 
 export const ALL_LEVELS: TopicLevel[] = RAW_LEVELS.map((l) =>
@@ -636,6 +744,7 @@ export const LEVELS_BY_TOPIC: Record<TopicKey, TopicLevel[]> = {
   notepad: ALL_LEVELS.filter((l) => l.topic === "notepad"),
   windows: ALL_LEVELS.filter((l) => l.topic === "windows"),
   browser: ALL_LEVELS.filter((l) => l.topic === "browser"),
+  mouse: ALL_LEVELS.filter((l) => l.topic === "mouse"),
   touchpad: ALL_LEVELS.filter((l) => l.topic === "touchpad"),
 };
 

@@ -1,7 +1,12 @@
 import { Button } from "@heroui/react";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { TOTAL_ALL_LEVELS } from "@/entities/level";
+import {
+  LEVELS_BY_TOPIC,
+  TOPIC_META,
+  TOPIC_ORDER,
+  TOTAL_ALL_LEVELS,
+} from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { ROUTES } from "@/shared/config";
 import { TrainerHeader } from "@/widgets/trainer-header";
@@ -18,6 +23,7 @@ function formatTimeMs(ms: number): string {
 export function ResultsPage() {
   const navigate = useNavigate();
 
+  const completedLevelIds = useSessionStore((s) => s.completedLevelIds);
   const elapsedMs = useSessionStore((s) => s.elapsedMs);
   const maxCombo = useSessionStore((s) => s.maxCombo);
   const totalErrors = useSessionStore((s) => s.totalErrors);
@@ -45,11 +51,11 @@ export function ResultsPage() {
               Курс полностью пройден
             </span>
             <h2 className="mt-2.5 text-xl font-semibold tracking-tight text-[#FAFAFA]">
-              Итоговая статистика по 4 модулям
+              Итоговая статистика по {TOPIC_ORDER.length} модулям
             </h2>
             <p className="mt-1 text-sm text-[#A1A1AA]">
               Вы освоили все {TOTAL_ALL_LEVELS} сценариев для Блокнота, Windows,
-              Браузера и Тачпада.
+              Браузера, Мыши и Тачпада.
             </p>
           </div>
 
@@ -81,6 +87,29 @@ export function ResultsPage() {
                 {totalErrors}
               </div>
             </div>
+          </div>
+
+          {/* Прогресс по каждому из 5 модулей */}
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+            {TOPIC_ORDER.map((topicKey) => {
+              const levels = LEVELS_BY_TOPIC[topicKey];
+              const done = levels.filter((l) =>
+                completedLevelIds.includes(l.id)
+              ).length;
+              return (
+                <div
+                  key={topicKey}
+                  className="rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 py-3"
+                >
+                  <span className="text-xs text-[#A1A1AA]">
+                    {TOPIC_META[topicKey].title}
+                  </span>
+                  <div className="mt-1 font-mono text-lg font-bold text-[#FAFAFA]">
+                    {done}/{levels.length}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {mistakesList.length === 0 ? (

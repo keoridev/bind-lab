@@ -2,12 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Folder,
   LayoutGrid,
+  Minus,
   Settings,
+  Square,
   Terminal,
   Volume2,
   Wifi,
+  X,
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
+import type { VirtualModifiers } from "@/entities/session";
 import { cn } from "@/shared/lib";
 
 interface OSWindow {
@@ -15,13 +19,15 @@ interface OSWindow {
   title: string;
   minimized: boolean;
   maximized: boolean;
+  x: number;
+  y: number;
   content: string[];
 }
 
 interface WindowsSimulatorProps {
   level: TopicLevel;
   isSolved: boolean;
-  winStickyActive: boolean;
+  virtualModifiers: VirtualModifiers;
   onToggleWinSticky: () => void;
   onStartTimer: () => void;
   onSolved: () => void;
@@ -37,7 +43,7 @@ function getCurrentClock(): string {
 export function WindowsSimulator({
   level,
   isSolved,
-  winStickyActive,
+  virtualModifiers,
   onToggleWinSticky,
   onStartTimer,
   onSolved,
@@ -52,11 +58,51 @@ export function WindowsSimulator({
   const runInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetaHintRef = useRef(false);
 
+  const dragRef = useRef<{
+    winId: string;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+
+  const winStickyActive = virtualModifiers.meta;
+
   useEffect(() => {
     const id = window.setInterval(() => {
       setClockText(getCurrentClock());
     }, 15000);
     return () => window.clearInterval(id);
+  }, []);
+
+  // Перетаскивание окон за шапку
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      setWindows((prev) =>
+        prev.map((w) =>
+          w.id === drag.winId
+            ? {
+                ...w,
+                x: Math.max(0, drag.origX + dx),
+                y: Math.max(0, drag.origY + dy),
+              }
+            : w
+        )
+      );
+    };
+    const handleMouseUp = () => {
+      dragRef.current = null;
+    };
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
   }, []);
 
   const checkSolved = useCallback(
@@ -125,6 +171,8 @@ export function WindowsSimulator({
             title: "Проводник",
             minimized: false,
             maximized: false,
+            x: 100,
+            y: 16,
             content: ["Документы", "Загрузки", "Проекты"],
           },
           {
@@ -132,6 +180,8 @@ export function WindowsSimulator({
             title: "Заметки",
             minimized: false,
             maximized: false,
+            x: 410,
+            y: 28,
             content: ["Список задач на неделю"],
           },
         ]);
@@ -144,6 +194,8 @@ export function WindowsSimulator({
             title: "Заметки",
             minimized: false,
             maximized: false,
+            x: 100,
+            y: 16,
             content: ["Черновик статьи"],
           },
           {
@@ -151,6 +203,8 @@ export function WindowsSimulator({
             title: "Проводник",
             minimized: false,
             maximized: false,
+            x: 410,
+            y: 28,
             content: ["C:\\Projects\\App"],
           },
         ]);
@@ -163,6 +217,8 @@ export function WindowsSimulator({
             title: "Игра (Не отвечает)",
             minimized: false,
             maximized: false,
+            x: 120,
+            y: 24,
             content: ["Процесс не отвечает..."],
           },
         ]);
@@ -175,6 +231,8 @@ export function WindowsSimulator({
             title: "Проводник",
             minimized: false,
             maximized: false,
+            x: 120,
+            y: 24,
             content: ["C:\\Users\\Student\\Projects"],
           },
         ]);
@@ -187,7 +245,9 @@ export function WindowsSimulator({
             title: "Рекламный баннер",
             minimized: false,
             maximized: false,
-            content: ["Закройте это окно с клавиатуры"],
+            x: 130,
+            y: 24,
+            content: ["Закройте это окно с клавиатуры или крестиком"],
           },
         ]);
         setActiveWinId("banner");
@@ -203,9 +263,21 @@ export function WindowsSimulator({
     (id: string, title: string, content: string[]) => {
       setWindows((prev) => {
         const exists = prev.find((w) => w.id === id);
+        const offset = prev.length * 28;
         const next = exists
           ? prev.map((w) => (w.id === id ? { ...w, minimized: false } : w))
-          : [...prev, { id, title, minimized: false, maximized: false, content }];
+          : [
+              ...prev,
+              {
+                id,
+                title,
+                minimized: false,
+                maximized: false,
+                x: 108 + offset,
+                y: 16 + offset,
+                content,
+              },
+            ];
         setActiveWinId(id);
         setStatusLine(`Открыто окно: ${title}`);
         checkSolved(next, id);
@@ -215,11 +287,26 @@ export function WindowsSimulator({
     [checkSolved]
   );
 
-  // Глобальный перехват горячих клавиш Windows
+  const minimizeAllWindows = useCallback(() => {
+    onStartTimer();
+    setWindows((prev) => {
+      const next = prev.map((w) => ({ ...w, minimized: true }));
+      setStatusLine("Все окна свернуты (Win + D)");
+      checkSolved(next, activeWinId);
+      return next;
+    });
+  }, [activeWinId, checkSolved, onStartTimer]);
+
+  // Глобальный перехват горячих клавиш Windows (физические + виртуальные модификаторы)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isSolved) return;
-      const winPressed = e.metaKey || winStickyActive || e.altKey;
+
+      const ctrl = e.ctrlKey || virtualModifiers.ctrl;
+      const shift = e.shiftKey || virtualModifiers.shift;
+      const alt = e.altKey || virtualModifiers.alt;
+      const meta = e.metaKey || virtualModifiers.meta;
+      const winPressed = meta || alt;
 
       if (e.code === "MetaLeft" || e.code === "MetaRight") {
         pendingMetaHintRef.current = true;
@@ -240,13 +327,7 @@ export function WindowsSimulator({
       if (winPressed && e.code === "KeyD") {
         e.preventDefault();
         pendingMetaHintRef.current = false;
-        onStartTimer();
-        setWindows((prev) => {
-          const next = prev.map((w) => ({ ...w, minimized: true }));
-          setStatusLine("Все окна свернуты (Win + D)");
-          checkSolved(next, activeWinId);
-          return next;
-        });
+        minimizeAllWindows();
         return;
       }
 
@@ -308,7 +389,7 @@ export function WindowsSimulator({
         return;
       }
 
-      if ((e.altKey && e.code === "Tab") || (e.altKey && e.code === "KeyQ")) {
+      if ((alt && e.code === "Tab") || (alt && e.code === "KeyQ")) {
         e.preventDefault();
         pendingMetaHintRef.current = false;
         onStartTimer();
@@ -322,10 +403,7 @@ export function WindowsSimulator({
         return;
       }
 
-      if (
-        (e.ctrlKey && e.shiftKey && e.code === "Escape") ||
-        (e.altKey && e.shiftKey && e.code === "Escape")
-      ) {
+      if ((ctrl && shift && e.code === "Escape") || (alt && shift && e.code === "Escape")) {
         e.preventDefault();
         pendingMetaHintRef.current = false;
         onStartTimer();
@@ -336,7 +414,7 @@ export function WindowsSimulator({
         return;
       }
 
-      if ((e.altKey && e.code === "F4") || (e.altKey && e.code === "KeyX")) {
+      if ((alt && e.code === "F4") || (alt && e.code === "KeyX")) {
         e.preventDefault();
         pendingMetaHintRef.current = false;
         onStartTimer();
@@ -354,7 +432,7 @@ export function WindowsSimulator({
       if (pendingMetaHintRef.current && !isSolved) {
         pendingMetaHintRef.current = false;
         setStatusLine(
-          "Клавишу Win перехватила Windows — нажмите «Пуск» внизу или Alt + клавиша"
+          "Клавишу Win перехватила Windows — нажмите «Пуск» внизу или кейкап Win"
         );
       }
     };
@@ -367,11 +445,12 @@ export function WindowsSimulator({
     };
   }, [
     isSolved,
-    winStickyActive,
+    virtualModifiers,
     activeWinId,
     windows,
     onStartTimer,
     openOSWindow,
+    minimizeAllWindows,
     checkSolved,
   ]);
 
@@ -411,10 +490,10 @@ export function WindowsSimulator({
         </div>
       </div>
 
-      {/* Рабочий стол со стильным градиентом */}
+      {/* Рабочий стол */}
       <div
         onContextMenu={onContextMenuBlocked}
-        className="relative flex flex-1 flex-wrap items-start content-start gap-4 overflow-y-auto p-4"
+        className="relative flex-1 overflow-hidden p-4"
         style={{
           backgroundColor: "#0D101B",
           backgroundImage:
@@ -422,103 +501,188 @@ export function WindowsSimulator({
         }}
       >
         <div className="flex w-20 flex-col gap-2.5">
-          <div className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5">
+          <button
+            type="button"
+            onDoubleClick={() =>
+              openOSWindow("explorer", "Проводник", [
+                "Документы",
+                "Загрузки",
+                "Проекты",
+              ])
+            }
+            className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5"
+          >
             <Folder className="h-5 w-5 text-amber-300/90" />
             <span>Проводник</span>
-          </div>
-          <div className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5">
+          </button>
+          <button
+            type="button"
+            onDoubleClick={() =>
+              openOSWindow("settings", "Параметры Windows", [
+                "Система и экран",
+                "Язык и клавиатура",
+                "Сеть и интернет",
+              ])
+            }
+            className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5"
+          >
             <Settings className="h-5 w-5 text-indigo-300/90" />
             <span>Параметры</span>
-          </div>
+          </button>
           <div className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5">
             <Terminal className="h-5 w-5 text-emerald-300/90" />
             <span>Терминал</span>
           </div>
         </div>
 
-        <div className="flex flex-1 flex-wrap items-start gap-3">
-          {windows.map((win) => {
-            if (win.minimized) return null;
-            const isFocused = win.id === activeWinId;
+        {/* Открытые перетаскиваемые окна */}
+        {windows.map((win) => {
+          if (win.minimized) return null;
+          const isFocused = win.id === activeWinId;
 
-            return (
+          return (
+            <div
+              key={win.id}
+              onMouseDown={() => setActiveWinId(win.id)}
+              style={
+                win.maximized
+                  ? { left: 0, top: 0, width: "100%", height: "100%" }
+                  : { left: win.x, top: win.y, width: 290 }
+              }
+              className={cn(
+                "absolute overflow-hidden rounded-[10px] border bg-[#18181B]/95 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-shadow",
+                isFocused
+                  ? "z-20 border-[#6366F1] shadow-[0_0_0_1px_rgba(99,102,241,0.35),0_20px_44px_rgba(0,0,0,0.75)]"
+                  : "z-10 border-[#27272A]"
+              )}
+            >
               <div
-                key={win.id}
-                onClick={() => setActiveWinId(win.id)}
-                className={cn(
-                  "overflow-hidden rounded-[10px] border bg-[#18181B]/95 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-all",
-                  win.maximized ? "w-full" : "w-[290px]",
-                  isFocused
-                    ? "border-[#6366F1] shadow-[0_0_0_1px_rgba(99,102,241,0.35),0_20px_44px_rgba(0,0,0,0.75)]"
-                    : "border-[#27272A]"
-                )}
+                onMouseDown={(e) => {
+                  if (win.maximized) return;
+                  dragRef.current = {
+                    winId: win.id,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origX: win.x,
+                    origY: win.y,
+                  };
+                }}
+                className="flex cursor-move select-none items-center justify-between border-b border-[#27272A] bg-[#111114] px-3 py-1.5 text-xs font-semibold text-[#FAFAFA]"
               >
-                <div className="flex items-center justify-between border-b border-[#27272A] bg-[#111114] px-3 py-1.5 text-xs font-semibold text-[#FAFAFA]">
-                  <span>{win.title}</span>
-                  <span className="font-mono text-[10.5px] text-[#A1A1AA]">
-                    {isFocused ? "Активно" : ""}
-                  </span>
-                </div>
-
-                <div className="flex flex-col gap-1.5 p-2.5 text-xs text-[#A1A1AA]">
-                  {win.id === "run_dialog" ? (
-                    <>
-                      <span>
-                        Введите имя программы (notepad) и нажмите Enter:
-                      </span>
-                      <input
-                        ref={runInputRef}
-                        type="text"
-                        value={runCommand}
-                        onChange={(e) => setRunCommand(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            if (runCommand.trim().toLowerCase() === "notepad") {
-                              setWindows((prev) =>
-                                prev.map((w) =>
-                                  w.id === "run_dialog"
-                                    ? { ...w, minimized: true }
-                                    : w
-                                )
-                              );
-                              openOSWindow(
-                                "notepad_app",
-                                "Блокнот (Запущен)",
-                                ["Файл успешно запущен через Win + R"]
-                              );
-                            } else {
-                              onMistake(
-                                "Введите команду notepad и нажмите Enter"
-                              );
-                            }
-                          }
-                        }}
-                        placeholder="notepad"
-                        className="h-8 w-full rounded-md border border-[#3F3F46] bg-[#09090B] px-2.5 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#6366F1]"
-                      />
-                    </>
-                  ) : (
-                    win.content.map((line, idx) => (
-                      <div
-                        key={`${win.id}-line-${idx}`}
-                        className="rounded-md border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA]"
-                      >
-                        {line}
-                      </div>
-                    ))
-                  )}
+                <span className="truncate">{win.title}</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Свернуть"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={() => {
+                      onStartTimer();
+                      setWindows((prev) => {
+                        const next = prev.map((w) =>
+                          w.id === win.id ? { ...w, minimized: true } : w
+                        );
+                        checkSolved(next, activeWinId);
+                        return next;
+                      });
+                    }}
+                    className="flex h-5 w-5 items-center justify-center rounded text-[#A1A1AA] hover:bg-white/10 hover:text-[#FAFAFA]"
+                  >
+                    <Minus className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Развернуть"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={() => {
+                      onStartTimer();
+                      setWindows((prev) => {
+                        const next = prev.map((w) =>
+                          w.id === win.id
+                            ? { ...w, maximized: !w.maximized }
+                            : w
+                        );
+                        checkSolved(next, activeWinId);
+                        return next;
+                      });
+                    }}
+                    className="flex h-5 w-5 items-center justify-center rounded text-[#A1A1AA] hover:bg-white/10 hover:text-[#FAFAFA]"
+                  >
+                    <Square className="h-2.5 w-2.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Закрыть"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={() => {
+                      onStartTimer();
+                      setWindows((prev) => {
+                        const next = prev.filter((w) => w.id !== win.id);
+                        const nextId = next.length > 0 ? next[0].id : null;
+                        setActiveWinId(nextId);
+                        checkSolved(next, nextId);
+                        return next;
+                      });
+                    }}
+                    className="flex h-5 w-5 items-center justify-center rounded text-[#A1A1AA] hover:bg-[#F43F5E]/80 hover:text-white"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </div>
               </div>
-            );
-          })}
-        </div>
+
+              <div className="flex flex-col gap-1.5 p-2.5 text-xs text-[#A1A1AA]">
+                {win.id === "run_dialog" ? (
+                  <>
+                    <span>Введите имя программы (notepad) и нажмите Enter:</span>
+                    <input
+                      ref={runInputRef}
+                      type="text"
+                      value={runCommand}
+                      onChange={(e) => setRunCommand(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          if (runCommand.trim().toLowerCase() === "notepad") {
+                            setWindows((prev) =>
+                              prev.map((w) =>
+                                w.id === "run_dialog"
+                                  ? { ...w, minimized: true }
+                                  : w
+                              )
+                            );
+                            openOSWindow("notepad_app", "Блокнот (Запущен)", [
+                              "Файл успешно запущен через Win + R",
+                            ]);
+                          } else {
+                            onMistake(
+                              "Введите команду notepad и нажмите Enter"
+                            );
+                          }
+                        }
+                      }}
+                      placeholder="notepad"
+                      className="h-8 w-full rounded-md border border-[#3F3F46] bg-[#09090B] px-2.5 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#6366F1]"
+                    />
+                  </>
+                ) : (
+                  win.content.map((line, idx) => (
+                    <div
+                      key={`${win.id}-line-${idx}`}
+                      className="rounded-md border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA]"
+                    >
+                      {line}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Реалистичная панель задач Windows */}
-      <div className="flex h-10 items-center justify-between gap-2 border-t border-[#27272A] bg-[#111114]/95 px-2.5">
+      <div className="flex h-10 items-center justify-between border-t border-[#27272A] bg-[#111114]/95 pl-2.5">
         <div className="flex items-center gap-1.5">
-          {/* Кнопка Пуск (синхронизирована с Win-эмуляцией) */}
           <button
             type="button"
             onClick={onToggleWinSticky}
@@ -534,29 +698,43 @@ export function WindowsSimulator({
             <span className="hidden sm:inline">Пуск</span>
           </button>
 
-          {/* Закрепленные иконки приложений */}
           <div className="hidden items-center gap-1 border-r border-[#27272A] pr-2 sm:flex">
-            <span
+            <button
+              type="button"
               title="Проводник"
-              className="flex h-7 w-7 items-center justify-center rounded-md text-amber-300/80 hover:bg-white/5"
+              onClick={() =>
+                openOSWindow("explorer", "Проводник", [
+                  "Документы",
+                  "Загрузки",
+                  "Проекты",
+                ])
+              }
+              className="flex h-7 w-7 items-center justify-center rounded-md text-amber-300/80 hover:bg-white/10"
             >
               <Folder className="h-3.5 w-3.5" />
-            </span>
-            <span
+            </button>
+            <button
+              type="button"
               title="Параметры"
-              className="flex h-7 w-7 items-center justify-center rounded-md text-indigo-300/80 hover:bg-white/5"
+              onClick={() =>
+                openOSWindow("settings", "Параметры Windows", [
+                  "Система и экран",
+                  "Язык и клавиатура",
+                  "Сеть и интернет",
+                ])
+              }
+              className="flex h-7 w-7 items-center justify-center rounded-md text-indigo-300/80 hover:bg-white/10"
             >
               <Settings className="h-3.5 w-3.5" />
-            </span>
+            </button>
             <span
               title="Терминал"
-              className="flex h-7 w-7 items-center justify-center rounded-md text-emerald-300/80 hover:bg-white/5"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-emerald-300/80 hover:bg-white/10"
             >
               <Terminal className="h-3.5 w-3.5" />
             </span>
           </div>
 
-          {/* Открытые окна */}
           <div className="flex flex-wrap items-center gap-1">
             {windows.map((win) => (
               <button
@@ -585,13 +763,23 @@ export function WindowsSimulator({
           </div>
         </div>
 
-        {/* Системный трей с часами */}
-        <div className="flex items-center gap-2.5 rounded-md px-2 py-1 text-[#A1A1AA]">
-          <Wifi className="h-3.5 w-3.5" />
-          <Volume2 className="h-3.5 w-3.5" />
-          <span className="font-mono text-[11.5px] font-medium text-[#FAFAFA]">
-            {clockText}
-          </span>
+        <div className="flex h-full items-center">
+          <div className="flex items-center gap-2.5 px-2.5 text-[#A1A1AA]">
+            <Wifi className="h-3.5 w-3.5" />
+            <Volume2 className="h-3.5 w-3.5" />
+            <span className="font-mono text-[11.5px] font-medium text-[#FAFAFA]">
+              {clockText}
+            </span>
+          </div>
+
+          {/* Узкая полоска «Свернуть все окна» в самом правом краю панели задач */}
+          <button
+            type="button"
+            onClick={minimizeAllWindows}
+            title="Свернуть все окна (Win + D)"
+            aria-label="Свернуть все окна"
+            className="h-full w-3 border-l border-[#27272A] bg-[#18181B]/60 transition-colors hover:bg-[#6366F1]/40"
+          />
         </div>
       </div>
     </section>

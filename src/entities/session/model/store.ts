@@ -9,6 +9,10 @@ import {
 } from "@/entities/level";
 import { soundSynth } from "@/shared/lib";
 
+export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
+
+export type VirtualModifiers = Record<VirtualModifierKey, boolean>;
+
 export interface MistakeEntry {
   combo: string;
   title: string;
@@ -29,6 +33,7 @@ export interface SessionState {
   examMode: boolean;
   soundEnabled: boolean;
   winStickyActive: boolean;
+  virtualModifiers: VirtualModifiers;
   isFullscreenLocked: boolean;
   summaryVisible: boolean;
 
@@ -46,14 +51,24 @@ export interface SessionState {
   toggleSound: () => void;
   toggleWinSticky: () => void;
   setWinSticky: (val: boolean) => void;
+  toggleVirtualModifier: (mod: VirtualModifierKey) => void;
+  clearVirtualModifiers: () => void;
   setFullscreenLocked: (val: boolean) => void;
   resetAllProgress: () => void;
 }
+
+const INITIAL_VIRTUAL_MODIFIERS: VirtualModifiers = {
+  ctrl: false,
+  shift: false,
+  alt: false,
+  meta: false,
+};
 
 const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
   notepad: 0,
   windows: 0,
   browser: 0,
+  mouse: 0,
   touchpad: 0,
 };
 
@@ -73,6 +88,7 @@ export const useSessionStore = create<SessionState>()(
       examMode: false,
       soundEnabled: true,
       winStickyActive: false,
+      virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
       isFullscreenLocked: false,
       summaryVisible: false,
 
@@ -81,6 +97,7 @@ export const useSessionStore = create<SessionState>()(
           activeTopic: topic,
           levelHadMistake: false,
           winStickyActive: false,
+          virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
         });
       },
@@ -93,6 +110,7 @@ export const useSessionStore = create<SessionState>()(
           topicIndices: { ...topicIndices, [activeTopic]: index },
           levelHadMistake: false,
           winStickyActive: false,
+          virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
         });
       },
@@ -221,10 +239,37 @@ export const useSessionStore = create<SessionState>()(
       },
 
       toggleWinSticky: () => {
-        set((s) => ({ winStickyActive: !s.winStickyActive }));
+        set((s) => {
+          const nextMeta = !s.winStickyActive;
+          return {
+            winStickyActive: nextMeta,
+            virtualModifiers: { ...s.virtualModifiers, meta: nextMeta },
+          };
+        });
       },
 
-      setWinSticky: (val) => set({ winStickyActive: val }),
+      setWinSticky: (val) =>
+        set((s) => ({
+          winStickyActive: val,
+          virtualModifiers: { ...s.virtualModifiers, meta: val },
+        })),
+
+      toggleVirtualModifier: (mod) => {
+        set((s) => {
+          const nextVal = !s.virtualModifiers[mod];
+          return {
+            virtualModifiers: { ...s.virtualModifiers, [mod]: nextVal },
+            winStickyActive: mod === "meta" ? nextVal : s.winStickyActive,
+          };
+        });
+      },
+
+      clearVirtualModifiers: () => {
+        set({
+          virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
+          winStickyActive: false,
+        });
+      },
 
       setFullscreenLocked: (val) => set({ isFullscreenLocked: val }),
 
