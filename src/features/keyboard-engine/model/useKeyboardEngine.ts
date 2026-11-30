@@ -86,17 +86,39 @@ export function useKeyboardEngine({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isInputFocused =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        Boolean(target?.isContentEditable);
+      const isTypingModule = currentLevel?.topic === "typing";
+
       const isModifier =
         event.key === "Control" ||
         event.key === "Shift" ||
         event.key === "Alt" ||
         event.key === "Meta";
+      const hasAnyModifier =
+        event.ctrlKey || event.altKey || event.metaKey;
+
+      // Всегда обновляем состояние нажатых клавиш для визуальной подсветки
+      setPressedCodes((prev) => {
+        if (prev.has(event.code)) return prev;
+        const next = new Set(prev);
+        next.add(event.code);
+        return next;
+      });
+
+      // Пропускаем обычные символьные клавиши без модификаторов в модуле Печать или внутри input/textarea
+      if ((isTypingModule || isInputFocused) && !hasAnyModifier && !isModifier) {
+        return;
+      }
 
       if (!event.repeat) {
         soundSynth.playKeyClick(isModifier);
 
         // Подсказка, если ученик нажал целевую клавишу без зажатого модификатора
-        if (!isModifier && currentLevel) {
+        if (!isModifier && !isTypingModule && !isInputFocused && currentLevel) {
           const modifierTokens = currentLevel.keys.filter(
             (k) => !k.isText && MODIFIER_IDS.has(k.id)
           );
@@ -151,13 +173,6 @@ export function useKeyboardEngine({
           onConsumeVirtualModifiers();
         }, 40);
       }
-
-      setPressedCodes((prev) => {
-        if (prev.has(event.code)) return prev;
-        const next = new Set(prev);
-        next.add(event.code);
-        return next;
-      });
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {

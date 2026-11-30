@@ -674,8 +674,10 @@ export function BrowserSimulator({
       if ((mod && e.code === "KeyL") || (alt && e.code === "KeyD")) {
         e.preventDefault();
         onStartTimer();
-        urlRef.current?.focus();
-        urlRef.current?.select();
+        requestAnimationFrame(() => {
+          urlRef.current?.focus();
+          urlRef.current?.select();
+        });
         return;
       }
 
@@ -1090,11 +1092,11 @@ export function BrowserSimulator({
                           incognitoOpen,
                         });
                       }}
-                      className="flex items-center gap-3 rounded-xl border border-[#27272A] bg-[#18181B]/90 p-3 text-left transition-all hover:border-[#6366F1]/60 hover:bg-[#202025]"
+                      className="flex items-center gap-3 rounded-xl bg-[#18181B]/90 p-3 text-left transition-colors hover:bg-[#202025]"
                     >
                       <div
                         className={cn(
-                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
                           tile.badgeClass
                         )}
                       >
@@ -1118,7 +1120,7 @@ export function BrowserSimulator({
                 {START_ARTICLES.map((art) => (
                   <div
                     key={art.title}
-                    className="rounded-xl border border-[#27272A]/80 bg-[#111114]/90 p-3"
+                    className="rounded-xl bg-[#111114]/90 p-3"
                   >
                     <span className="rounded bg-[#27272A] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A1AA]">
                       {art.tag}
@@ -1140,7 +1142,7 @@ export function BrowserSimulator({
               </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-3xl space-y-3 rounded-xl border border-[#27272A] bg-[#111114]/90 p-5">
+            <div className="mx-auto max-w-3xl space-y-3 rounded-xl bg-[#111114]/90 p-5">
               <div className="font-mono text-[11px] text-[#818CF8]">
                 {activeTab.url}
               </div>

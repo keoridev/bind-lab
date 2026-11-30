@@ -230,6 +230,7 @@ export function SpeedTestView() {
         return;
       }
       setLayoutWarning(null);
+      soundSynth.playKeyClick(false);
 
       // Старт таймера строго с первого нажатия буквы
       if (startTimeRef.current === null) {
@@ -323,9 +324,9 @@ export function SpeedTestView() {
   return (
     <div className="flex flex-col gap-3">
       {/* Панель фильтров перед началом печати */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#27272A] bg-[#111114] px-3.5 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#111114] px-3.5 py-2 text-xs">
         {/* Язык текста */}
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#27272A] bg-[#09090B] p-0.5">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#09090B] p-0.5">
           {(
             [
               { id: "RU", label: "Русский (RU)", icon: Type },
@@ -338,7 +339,8 @@ export function SpeedTestView() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  e.currentTarget.blur();
                   setLang(item.id);
                   resetRun(item.id, format, true);
                 }}
@@ -358,7 +360,7 @@ export function SpeedTestView() {
 
         {/* Формат заезда: время или слова */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#27272A] bg-[#09090B] p-0.5">
+          <div className="inline-flex items-center gap-0.5 rounded-lg bg-[#09090B] p-0.5">
             <Clock className="mx-1.5 h-3.5 w-3.5 text-[#71717A]" />
             {TIME_OPTIONS.map((sec) => {
               const active = format.type === "time" && format.value === sec;
@@ -366,7 +368,8 @@ export function SpeedTestView() {
                 <button
                   key={`t-${sec}`}
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.currentTarget.blur();
                     const next: SpeedTestFormat = { type: "time", value: sec };
                     setFormat(next);
                     resetRun(lang, next, true);
@@ -384,14 +387,15 @@ export function SpeedTestView() {
             })}
           </div>
 
-          <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#27272A] bg-[#09090B] p-0.5">
+          <div className="inline-flex items-center gap-0.5 rounded-lg bg-[#09090B] p-0.5">
             {WORD_OPTIONS.map((cnt) => {
               const active = format.type === "words" && format.value === cnt;
               return (
                 <button
                   key={`w-${cnt}`}
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.currentTarget.blur();
                     const next: SpeedTestFormat = { type: "words", value: cnt };
                     setFormat(next);
                     resetRun(lang, next, true);
@@ -411,8 +415,11 @@ export function SpeedTestView() {
 
           <button
             type="button"
-            onClick={() => resetRun(lang, format, true)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[#27272A] bg-[#202025] px-2.5 font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46]"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              resetRun(lang, format, true);
+            }}
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#202025] px-2.5 font-medium text-[#FAFAFA] transition-colors hover:bg-[#27272A]"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[#818CF8]" />
             <span>Новый текст</span>
@@ -422,18 +429,17 @@ export function SpeedTestView() {
 
       {/* Предупреждение о неверной раскладке */}
       {layoutWarning && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-500/50 bg-amber-500/15 px-4 py-2 text-xs font-medium text-amber-200">
+        <div className="flex items-center gap-2 rounded-xl bg-amber-500/20 px-4 py-2 text-xs font-semibold text-amber-200 ring-1 ring-amber-400/50">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
           <span>
-            Переключи раскладку на {layoutWarning} с помощью Alt + Shift или Win
-            + Пробел
+            Неверная раскладка: переключите на {layoutWarning} (Alt + Shift)
           </span>
         </div>
       )}
 
       {/* 4 live-карточки метрик */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 py-2.5">
+        <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5">
           <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
             <Zap className="h-3.5 w-3.5 text-amber-400" />
             <span>Символов / сек</span>
@@ -444,7 +450,7 @@ export function SpeedTestView() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 py-2.5">
+        <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5">
           <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
             <Gauge className="h-3.5 w-3.5 text-[#818CF8]" />
             <span>Слов / мин</span>
@@ -455,7 +461,7 @@ export function SpeedTestView() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 py-2.5">
+        <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5">
           <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
             <Type className="h-3.5 w-3.5 text-sky-400" />
             <span>Символов / мин</span>
@@ -466,7 +472,7 @@ export function SpeedTestView() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 py-2.5">
+        <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5">
           <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
             <Target className="h-3.5 w-3.5 text-[#10B981]" />
             <span>Точность</span>
