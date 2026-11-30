@@ -223,8 +223,10 @@ export function DualWorkspace({
         break;
     }
 
-    const finalStart = level.initialSelectionStart ?? selStart;
-    const finalEnd = level.initialSelectionEnd ?? selEnd;
+    const finalStart =
+      level.initialCursorPos ?? level.initialSelectionStart ?? selStart;
+    const finalEnd =
+      level.initialSelectionEnd ?? level.initialCursorPos ?? selEnd;
 
     setSourceText(src);
     setSourceSelLen(0);
@@ -237,6 +239,7 @@ export function DualWorkspace({
     applyEditorSelection(ed, finalStart, finalEnd);
   }, [
     level.id,
+    level.initialCursorPos,
     level.initialSelectionStart,
     level.initialSelectionEnd,
     applyEditorSelection,

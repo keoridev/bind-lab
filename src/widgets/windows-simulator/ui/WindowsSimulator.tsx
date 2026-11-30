@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Folder, Settings } from "lucide-react";
+import {
+  Folder,
+  LayoutGrid,
+  Settings,
+  Terminal,
+  Volume2,
+  Wifi,
+} from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import { cn } from "@/shared/lib";
 
@@ -22,6 +29,11 @@ interface WindowsSimulatorProps {
   onContextMenuBlocked: (e: React.MouseEvent) => void;
 }
 
+function getCurrentClock(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
 export function WindowsSimulator({
   level,
   isSolved,
@@ -36,8 +48,16 @@ export function WindowsSimulator({
   const [activeWinId, setActiveWinId] = useState<string | null>(null);
   const [runCommand, setRunCommand] = useState("");
   const [statusLine, setStatusLine] = useState("Рабочий стол активен");
+  const [clockText, setClockText] = useState(getCurrentClock);
   const runInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetaHintRef = useRef(false);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setClockText(getCurrentClock());
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const checkSolved = useCallback(
     (nextWindows: OSWindow[], nextActiveId: string | null) => {
@@ -334,7 +354,7 @@ export function WindowsSimulator({
       if (pendingMetaHintRef.current && !isSolved) {
         pendingMetaHintRef.current = false;
         setStatusLine(
-          "Клавишу Win перехватила Windows — нажмите кейкап Win на экране или Alt + клавиша"
+          "Клавишу Win перехватила Windows — нажмите «Пуск» внизу или Alt + клавиша"
         );
       }
     };
@@ -356,52 +376,67 @@ export function WindowsSimulator({
   ]);
 
   return (
-    <section className="flex min-h-[410px] flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#0B0D14]">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#27272A] bg-[#111114] px-3.5 py-2.5 text-xs text-[#A1A1AA]">
-        <span>
-          Интерактивный рабочий стол Windows · окна открываются и переключаются
-          в реальном времени
+    <section className="flex h-[350px] flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#0B0D14]">
+      {/* Верхняя строка статуса + баннер эмуляции Win */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2 text-xs transition-colors",
+          winStickyActive
+            ? "border-[#6366F1]/50 bg-[#6366F1]/15 text-[#E0E7FF]"
+            : "border-[#27272A] bg-[#111114] text-[#A1A1AA]"
+        )}
+      >
+        <span className="font-medium">
+          {winStickyActive
+            ? "Клавиша Win активна — нажмите нужную букву на клавиатуре"
+            : statusLine}
         </span>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onToggleWinSticky}
             className={cn(
-              "h-7 rounded-md border px-2.5 text-[11.5px] font-medium transition-colors",
+              "h-6 rounded-md border px-2 text-[11px] font-medium transition-colors",
               winStickyActive
-                ? "border-[#6366F1]/50 bg-[#6366F1]/15 text-[#E0E7FF]"
+                ? "border-[#6366F1] bg-[#6366F1] text-white shadow-[0_0_12px_rgba(99,102,241,0.45)]"
                 : "border-[#27272A] bg-[#202025] text-[#FAFAFA] hover:border-[#3F3F46]"
             )}
           >
-            Клавиша Win (эмуляция): {winStickyActive ? "ВКЛ" : "выкл"}
+            Win (эмуляция): {winStickyActive ? "ВКЛ" : "выкл"}
           </button>
-          <span className="font-mono text-[11.5px]">
-            Запасной префикс: Alt + клавиша
+          <span className="hidden font-mono text-[11px] sm:inline">
+            или Alt + клавиша
           </span>
         </div>
       </div>
 
-      {/* Рабочий стол */}
+      {/* Рабочий стол со стильным градиентом */}
       <div
         onContextMenu={onContextMenuBlocked}
-        className="relative flex min-h-[310px] flex-1 flex-wrap items-start content-start gap-4 bg-[#0A0B10] p-4"
+        className="relative flex flex-1 flex-wrap items-start content-start gap-4 overflow-y-auto p-4"
         style={{
+          backgroundColor: "#0D101B",
           backgroundImage:
-            "radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.14), transparent 55%), radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.08), transparent 50%)",
+            "radial-gradient(ellipse 75% 70% at 25% 25%, rgba(99, 102, 241, 0.24), transparent 65%), radial-gradient(ellipse 65% 65% at 82% 80%, rgba(56, 189, 248, 0.14), transparent 60%), radial-gradient(circle at 50% 50%, rgba(30, 32, 48, 0.7), #0B0D14)",
         }}
       >
-        <div className="flex w-24 flex-col gap-3">
-          <div className="flex flex-col items-center gap-1.5 rounded-lg border border-transparent p-2 text-center text-[11.5px] text-[#A1A1AA] hover:border-[#27272A] hover:bg-white/5">
-            <Folder className="h-5 w-5" />
+        <div className="flex w-20 flex-col gap-2.5">
+          <div className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5">
+            <Folder className="h-5 w-5 text-amber-300/90" />
             <span>Проводник</span>
           </div>
-          <div className="flex flex-col items-center gap-1.5 rounded-lg border border-transparent p-2 text-center text-[11.5px] text-[#A1A1AA] hover:border-[#27272A] hover:bg-white/5">
-            <Settings className="h-5 w-5" />
+          <div className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5">
+            <Settings className="h-5 w-5 text-indigo-300/90" />
             <span>Параметры</span>
+          </div>
+          <div className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5">
+            <Terminal className="h-5 w-5 text-emerald-300/90" />
+            <span>Терминал</span>
           </div>
         </div>
 
-        <div className="flex flex-1 flex-wrap items-start gap-3.5">
+        <div className="flex flex-1 flex-wrap items-start gap-3">
           {windows.map((win) => {
             if (win.minimized) return null;
             const isFocused = win.id === activeWinId;
@@ -411,26 +446,25 @@ export function WindowsSimulator({
                 key={win.id}
                 onClick={() => setActiveWinId(win.id)}
                 className={cn(
-                  "overflow-hidden rounded-[10px] border bg-[#18181B] shadow-[0_18px_40px_rgba(0,0,0,0.65)] transition-all",
-                  win.maximized ? "w-full" : "w-[310px]",
+                  "overflow-hidden rounded-[10px] border bg-[#18181B]/95 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-all",
+                  win.maximized ? "w-full" : "w-[290px]",
                   isFocused
                     ? "border-[#6366F1] shadow-[0_0_0_1px_rgba(99,102,241,0.35),0_20px_44px_rgba(0,0,0,0.75)]"
                     : "border-[#27272A]"
                 )}
               >
-                <div className="flex items-center justify-between border-b border-[#27272A] bg-[#111114] px-3 py-2 text-xs font-semibold text-[#FAFAFA]">
+                <div className="flex items-center justify-between border-b border-[#27272A] bg-[#111114] px-3 py-1.5 text-xs font-semibold text-[#FAFAFA]">
                   <span>{win.title}</span>
-                  <span className="font-mono text-[11px] text-[#A1A1AA]">
+                  <span className="font-mono text-[10.5px] text-[#A1A1AA]">
                     {isFocused ? "Активно" : ""}
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-2 p-3 text-xs text-[#A1A1AA]">
+                <div className="flex flex-col gap-1.5 p-2.5 text-xs text-[#A1A1AA]">
                   {win.id === "run_dialog" ? (
                     <>
                       <span>
-                        Введите имя программы (например: notepad) и нажмите
-                        Enter:
+                        Введите имя программы (notepad) и нажмите Enter:
                       </span>
                       <input
                         ref={runInputRef}
@@ -468,7 +502,7 @@ export function WindowsSimulator({
                     win.content.map((line, idx) => (
                       <div
                         key={`${win.id}-line-${idx}`}
-                        className="rounded-md border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 font-mono text-[11.5px] text-[#FAFAFA]"
+                        className="rounded-md border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA]"
                       >
                         {line}
                       </div>
@@ -481,39 +515,85 @@ export function WindowsSimulator({
         </div>
       </div>
 
-      {/* Панель задач */}
-      <div className="flex h-10 items-center justify-between gap-2.5 border-t border-[#27272A] bg-[#111114]/95 px-3.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {windows.map((win) => (
-            <button
-              key={`tb-${win.id}`}
-              type="button"
-              onClick={() => {
-                setWindows((prev) => {
-                  const next = prev.map((w) =>
-                    w.id === win.id ? { ...w, minimized: false } : w
-                  );
-                  setActiveWinId(win.id);
-                  checkSolved(next, win.id);
-                  return next;
-                });
-              }}
-              className={cn(
-                "h-7 rounded-md border px-2.5 text-xs font-medium transition-colors",
-                win.id === activeWinId && !win.minimized
-                  ? "border-[#6366F1] bg-[#6366F1]/15 text-[#FAFAFA]"
-                  : "border-[#27272A] bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
-              )}
+      {/* Реалистичная панель задач Windows */}
+      <div className="flex h-10 items-center justify-between gap-2 border-t border-[#27272A] bg-[#111114]/95 px-2.5">
+        <div className="flex items-center gap-1.5">
+          {/* Кнопка Пуск (синхронизирована с Win-эмуляцией) */}
+          <button
+            type="button"
+            onClick={onToggleWinSticky}
+            title="Пуск (нажмите, чтобы эмулировать клавишу Win)"
+            className={cn(
+              "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-all",
+              winStickyActive
+                ? "border-[#6366F1] bg-[#6366F1] text-white shadow-[0_0_12px_rgba(99,102,241,0.55)]"
+                : "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+            )}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Пуск</span>
+          </button>
+
+          {/* Закрепленные иконки приложений */}
+          <div className="hidden items-center gap-1 border-r border-[#27272A] pr-2 sm:flex">
+            <span
+              title="Проводник"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-amber-300/80 hover:bg-white/5"
             >
-              {win.title}
-            </button>
-          ))}
+              <Folder className="h-3.5 w-3.5" />
+            </span>
+            <span
+              title="Параметры"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-indigo-300/80 hover:bg-white/5"
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </span>
+            <span
+              title="Терминал"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-emerald-300/80 hover:bg-white/5"
+            >
+              <Terminal className="h-3.5 w-3.5" />
+            </span>
+          </div>
+
+          {/* Открытые окна */}
+          <div className="flex flex-wrap items-center gap-1">
+            {windows.map((win) => (
+              <button
+                key={`tb-${win.id}`}
+                type="button"
+                onClick={() => {
+                  setWindows((prev) => {
+                    const next = prev.map((w) =>
+                      w.id === win.id ? { ...w, minimized: false } : w
+                    );
+                    setActiveWinId(win.id);
+                    checkSolved(next, win.id);
+                    return next;
+                  });
+                }}
+                className={cn(
+                  "h-7 rounded-md border px-2 text-xs font-medium transition-colors",
+                  win.id === activeWinId && !win.minimized
+                    ? "border-[#6366F1] bg-[#6366F1]/20 text-[#FAFAFA]"
+                    : "border-[#27272A] bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                )}
+              >
+                {win.title}
+              </button>
+            ))}
+          </div>
         </div>
-        <span className="font-mono text-[11.5px] text-[#A1A1AA]">
-          {statusLine}
-        </span>
+
+        {/* Системный трей с часами */}
+        <div className="flex items-center gap-2.5 rounded-md px-2 py-1 text-[#A1A1AA]">
+          <Wifi className="h-3.5 w-3.5" />
+          <Volume2 className="h-3.5 w-3.5" />
+          <span className="font-mono text-[11.5px] font-medium text-[#FAFAFA]">
+            {clockText}
+          </span>
+        </div>
       </div>
     </section>
   );
 }
-

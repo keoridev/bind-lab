@@ -31,7 +31,7 @@ const SIZE_CLASSES: Record<KeycapSize, string> = {
 };
 
 const STATE_CLASSES: Record<KeycapState, string> = {
-  idle: "bg-gradient-to-b from-[#222228] to-[#18181B] text-[#FAFAFA] border-[#323238] border-b-[3px] border-b-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_3px_0_#0D0D10]",
+  idle: "bg-zinc-800 text-zinc-100 border-zinc-700 border-b-[3px] border-b-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_0_#09090B]",
   active:
     "bg-gradient-to-b from-[#6366F1]/30 to-[#6366F1]/15 text-[#FAFAFA] border-[#6366F1] border-b-[3px] border-b-[#4338CA] shadow-[0_1px_0_#1E1B4B,0_0_14px_rgba(99,102,241,0.28)]",
   ready:

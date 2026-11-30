@@ -27,6 +27,7 @@ export const TopicLevelSchema = z.object({
   life: z.string().min(1),
   comboLabel: z.string().min(1),
   keys: z.array(KeyTokenSchema).min(1),
+  initialCursorPos: z.number().int().min(0).optional(),
   initialSelectionStart: z.number().int().min(0).optional(),
   initialSelectionEnd: z.number().int().min(0).optional(),
 });

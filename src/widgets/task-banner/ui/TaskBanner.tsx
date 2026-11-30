@@ -18,6 +18,29 @@ interface TaskBannerProps {
 
 const MODIFIER_IDS = new Set(["ctrl", "shift", "alt", "meta"]);
 
+const HIGHLIGHT_REGEX =
+  /((?:Ctrl|Win|Alt|Shift)(?:\s*\+\s*(?:Ctrl|Win|Alt|Shift|[A-Za-zА-Яа-я0-9]+))*|«[^»]+»|\b(?:Home|End|F5|F4|Tab|Enter|Backspace|Delete|Esc)\b)/g;
+
+function HighlightedDescription({ text }: { text: string }) {
+  const parts = text.split(HIGHLIGHT_REGEX);
+  return (
+    <>
+      {parts.map((part, idx) => {
+        if (!part) return null;
+        HIGHLIGHT_REGEX.lastIndex = 0;
+        const isMatch = HIGHLIGHT_REGEX.test(part);
+        return isMatch ? (
+          <span key={idx} className="font-medium text-[#818CF8]">
+            {part}
+          </span>
+        ) : (
+          <Fragment key={idx}>{part}</Fragment>
+        );
+      })}
+    </>
+  );
+}
+
 export function TaskBanner({
   level,
   totalInTopic,
@@ -30,20 +53,26 @@ export function TaskBanner({
 }: TaskBannerProps) {
   const topicTitle = TOPIC_META[level.topic].title;
 
-  const hasModifiers = level.keys.some((k) => !k.isText && MODIFIER_IDS.has(k.id));
   const modifierTokens = level.keys.filter(
     (k) => !k.isText && MODIFIER_IDS.has(k.id)
   );
+  const nonModifierTokens = level.keys.filter(
+    (k) => !k.isText && !MODIFIER_IDS.has(k.id)
+  );
+  const hasModifiers = modifierTokens.length > 0 && nonModifierTokens.length > 0;
   const anyModifierHeld = modifierTokens.some((k) =>
     isTokenPressed(k.id, pressedCodes, winStickyActive)
   );
   const showStepGuide =
     hasModifiers && !examMode && statusKind !== "success";
 
+  const firstModId = modifierTokens[0]?.id;
+  const firstNonModId = nonModifierTokens[0]?.id;
+
   return (
     <section
       className={cn(
-        "grid grid-cols-1 items-center gap-4 rounded-[14px] border bg-[#18181B] px-5 py-4 transition-all lg:grid-cols-[1fr_auto]",
+        "grid grid-cols-1 items-center gap-4 rounded-[14px] border bg-[#18181B] px-5 py-3.5 transition-all lg:grid-cols-[1fr_auto]",
         statusKind === "success" &&
           "border-[#10B981] shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_14px_36px_-14px_rgba(16,185,129,0.25)]",
         statusKind === "error" &&
@@ -76,13 +105,13 @@ export function TaskBanner({
           </span>
         </div>
 
-        <h1 className="mb-1 text-[18px] font-semibold tracking-tight text-[#FAFAFA]">
+        <h1 className="mb-1 text-lg font-semibold tracking-tight text-[#FAFAFA]">
           {level.title}
         </h1>
-        <p className="mb-1.5 max-w-[68ch] text-[13.5px] leading-relaxed text-[#A1A1AA]">
-          {level.desc}
+        <p className="mb-1.5 max-w-[68ch] text-base leading-snug text-zinc-200">
+          <HighlightedDescription text={level.desc} />
         </p>
-        <p className="flex items-start gap-1.5 text-[12px] leading-snug text-[#71717A]">
+        <p className="flex items-start gap-1.5 text-xs leading-snug text-[#71717A]">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             <strong className="font-medium text-[#A1A1AA]">
@@ -93,19 +122,19 @@ export function TaskBanner({
         </p>
       </div>
 
-      {/* Целевые кейкапы с пошаговым обучением «Зажать -> Нажать» */}
-      <div className="flex min-w-[265px] flex-col items-center gap-2.5 rounded-xl border border-[#27272A] bg-[#09090B] px-4 py-3.5">
+      {/* Целевые кейкапы с пошаговой подписью под каждой клавишей */}
+      <div className="flex min-w-[270px] flex-col items-center gap-2 rounded-xl border border-[#27272A] bg-[#09090B] px-4 py-3">
         <span className="text-[11px] uppercase tracking-wider text-[#71717A]">
           Целевая комбинация
         </span>
 
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <div className="flex flex-wrap items-start justify-center gap-2">
           {level.keys.map((token, idx) => {
             if (token.isText) {
               return (
                 <span
                   key={`${token.id}-${idx}`}
-                  className="font-mono text-xs text-[#71717A]"
+                  className="mt-2.5 font-mono text-xs text-[#71717A]"
                 >
                   {token.label}
                 </span>
@@ -136,47 +165,61 @@ export function TaskBanner({
               }
             }
 
+            let stepCaption: string | null = null;
+            let stepCaptionColor = "text-[#71717A]";
+            if (showStepGuide) {
+              if (token.id === firstModId) {
+                stepCaption = anyModifierHeld
+                  ? "Удерживается"
+                  : "1. Зажми и держи";
+                stepCaptionColor = "text-[#818CF8]";
+              } else if (token.id === firstNonModId) {
+                stepCaption = anyModifierHeld ? "Жми сейчас!" : "2. Нажми";
+                stepCaptionColor = anyModifierHeld
+                  ? "text-amber-400"
+                  : "text-[#71717A]";
+              }
+            }
+
             return (
               <Fragment key={`${token.id}-${idx}`}>
                 {showPlus && (
-                  <span className="font-mono text-xs text-[#71717A]">+</span>
+                  <span className="mt-2.5 font-mono text-xs text-[#71717A]">
+                    +
+                  </span>
                 )}
-                <Keycap
-                  label={token.label}
-                  size="lg"
-                  pressed={pressed}
-                  masked={masked}
-                  clickable={Boolean(token.clickable)}
-                  onClick={token.clickable ? onToggleWinSticky : undefined}
-                  title={
-                    token.clickable
-                      ? "Кликните для включения эмуляции клавиши Win"
-                      : undefined
-                  }
-                  state={state}
-                />
+                <div className="flex flex-col items-center gap-1">
+                  <Keycap
+                    label={token.label}
+                    size="lg"
+                    pressed={pressed}
+                    masked={masked}
+                    clickable={Boolean(token.clickable)}
+                    onClick={token.clickable ? onToggleWinSticky : undefined}
+                    title={
+                      token.clickable
+                        ? "Кликните для включения эмуляции клавиши Win"
+                        : undefined
+                    }
+                    state={state}
+                  />
+                  {stepCaption && (
+                    <span
+                      className={cn(
+                        "whitespace-nowrap text-[10.5px] font-medium",
+                        stepCaptionColor
+                      )}
+                    >
+                      {stepCaption}
+                    </span>
+                  )}
+                </div>
               </Fragment>
             );
           })}
         </div>
 
-        {showStepGuide ? (
-          <div className="flex items-center justify-center gap-3 text-[11px] font-medium">
-            {anyModifierHeld ? (
-              <>
-                <span className="text-[#6366F1]">Удерживается</span>
-                <span className="text-[#71717A]">→</span>
-                <span className="text-amber-400">2. Жми сейчас!</span>
-              </>
-            ) : (
-              <>
-                <span className="text-[#6366F1]">1. Зажми и держи</span>
-                <span className="text-[#71717A]">→</span>
-                <span className="text-[#71717A]">2. Затем нажми</span>
-              </>
-            )}
-          </div>
-        ) : (
+        {!showStepGuide && (
           <span className="text-center text-[11px] text-[#71717A]">
             Подсветка реагирует на реальную клавиатуру
           </span>
