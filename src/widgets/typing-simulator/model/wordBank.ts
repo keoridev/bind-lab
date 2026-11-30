@@ -76,3 +76,4 @@ export function generateSpeedTestText(
 
   return result.join(" ");
 }
+

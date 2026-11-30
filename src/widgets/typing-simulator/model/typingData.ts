@@ -260,3 +260,4 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     forcedLayout: "EN",
   },
 };
+

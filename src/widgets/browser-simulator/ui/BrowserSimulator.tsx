@@ -1,11 +1,19 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
+  Bookmark,
+  BookOpen,
+  Code2,
+  Compass,
+  Cpu,
+  GraduationCap,
   History,
+  ListChecks,
   MoreVertical,
   Plus,
   RotateCw,
   Search,
   Shield,
+  Sparkles,
   Star,
   X,
 } from "lucide-react";
@@ -20,6 +28,87 @@ interface BrowserTab {
   heading: string;
   paragraphs: string[];
 }
+
+const QUICK_ACCESS_TILES = [
+  {
+    id: "codify",
+    title: "Портал Codify",
+    domain: "codify.edu",
+    url: "https://codify.edu",
+    icon: GraduationCap,
+    badgeClass: "bg-indigo-500/20 text-indigo-300 border-indigo-500/40",
+    summary:
+      "Учебная платформа с интерактивными уроками по программированию и алгоритмам.",
+  },
+  {
+    id: "docs",
+    title: "Документация HTML/CSS",
+    domain: "docs.dev",
+    url: "https://docs.dev",
+    icon: BookOpen,
+    badgeClass: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+    summary:
+      "Справочник по тегам HTML, стилям Tailwind CSS и Web API для разработчиков.",
+  },
+  {
+    id: "sandbox",
+    title: "Песочница кода",
+    domain: "sandbox.dev",
+    url: "https://sandbox.dev",
+    icon: Code2,
+    badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+    summary:
+      "Онлайн-редактор для быстрых экспериментов с JavaScript, TypeScript и React.",
+  },
+  {
+    id: "ai",
+    title: "Нейросети и Промпты",
+    domain: "ai.lab",
+    url: "https://ai.lab",
+    icon: Sparkles,
+    badgeClass: "bg-violet-500/20 text-violet-300 border-violet-500/40",
+    summary:
+      "Коллекция полезных промптов для учёбы, проверки кода и генерации идей.",
+  },
+  {
+    id: "glossary",
+    title: "Словарь терминов",
+    domain: "glossary.edu",
+    url: "https://glossary.edu",
+    icon: Cpu,
+    badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+    summary:
+      "Краткие объяснения понятий: API, DOM, Git, REST, буфер обмена и шорткаты.",
+  },
+  {
+    id: "tasks",
+    title: "Задачи курса",
+    domain: "tasks.edu",
+    url: "https://tasks.edu",
+    icon: ListChecks,
+    badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/40",
+    summary:
+      "Практические задания по слепой печати, работе в браузере и управлению окнами.",
+  },
+];
+
+const START_ARTICLES = [
+  {
+    title: "Зачем учить горячие клавиши?",
+    tag: "Продуктивность",
+    text: "Регулярное использование Ctrl + T, Ctrl + W и Ctrl + F экономит до 30 минут в день при работе с браузером и API.",
+  },
+  {
+    title: "Совет дня: поиск по странице",
+    tag: "Браузер",
+    text: "Нажми Ctrl + F, чтобы мгновенно найти нужное слово или термин даже на очень длинной странице документации.",
+  },
+  {
+    title: "Безопасный вход через Инкогнито",
+    tag: "Безопасность",
+    text: "На чужом компьютере открывай приватное окно (Ctrl + Shift + N), чтобы не сохранять пароли и историю.",
+  },
+];
 
 interface BrowserSimulatorProps {
   level: TopicLevel;
@@ -72,6 +161,7 @@ export function BrowserSimulator({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [incognitoOpen, setIncognitoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [startSearchQuery, setStartSearchQuery] = useState("");
 
   const urlRef = useRef<HTMLInputElement | null>(null);
   const findRef = useRef<HTMLInputElement | null>(null);
@@ -841,17 +931,21 @@ export function BrowserSimulator({
         </div>
       </div>
 
-      {/* Закладки */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#27272A] bg-[#111114] px-3.5 py-2 text-xs text-[#A1A1AA]">
-        <span>Закладки:</span>
+      {/* Панель закладок */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#27272A] bg-[#111114] px-3.5 py-1.5 text-xs text-[#A1A1AA]">
+        <Bookmark className="h-3.5 w-3.5 text-[#71717A]" />
+        <span className="mr-1 text-[11px]">Закладки:</span>
         {bookmarks.length === 0 ? (
-          <span className="font-mono">пусто</span>
+          <span className="rounded border border-dashed border-[#27272A] px-2 py-0.5 font-mono text-[11px] text-[#71717A]">
+            нажми звёздочку или Ctrl + D
+          </span>
         ) : (
           bookmarks.map((bm) => (
             <span
               key={bm}
-              className="rounded-md border border-[#6366F1]/40 bg-[#6366F1]/15 px-2 py-0.5 text-[11px] font-medium text-[#E0E7FF]"
+              className="inline-flex items-center gap-1 rounded-md border border-[#6366F1]/40 bg-[#6366F1]/15 px-2 py-0.5 text-[11px] font-medium text-[#E0E7FF]"
             >
+              <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
               {bm}
             </span>
           ))
@@ -893,24 +987,178 @@ export function BrowserSimulator({
       {/* Содержимое страницы */}
       <div
         onContextMenu={onContextMenuBlocked}
-        className="min-h-[220px] bg-[#09090B] p-6 text-sm leading-relaxed text-[#FAFAFA]"
+        className="min-h-[280px] bg-[#0B0C12] p-5 text-sm leading-relaxed text-[#FAFAFA]"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(99, 102, 241, 0.12), transparent 70%)",
+        }}
       >
         {activeTab ? (
-          <div className="space-y-3">
-            <h3 className="text-base font-semibold text-[#FAFAFA]">
-              <HighlightText
-                text={activeTab.heading}
-                query={findOpen ? findQuery : ""}
-              />
-            </h3>
-            {activeTab.paragraphs.map((p, idx) => (
-              <p key={idx} className="text-[#A1A1AA]">
-                <HighlightText text={p} query={findOpen ? findQuery : ""} />
-              </p>
-            ))}
-          </div>
+          activeTab.url === "https://start.local" || activeTab.url === "" ? (
+            <div className="mx-auto flex max-w-4xl flex-col gap-5">
+              {/* Центрированный логотип и поиск */}
+              <div className="flex flex-col items-center gap-3 pt-1">
+                <div className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#FAFAFA]">
+                  <Compass className="h-5 w-5 text-[#818CF8]" />
+                  <span>BindBrowser · Стартовая</span>
+                </div>
+
+                <form
+                  className="relative w-full max-w-md"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const q = startSearchQuery.trim();
+                    if (!q) return;
+                    onStartTimer();
+                    const nextUrl = q.includes(".")
+                      ? q.startsWith("http")
+                        ? q
+                        : `https://${q}`
+                      : `https://search.local/?q=${encodeURIComponent(q)}`;
+                    const nextTabs = tabs.map((t) =>
+                      t.id === activeTab.id
+                        ? {
+                            ...t,
+                            title: q,
+                            url: nextUrl,
+                            heading: `Результаты по запросу: ${q}`,
+                            paragraphs: [
+                              `Открыт адрес ${nextUrl}. Используй Ctrl + L для быстрого перехода в адресную строку.`,
+                            ],
+                          }
+                        : t
+                    );
+                    setStartSearchQuery("");
+                    setTabs(nextTabs);
+                    checkSolved({
+                      tabs: nextTabs,
+                      activeTabId,
+                      bookmarks,
+                      findOpen,
+                      findQuery,
+                      reloadCount,
+                      historyOpen,
+                      incognitoOpen,
+                    });
+                  }}
+                >
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
+                  <input
+                    type="text"
+                    value={startSearchQuery}
+                    onChange={(e) => setStartSearchQuery(e.target.value)}
+                    placeholder="Поиск в интернете или введите адрес (например, docs.dev)..."
+                    className="h-9 w-full rounded-xl border border-[#27272A] bg-[#18181B] pl-9 pr-3 text-xs text-[#FAFAFA] placeholder-[#71717A] outline-none focus:border-[#6366F1]"
+                  />
+                </form>
+              </div>
+
+              {/* 6 карточек быстрого доступа */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {QUICK_ACCESS_TILES.map((tile) => {
+                  const TileIcon = tile.icon;
+                  return (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      onClick={() => {
+                        onStartTimer();
+                        const newId = Date.now();
+                        const nextTabs: BrowserTab[] = [
+                          ...tabs,
+                          {
+                            id: newId,
+                            title: tile.title,
+                            url: tile.url,
+                            heading: tile.title,
+                            paragraphs: [
+                              tile.summary,
+                              `Домен: ${tile.domain}. Нажмите Ctrl + D, чтобы добавить эту страницу в закладки.`,
+                            ],
+                          },
+                        ];
+                        setTabs(nextTabs);
+                        setActiveTabId(newId);
+                        checkSolved({
+                          tabs: nextTabs,
+                          activeTabId: newId,
+                          bookmarks,
+                          findOpen,
+                          findQuery,
+                          reloadCount,
+                          historyOpen,
+                          incognitoOpen,
+                        });
+                      }}
+                      className="flex items-center gap-3 rounded-xl border border-[#27272A] bg-[#18181B]/90 p-3 text-left transition-all hover:border-[#6366F1]/60 hover:bg-[#202025]"
+                    >
+                      <div
+                        className={cn(
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+                          tile.badgeClass
+                        )}
+                      >
+                        <TileIcon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-[#FAFAFA]">
+                          {tile.title}
+                        </div>
+                        <div className="truncate font-mono text-[10.5px] text-[#71717A]">
+                          {tile.domain}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 3 мини-карточки заметок/статей */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {START_ARTICLES.map((art) => (
+                  <div
+                    key={art.title}
+                    className="rounded-xl border border-[#27272A]/80 bg-[#111114]/90 p-3"
+                  >
+                    <span className="rounded bg-[#27272A] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A1AA]">
+                      {art.tag}
+                    </span>
+                    <div className="mt-1.5 text-xs font-semibold text-[#FAFAFA]">
+                      <HighlightText
+                        text={art.title}
+                        query={findOpen ? findQuery : ""}
+                      />
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
+                      <HighlightText
+                        text={art.text}
+                        query={findOpen ? findQuery : ""}
+                      />
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto max-w-3xl space-y-3 rounded-xl border border-[#27272A] bg-[#111114]/90 p-5">
+              <div className="font-mono text-[11px] text-[#818CF8]">
+                {activeTab.url}
+              </div>
+              <h3 className="text-base font-semibold text-[#FAFAFA]">
+                <HighlightText
+                  text={activeTab.heading}
+                  query={findOpen ? findQuery : ""}
+                />
+              </h3>
+              {activeTab.paragraphs.map((p, idx) => (
+                <p key={idx} className="text-sm text-[#A1A1AA]">
+                  <HighlightText text={p} query={findOpen ? findQuery : ""} />
+                </p>
+              ))}
+            </div>
+          )
         ) : (
-          <p className="text-[#A1A1AA]">
+          <p className="text-center text-[#A1A1AA]">
             Все вкладки закрыты. Нажмите Ctrl + T или значок + выше.
           </p>
         )}

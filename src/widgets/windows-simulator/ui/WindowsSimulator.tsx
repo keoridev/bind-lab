@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Download,
   Folder,
+  Globe,
   LayoutGrid,
   Minus,
   Settings,
   Square,
   Terminal,
+  Trash2,
   Volume2,
   Wifi,
   X,
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
-import { cn } from "@/shared/lib";
+import { cn, detectLayoutFromChar, type KeyboardLayout } from "@/shared/lib";
 
 interface OSWindow {
   id: string;
@@ -40,6 +43,18 @@ function getCurrentClock(): string {
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 }
 
+function getCurrentDateRu(): string {
+  try {
+    return new Intl.DateTimeFormat("ru-RU", {
+      weekday: "short",
+      day: "numeric",
+      month: "long",
+    }).format(new Date());
+  } catch {
+    return "Сегодня";
+  }
+}
+
 export function WindowsSimulator({
   level,
   isSolved,
@@ -55,6 +70,8 @@ export function WindowsSimulator({
   const [runCommand, setRunCommand] = useState("");
   const [statusLine, setStatusLine] = useState("Рабочий стол активен");
   const [clockText, setClockText] = useState(getCurrentClock);
+  const [dateText] = useState(getCurrentDateRu);
+  const [desktopLayout, setDesktopLayout] = useState<KeyboardLayout>("RU");
   const runInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetaHintRef = useRef(false);
 
@@ -300,6 +317,9 @@ export function WindowsSimulator({
   // Глобальный перехват горячих клавиш Windows (физические + виртуальные модификаторы)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key.length === 1 && /[а-яА-ЯёЁa-zA-Z]/.test(e.key)) {
+        setDesktopLayout((prev) => detectLayoutFromChar(e.key, prev));
+      }
       if (isSolved) return;
 
       const ctrl = e.ctrlKey || virtualModifiers.ctrl;
@@ -500,7 +520,8 @@ export function WindowsSimulator({
             "radial-gradient(ellipse 75% 70% at 25% 25%, rgba(99, 102, 241, 0.24), transparent 65%), radial-gradient(ellipse 65% 65% at 82% 80%, rgba(56, 189, 248, 0.14), transparent 60%), radial-gradient(circle at 50% 50%, rgba(30, 32, 48, 0.7), #0B0D14)",
         }}
       >
-        <div className="flex w-20 flex-col gap-2.5">
+        {/* Иконки рабочего стола в стиле Windows 11 */}
+        <div className="grid w-44 grid-cols-2 gap-1.5">
           <button
             type="button"
             onDoubleClick={() =>
@@ -510,11 +531,14 @@ export function WindowsSimulator({
                 "Проекты",
               ])
             }
-            className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5"
           >
-            <Folder className="h-5 w-5 text-amber-300/90" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/20 text-amber-300 shadow-sm">
+              <Folder className="h-4.5 w-4.5" />
+            </span>
             <span>Проводник</span>
           </button>
+
           <button
             type="button"
             onDoubleClick={() =>
@@ -524,16 +548,74 @@ export function WindowsSimulator({
                 "Сеть и интернет",
               ])
             }
-            className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5"
           >
-            <Settings className="h-5 w-5 text-indigo-300/90" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-400/35 bg-indigo-500/20 text-indigo-300 shadow-sm">
+              <Settings className="h-4.5 w-4.5" />
+            </span>
             <span>Параметры</span>
           </button>
-          <div className="flex flex-col items-center gap-1 rounded-lg border border-transparent p-2 text-center text-[11px] text-zinc-300 hover:border-white/10 hover:bg-white/5">
-            <Terminal className="h-5 w-5 text-emerald-300/90" />
+
+          <button
+            type="button"
+            onDoubleClick={() =>
+              openOSWindow("terminal", "Терминал", [
+                "BindOS Shell v1.0",
+                "C:\\Users\\Student> _",
+              ])
+            }
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/20 text-emerald-300 shadow-sm">
+              <Terminal className="h-4.5 w-4.5" />
+            </span>
             <span>Терминал</span>
+          </button>
+
+          <button
+            type="button"
+            onDoubleClick={() =>
+              openOSWindow("explorer", "Загрузки", [
+                "homework.pdf",
+                "presentation.pptx",
+              ])
+            }
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/35 bg-sky-500/20 text-sky-300 shadow-sm">
+              <Download className="h-4.5 w-4.5" />
+            </span>
+            <span>Загрузки</span>
+          </button>
+
+          <div className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-500/35 bg-zinc-500/20 text-zinc-300 shadow-sm">
+              <Trash2 className="h-4.5 w-4.5" />
+            </span>
+            <span>Корзина</span>
           </div>
         </div>
+
+        {/* Виджет-карточка справа на рабочем столе */}
+        <aside className="pointer-events-none absolute right-4 top-4 hidden w-52 flex-col gap-2.5 rounded-2xl border border-white/10 bg-[#18181B]/75 p-3.5 backdrop-blur-md md:flex">
+          <div>
+            <div className="font-mono text-2xl font-bold tracking-tight text-[#FAFAFA]">
+              {clockText}
+            </div>
+            <div className="text-xs capitalize text-[#A1A1AA]">{dateText}</div>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+              <Wifi className="h-3.5 w-3.5" />
+              <span>Сеть: онлайн</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded border border-[#6366F1]/40 bg-[#6366F1]/15 px-1.5 py-0.5 font-mono font-semibold text-[#C7D2FE]">
+              <Globe className="h-3 w-3" />
+              {desktopLayout}
+            </span>
+          </div>
+        </aside>
 
         {/* Открытые перетаскиваемые окна */}
         {windows.map((win) => {
