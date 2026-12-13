@@ -463,7 +463,7 @@ export function DualWorkspace({
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.25fr]">
       {/* Левая панель: Документ-источник */}
-      <div className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card">
+      <div className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-elevated px-4 py-2.5">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
             <FileText className="h-4 w-4 text-accent" />
@@ -524,7 +524,7 @@ export function DualWorkspace({
       {/* Правая панель: Рабочий Блокнот */}
       <div
         className={cn(
-          "flex flex-col overflow-hidden rounded-[14px] border bg-bg-card transition-all",
+          "flex flex-col overflow-hidden rounded-[14px] border bg-bg-card shadow-card transition-all",
           isSolved
             ? "border-success shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_38px_-16px_rgba(16,185,129,0.25)]"
             : "border-border-subtle"

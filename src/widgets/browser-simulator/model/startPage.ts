@@ -34,7 +34,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
     domain: "codify.edu",
     url: "https://codify.edu",
     icon: GraduationCap,
-    badgeClass: "bg-indigo-500/20 text-indigo-300 border-indigo-500/40",
+    badgeClass: "bg-accent/20 text-accent-soft border-accent/40",
     summary:
       "Учебная платформа с интерактивными уроками по программированию и алгоритмам.",
   },
@@ -44,7 +44,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
     domain: "docs.dev",
     url: "https://docs.dev",
     icon: BookOpen,
-    badgeClass: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+    badgeClass: "bg-topic-windows/20 text-topic-windows border-topic-windows/40",
     summary:
       "Справочник по тегам HTML, стилям Tailwind CSS и Web API для разработчиков.",
   },
@@ -54,7 +54,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
     domain: "sandbox.dev",
     url: "https://sandbox.dev",
     icon: Code2,
-    badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+    badgeClass: "bg-success/20 text-success border-success/40",
     summary:
       "Онлайн-редактор для быстрых экспериментов с JavaScript, TypeScript и React.",
   },
@@ -64,7 +64,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
     domain: "ai.lab",
     url: "https://ai.lab",
     icon: Sparkles,
-    badgeClass: "bg-violet-500/20 text-violet-300 border-violet-500/40",
+    badgeClass: "bg-topic-touchpad/20 text-topic-touchpad border-topic-touchpad/40",
     summary:
       "Коллекция полезных промптов для учёбы, проверки кода и генерации идей.",
   },
@@ -74,7 +74,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
     domain: "glossary.edu",
     url: "https://glossary.edu",
     icon: Cpu,
-    badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+    badgeClass: "bg-warning/20 text-warning border-warning/40",
     summary:
       "Краткие объяснения понятий: API, DOM, Git, REST, буфер обмена и шорткаты.",
   },
@@ -84,7 +84,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
     domain: "tasks.edu",
     url: "https://tasks.edu",
     icon: ListChecks,
-    badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/40",
+    badgeClass: "bg-error/20 text-error border-error/40",
     summary:
       "Практические задания по слепой печати, работе в браузере и управлению окнами.",
   },

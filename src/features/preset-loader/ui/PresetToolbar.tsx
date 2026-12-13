@@ -32,7 +32,7 @@ export function PresetToolbar({
             variant="flat"
             onClick={onLoadBuggy}
             startContent={
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+              <AlertTriangle className="h-3.5 w-3.5 text-warning" />
             }
             className="bg-border-subtle/70 text-xs font-medium text-text-primary hover:bg-border-subtle"
           >

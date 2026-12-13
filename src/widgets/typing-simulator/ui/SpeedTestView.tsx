@@ -432,8 +432,8 @@ export function SpeedTestView() {
 
       {/* Предупреждение о неверной раскладке */}
       {layoutWarning && (
-        <div className="flex items-center gap-2 rounded-xl bg-amber-500/20 px-4 py-2 text-xs font-semibold text-amber-200 ring-1 ring-amber-400/50">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+        <div className="flex items-center gap-2 rounded-xl bg-warning/20 px-4 py-2 text-xs font-semibold text-warning ring-1 ring-warning/50">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
           <span>
             Неверная раскладка: переключите на {layoutWarning} (Alt + Shift)
           </span>
@@ -444,7 +444,7 @@ export function SpeedTestView() {
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
           <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
-            <Zap className="h-3.5 w-3.5 text-amber-400" />
+            <Zap className="h-3.5 w-3.5 text-warning" />
             <span>Символов / сек</span>
           </div>
           <div className="mt-1 font-mono text-lg font-bold text-text-primary">
@@ -466,7 +466,7 @@ export function SpeedTestView() {
 
         <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
           <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
-            <Type className="h-3.5 w-3.5 text-sky-400" />
+            <Type className="h-3.5 w-3.5 text-topic-windows" />
             <span>Символов / мин</span>
           </div>
           <div className="mt-1 font-mono text-lg font-bold text-text-primary">
@@ -566,7 +566,7 @@ export function SpeedTestView() {
             </div>
 
             {isNewRecord && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-warning/50 bg-warning/15 px-3 py-1 text-xs font-semibold text-warning">
                 <Trophy className="h-3.5 w-3.5" />
                 <span>Новый личный рекорд</span>
               </span>

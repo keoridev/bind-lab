@@ -31,11 +31,11 @@ const SIZE_CLASSES: Record<KeycapSize, string> = {
 };
 
 const STATE_CLASSES: Record<KeycapState, string> = {
-  idle: "bg-zinc-800 text-zinc-100 border-zinc-700 border-b-[3px] border-b-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_0_#09090B]",
+  idle: "bg-surface-hover text-text-primary border-border-strong border-b-[3px] border-b-border-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_0_#09090B]",
   active:
     "bg-gradient-to-b from-accent/30 to-accent/15 text-text-primary border-accent border-b-[3px] border-b-[#4338CA] shadow-[0_1px_0_#1E1B4B,0_0_14px_rgba(99,102,241,0.28)]",
   ready:
-    "bg-gradient-to-b from-amber-500/25 to-amber-500/10 text-text-primary border-amber-400 border-b-[3px] border-b-amber-600 shadow-[0_3px_0_#0D0D10,0_0_16px_rgba(251,191,36,0.32)] ring-2 ring-amber-400/40 animate-pulse",
+    "bg-gradient-to-b from-warning/25 to-warning/10 text-text-primary border-warning border-b-[3px] border-b-warning shadow-[0_3px_0_#0D0D10,0_0_16px_rgba(251,191,36,0.32)] ring-2 ring-warning/40 animate-pulse",
   success:
     "bg-gradient-to-b from-success/30 to-success/15 text-text-primary border-success border-b-[3px] border-b-success-strong shadow-[0_1px_0_#064E3B,0_0_16px_rgba(16,185,129,0.28)]",
   error:

@@ -10,3 +10,4 @@ export {
   LEVELS_BY_TOPIC,
   TOTAL_ALL_LEVELS,
 } from "./model/levels";
+export { TOPIC_COLOR_CLASSES } from "./model/topicColors";

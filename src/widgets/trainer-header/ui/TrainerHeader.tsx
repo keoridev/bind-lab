@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import {
   LEVELS_BY_TOPIC,
+  TOPIC_COLOR_CLASSES,
   TOPIC_META,
   TOPIC_ORDER,
   type TopicKey,
@@ -82,7 +83,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
   const isLast = currentIdx >= currentLevels.length - 1;
 
   return (
-    <header className="overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card">
+    <header className="overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
       <div className="flex flex-col gap-2.5 px-3.5 py-2.5">
         {/* Строка 1: Логотип + Табы модулей + Таймер/Комбо + Иконки действий */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,11 +110,14 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                       isActive
-                        ? "bg-surface-hover text-text-primary"
-                        : "text-text-secondary hover:text-text-primary"
+                        ? cn("text-text-primary", TOPIC_COLOR_CLASSES[topicKey].bg)
+                        : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
                     )}
+                    aria-current={isActive ? "page" : undefined}
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon
+                      className={cn("h-3.5 w-3.5", TOPIC_COLOR_CLASSES[topicKey].text)}
+                    />
                     <span>{TOPIC_META[topicKey].title}</span>
                   </button>
                 );

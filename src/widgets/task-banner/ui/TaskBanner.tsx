@@ -1,6 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, XCircle } from "lucide-react";
-import { TOPIC_META, type TopicLevel } from "@/entities/level";
+import {
+  TOPIC_COLOR_CLASSES,
+  TOPIC_META,
+  type TopicLevel,
+} from "@/entities/level";
 import type { VirtualModifierKey, VirtualModifiers } from "@/entities/session";
 import { isTokenPressed } from "@/features/keyboard-engine";
 import { cn } from "@/shared/lib";
@@ -50,6 +54,7 @@ export function TaskBanner({
   statusText,
 }: TaskBannerProps) {
   const topicTitle = TOPIC_META[level.topic].title;
+  const topicColor = TOPIC_COLOR_CLASSES[level.topic];
 
   // Разбиваем level.keys на логические группы по разделителям (isText: "->", "или", "и")
   const groups = useMemo<KeyGroup[]>(() => {
@@ -245,7 +250,7 @@ export function TaskBanner({
   return (
     <section
       className={cn(
-        "grid grid-cols-1 items-center gap-4 rounded-[14px] border bg-bg-card px-5 py-3.5 transition-all",
+        "grid grid-cols-1 items-center gap-4 rounded-[14px] border bg-bg-card shadow-card px-5 py-3.5 transition-all",
         level.topic !== "typing" && "lg:grid-cols-[1fr_auto]",
         statusKind === "success" &&
           "border-success shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_14px_36px_-14px_rgba(16,185,129,0.25)]",
@@ -256,7 +261,17 @@ export function TaskBanner({
     >
       <div>
         <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
-          <span className="rounded-md border border-accent/30 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent-pale">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary",
+              topicColor.border,
+              topicColor.bg
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn("h-2 w-2 rounded-full", topicColor.dot)}
+            />
             {topicTitle} · Уровень {level.order} / {totalInTopic}
           </span>
 
@@ -282,7 +297,7 @@ export function TaskBanner({
         <h1 className="mb-1 text-lg font-semibold tracking-tight text-text-primary">
           {level.title}
         </h1>
-        <p className="mb-1.5 max-w-[68ch] text-base leading-snug text-zinc-200">
+        <p className="mb-1.5 max-w-[68ch] text-base leading-snug text-text-primary">
           <HighlightedDescription text={level.desc} />
         </p>
         <p className="flex items-start gap-1.5 text-xs leading-snug text-text-muted">
@@ -396,10 +411,10 @@ export function TaskBanner({
                               stepCaptionColor = "text-accent-soft";
                             } else if (isStepMod) {
                               stepCaption = "Зажми тоже";
-                              stepCaptionColor = "text-amber-400";
+                              stepCaptionColor = "text-warning";
                             } else if (isActionKey && modInfo.allHeld) {
                               stepCaption = "Жми сейчас!";
-                              stepCaptionColor = "text-amber-400";
+                              stepCaptionColor = "text-warning";
                             } else if (isActionKey) {
                               stepCaption = "2. Нажми";
                               stepCaptionColor = "text-text-muted";

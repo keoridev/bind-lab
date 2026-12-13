@@ -728,7 +728,7 @@ export function BrowserSimulator({
   };
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card">
+    <section className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
       {/* Панель вкладок с кнопкой + и крестиком × */}
       <div className="flex flex-wrap items-center gap-1 border-b border-border-subtle bg-bg-elevated px-3 pt-2">
         {tabs.map((tab) => {
@@ -764,7 +764,7 @@ export function BrowserSimulator({
                   e.stopPropagation();
                   closeTabById(tab.id);
                 }}
-                className="rounded p-0.5 text-text-muted hover:bg-white/10 hover:text-text-primary"
+                className="rounded p-0.5 text-text-muted hover:bg-text-primary/10 hover:text-text-primary"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -777,7 +777,7 @@ export function BrowserSimulator({
           onClick={openNewTab}
           title="Новая вкладка (Ctrl + T)"
           aria-label="Новая вкладка"
-          className="mb-1 ml-1 flex h-6 w-6 items-center justify-center rounded-md text-text-secondary hover:bg-white/10 hover:text-text-primary"
+          className="mb-1 ml-1 flex h-6 w-6 items-center justify-center rounded-md text-text-secondary hover:bg-text-primary/10 hover:text-text-primary"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -841,12 +841,12 @@ export function BrowserSimulator({
             onClick={addBookmark}
             title="В закладки (Ctrl+D)"
             aria-label="Добавить в закладки"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-text-secondary hover:text-amber-400"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-text-secondary hover:text-warning"
           >
             <Star
               className={cn(
                 "h-3.5 w-3.5",
-                bookmarks.length > 0 && "fill-amber-400 text-amber-400"
+                bookmarks.length > 0 && "fill-warning text-warning"
               )}
             />
           </button>
@@ -901,7 +901,7 @@ export function BrowserSimulator({
               key={bm}
               className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent-faint"
             >
-              <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+              <Star className="h-2.5 w-2.5 fill-warning text-warning" />
               {bm}
             </span>
           ))

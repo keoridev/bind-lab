@@ -385,7 +385,7 @@ export function TypingSimulator({
   }, [inspectedKey, activeLayout]);
 
   return (
-    <section className="flex flex-col gap-3.5 rounded-[14px] border border-border-subtle bg-bg-card p-5">
+    <section className="flex flex-col gap-3.5 rounded-[14px] border border-border-subtle bg-bg-card shadow-card p-5">
       {/* Верхняя панель: Переключатель режимов + RU/EN + Зн/мин + Точность */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div
@@ -522,8 +522,8 @@ export function TypingSimulator({
 
           {/* Яркий индикатор неверной раскладки */}
           {layoutWarning && (
-            <div className="flex items-center gap-2 rounded-xl bg-amber-500/20 px-4 py-2 text-xs font-semibold text-amber-200 ring-1 ring-amber-400/50">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+            <div className="flex items-center gap-2 rounded-xl bg-warning/20 px-4 py-2 text-xs font-semibold text-warning ring-1 ring-warning/50">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
               <span>
                 Неверная раскладка: переключите на {layoutWarning} (Alt + Shift)
               </span>
@@ -592,7 +592,7 @@ export function TypingSimulator({
                 {exercise.mode === "capslock_word" &&
                   cursorIndex >= targetText.length &&
                   capsLockActive && (
-                    <span className="text-sm font-medium text-amber-400">
+                    <span className="text-sm font-medium text-warning">
                       Отлично! Теперь нажми Caps Lock ещё раз, чтобы выключить
                       его.
                     </span>
@@ -685,7 +685,7 @@ export function TypingSimulator({
                               ? "scale-105 border-accent-soft bg-accent text-white shadow-[0_0_18px_rgba(99,102,241,0.85)] ring-2 ring-accent-soft/60"
                               : isCapsOn
                                 ? "border-success bg-success/20 text-success"
-                                : "border-border-subtle bg-zinc-900 text-zinc-200 hover:border-border-strong hover:bg-zinc-800",
+                                : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong hover:bg-surface-hover",
                             isPhysicallyPressed &&
                               "translate-y-[2px] brightness-125"
                           )}
@@ -699,7 +699,7 @@ export function TypingSimulator({
                           {keyDef.hasBump && (
                             <span
                               title="Тактильная насечка"
-                              className="absolute bottom-1 h-[2px] w-3.5 rounded-full bg-white/80"
+                              className="absolute bottom-1 h-[2px] w-3.5 rounded-full bg-text-primary/80"
                             />
                           )}
                         </button>

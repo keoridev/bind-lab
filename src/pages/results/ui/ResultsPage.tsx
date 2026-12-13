@@ -61,7 +61,7 @@ export function ResultsPage() {
       <div className="mx-auto flex max-w-[1200px] flex-col gap-3.5">
         <TrainerHeader />
 
-        <section className="flex flex-col gap-5 rounded-[14px] border border-border-subtle bg-bg-card p-6">
+        <section className="flex flex-col gap-5 rounded-[14px] border border-border-subtle bg-bg-card shadow-card p-6">
           <div>
             <span className="inline-block rounded-md border border-accent/30 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent-pale">
               Курс полностью пройден

@@ -526,9 +526,9 @@ export function WindowsSimulator({
                 "Проекты",
               ])
             }
-            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-text-primary transition-colors hover:border-text-primary/10 hover:bg-text-primary/5"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/20 text-amber-300 shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-warning/35 bg-warning/20 text-warning shadow-sm">
               <Folder className="h-4.5 w-4.5" />
             </span>
             <span>Проводник</span>
@@ -543,9 +543,9 @@ export function WindowsSimulator({
                 "Сеть и интернет",
               ])
             }
-            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-text-primary transition-colors hover:border-text-primary/10 hover:bg-text-primary/5"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-400/35 bg-indigo-500/20 text-indigo-300 shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/35 bg-accent/20 text-accent-soft shadow-sm">
               <Settings className="h-4.5 w-4.5" />
             </span>
             <span>Параметры</span>
@@ -559,9 +559,9 @@ export function WindowsSimulator({
                 "C:\\Users\\Student> _",
               ])
             }
-            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-text-primary transition-colors hover:border-text-primary/10 hover:bg-text-primary/5"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/20 text-emerald-300 shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-success/35 bg-success/20 text-success shadow-sm">
               <Terminal className="h-4.5 w-4.5" />
             </span>
             <span>Терминал</span>
@@ -575,16 +575,16 @@ export function WindowsSimulator({
                 "presentation.pptx",
               ])
             }
-            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-text-primary transition-colors hover:border-text-primary/10 hover:bg-text-primary/5"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/35 bg-sky-500/20 text-sky-300 shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-topic-windows/35 bg-topic-windows/20 text-topic-windows shadow-sm">
               <Download className="h-4.5 w-4.5" />
             </span>
             <span>Загрузки</span>
           </button>
 
-          <div className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-zinc-200 transition-colors hover:border-white/10 hover:bg-white/5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-500/35 bg-zinc-500/20 text-zinc-300 shadow-sm">
+          <div className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-text-primary transition-colors hover:border-text-primary/10 hover:bg-text-primary/5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-text-muted/35 bg-text-muted/20 text-text-secondary shadow-sm">
               <Trash2 className="h-4.5 w-4.5" />
             </span>
             <span>Корзина</span>
@@ -592,7 +592,7 @@ export function WindowsSimulator({
         </div>
 
         {/* Виджет-карточка справа на рабочем столе */}
-        <aside className="pointer-events-none absolute right-4 top-4 hidden w-52 flex-col gap-2.5 rounded-2xl border border-white/10 bg-bg-card/75 p-3.5 backdrop-blur-md md:flex">
+        <aside className="pointer-events-none absolute right-4 top-4 hidden w-52 flex-col gap-2.5 rounded-2xl border border-text-primary/10 bg-bg-card/75 p-3.5 backdrop-blur-md md:flex">
           <div>
             <div className="font-mono text-2xl font-bold tracking-tight text-text-primary">
               {clockText}
@@ -600,8 +600,8 @@ export function WindowsSimulator({
             <div className="text-xs capitalize text-text-secondary">{dateText}</div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+          <div className="flex items-center justify-between border-t border-text-primary/10 pt-2 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 text-success">
               <Wifi className="h-3.5 w-3.5" />
               <span>Сеть: онлайн</span>
             </span>
@@ -662,7 +662,7 @@ export function WindowsSimulator({
                         return next;
                       });
                     }}
-                    className="flex h-5 w-5 items-center justify-center rounded text-text-secondary hover:bg-white/10 hover:text-text-primary"
+                    className="flex h-5 w-5 items-center justify-center rounded text-text-secondary hover:bg-text-primary/10 hover:text-text-primary"
                   >
                     <Minus className="h-3 w-3" />
                   </button>
@@ -682,7 +682,7 @@ export function WindowsSimulator({
                         return next;
                       });
                     }}
-                    className="flex h-5 w-5 items-center justify-center rounded text-text-secondary hover:bg-white/10 hover:text-text-primary"
+                    className="flex h-5 w-5 items-center justify-center rounded text-text-secondary hover:bg-text-primary/10 hover:text-text-primary"
                   >
                     <Square className="h-2.5 w-2.5" />
                   </button>
@@ -788,7 +788,7 @@ export function WindowsSimulator({
                   "Проекты",
                 ])
               }
-              className="flex h-7 w-7 items-center justify-center rounded-md text-amber-300/80 hover:bg-white/10"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-warning/80 hover:bg-text-primary/10"
             >
               <Folder className="h-3.5 w-3.5" />
             </button>
@@ -803,13 +803,13 @@ export function WindowsSimulator({
                   "Сеть и интернет",
                 ])
               }
-              className="flex h-7 w-7 items-center justify-center rounded-md text-indigo-300/80 hover:bg-white/10"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-accent-soft/80 hover:bg-text-primary/10"
             >
               <Settings className="h-3.5 w-3.5" />
             </button>
             <span
               title="Терминал"
-              className="flex h-7 w-7 items-center justify-center rounded-md text-emerald-300/80 hover:bg-white/10"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-success/80 hover:bg-text-primary/10"
             >
               <Terminal className="h-3.5 w-3.5" />
             </span>
