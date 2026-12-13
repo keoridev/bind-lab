@@ -297,9 +297,24 @@ export function TaskBanner({
         <h1 className="mb-1 text-lg font-semibold tracking-tight text-text-primary">
           {level.title}
         </h1>
-        <p className="mb-1.5 max-w-[68ch] text-base leading-snug text-text-primary">
-          <HighlightedDescription text={level.desc} />
-        </p>
+        <ol className="mb-2 flex max-w-[72ch] flex-col gap-1.5" aria-label="Шаги задания">
+          {level.steps.map((step, idx) => (
+            <li
+              key={idx}
+              className="flex items-start gap-2.5 text-base leading-snug text-text-primary"
+            >
+              <span
+                aria-hidden="true"
+                className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white"
+              >
+                {idx + 1}
+              </span>
+              <span>
+                <HighlightedDescription text={step} />
+              </span>
+            </li>
+          ))}
+        </ol>
         <p className="flex items-start gap-1.5 text-xs leading-snug text-text-muted">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
@@ -379,7 +394,7 @@ export function TaskBanner({
                         if (anyActiveGroupHasModHeld) {
                           if (modInfo.hasAnyHeld) {
                             if (isActionKey) {
-                              state = modInfo.allHeld ? "ready" : "muted";
+                              state = modInfo.allHeld ? "ready" : "idle";
                             } else if (isStepMod) {
                               // Второй незажатый модификатор (например Shift в Ctrl+Shift+Esc)
                               state = "ready";
@@ -392,7 +407,8 @@ export function TaskBanner({
                         } else if (isStepMod) {
                           state = "active";
                         } else if (group.tokens.length >= 2) {
-                          state = "muted";
+                          // Вторая клавиша не выключена — просто ждёт своей очереди
+                          state = "idle";
                         }
                       }
 
@@ -417,7 +433,7 @@ export function TaskBanner({
                               stepCaptionColor = "text-warning";
                             } else if (isActionKey) {
                               stepCaption = "2. Нажми";
-                              stepCaptionColor = "text-text-muted";
+                              stepCaptionColor = "text-text-secondary";
                             }
                           }
                         } else {
@@ -426,7 +442,7 @@ export function TaskBanner({
                             stepCaptionColor = "text-accent-soft";
                           } else if (isActionKey) {
                             stepCaption = "2. Нажми";
-                            stepCaptionColor = "text-text-muted";
+                            stepCaptionColor = "text-text-secondary";
                           }
                         }
                       }

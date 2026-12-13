@@ -26,6 +26,8 @@ export const TopicLevelSchema = z.object({
   order: z.number().int().min(1),
   title: z.string().min(1),
   desc: z.string().min(1),
+  /** Задание по шагам — показывается в баннере нумерованным списком */
+  steps: z.array(z.string().min(1)).min(1).max(5),
   life: z.string().min(1),
   comboLabel: z.string().min(1),
   keys: z.array(KeyTokenSchema).min(1),

@@ -1,3 +1,4 @@
+import { LEVEL_STEPS } from "./levelSteps";
 import type { TopicKey, TopicLevel } from "./schema";
 
 export const TOPIC_META: Record<TopicKey, { title: string }> = {
@@ -18,7 +19,7 @@ export const TOPIC_ORDER: TopicKey[] = [
   "touchpad",
 ];
 
-const RAW_LEVELS: TopicLevel[] = [
+const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
   // ==================== СЛЕПАЯ ПЕЧАТЬ (23) ====================
   {
     id: "typ_space",
@@ -1172,7 +1173,10 @@ const RAW_LEVELS: TopicLevel[] = [
 
 // Данные уровней проверяются схемой zod в тестах (levels.test.ts),
 // чтобы не тянуть zod в бандл.
-export const ALL_LEVELS: TopicLevel[] = RAW_LEVELS;
+export const ALL_LEVELS: TopicLevel[] = RAW_LEVELS.map((level) => ({
+  ...level,
+  steps: LEVEL_STEPS[level.id] ?? [level.desc],
+}));
 
 export const LEVELS_BY_TOPIC: Record<TopicKey, TopicLevel[]> = {
   typing: ALL_LEVELS.filter((l) => l.topic === "typing"),

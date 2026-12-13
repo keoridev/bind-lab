@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TopicLevelSchema } from "./schema";
+import { LEVEL_STEPS } from "./levelSteps";
 import { ALL_LEVELS, LEVELS_BY_TOPIC, TOPIC_ORDER, TOTAL_ALL_LEVELS } from "./levels";
 
 describe("уровни", () => {
@@ -25,5 +26,16 @@ describe("уровни", () => {
     const sum = TOPIC_ORDER.reduce((acc, t) => acc + LEVELS_BY_TOPIC[t].length, 0);
     expect(sum).toBe(TOTAL_ALL_LEVELS);
     for (const t of TOPIC_ORDER) expect(LEVELS_BY_TOPIC[t].length).toBeGreaterThan(0);
+  });
+});
+
+describe("задания по шагам", () => {
+  it("у каждого уровня 1–5 шагов", () => {
+    for (const level of ALL_LEVELS) {
+      expect(LEVEL_STEPS[level.id], level.id).toBeDefined();
+      expect(level.steps.length, level.id).toBeGreaterThanOrEqual(1);
+      expect(level.steps.length, level.id).toBeLessThanOrEqual(5);
+      for (const step of level.steps) expect(step.trim().length, level.id).toBeGreaterThan(3);
+    }
   });
 });
