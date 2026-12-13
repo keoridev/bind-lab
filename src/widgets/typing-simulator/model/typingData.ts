@@ -336,4 +336,36 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     en: '<div class="card">Hello</div>',
     forcedLayout: "EN",
   },
+  typ13: {
+    ru: "съел подъезд объявление пьеса семья вьюга",
+    en: "съел подъезд объявление пьеса семья вьюга",
+    forcedLayout: "RU",
+    callout: "Ъ — правый мизинец, Ь — правый указательный",
+  },
+  typ14: {
+    ru: "Ура, каникулы! Ты поедешь на море?",
+    en: "Hooray, holidays! Are you going to the sea?",
+    callout: "! — Shift + 1, ? — Shift + 7 (RU) или Shift + / (EN)",
+  },
+  typ15: {
+    ru: "Тетрадь по математике ученицы 6А класса Анны Ивановой",
+    en: "Тетрадь по математике ученицы 6А класса Анны Ивановой",
+    forcedLayout: "RU",
+  },
+  typ16: {
+    ru: "anna.ivanova@school.ru",
+    en: "anna.ivanova@school.ru",
+    forcedLayout: "EN",
+    callout: "@ — Shift + 2 в английской раскладке",
+  },
+  typ17: {
+    ru: "Делу время, потехе час. Без труда не выловишь и рыбку из пруда.",
+    en: "Делу время, потехе час. Без труда не выловишь и рыбку из пруда.",
+    forcedLayout: "RU",
+  },
+  typ18: {
+    ru: "Здравствуйте, Мария Петровна! Можно сдать доклад в пятницу?",
+    en: "Здравствуйте, Мария Петровна! Можно сдать доклад в пятницу?",
+    forcedLayout: "RU",
+  },
 };
