@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Info, XCircle } from "lucide-react";
 import {
   TOPIC_COLOR_CLASSES,
   TOPIC_META,
@@ -501,8 +501,9 @@ export function TaskBanner({
 
                   {statusKind !== "success" &&
                     completedGroups.has(group.index) && (
-                      <span className="whitespace-nowrap text-[10.5px] font-medium text-success">
-                        ✓ Готово
+                      <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[10.5px] font-medium text-success">
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                        Готово
                       </span>
                     )}
                 </div>

@@ -12,6 +12,18 @@ import {
   Volume2,
   Wifi,
   X,
+  BookOpen,
+  Calculator,
+  Heart,
+  Laugh,
+  Lock,
+  Palette,
+  PartyPopper,
+  Pencil,
+  Smile,
+  Star,
+  ThumbsUp,
+  Trophy,
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
@@ -26,6 +38,21 @@ import { isUnlockKey } from "../lib/lock";
 import { searchApps } from "../lib/searchApps";
 
 /** Клавиши симуляции Win, которые браузер иначе обработал бы сам (Alt + ← — «Назад»). */
+const EMOJI_PANEL_ICONS = [
+  { Icon: Smile, label: "Улыбка" },
+  { Icon: Laugh, label: "Смех" },
+  { Icon: Heart, label: "Сердце" },
+  { Icon: ThumbsUp, label: "Класс" },
+  { Icon: Star, label: "Звезда" },
+  { Icon: PartyPopper, label: "Праздник" },
+  { Icon: BookOpen, label: "Книга" },
+  { Icon: Pencil, label: "Карандаш" },
+  { Icon: Calculator, label: "Калькулятор" },
+  { Icon: Palette, label: "Рисование" },
+  { Icon: Trophy, label: "Кубок" },
+  { Icon: Lock, label: "Замок" },
+];
+
 const WIN_SIM_CODES = new Set(["ArrowLeft", "ArrowRight", "Period", "KeyL"]);
 
 interface OSWindow {
@@ -481,11 +508,7 @@ export function WindowsSimulator({
         e.preventDefault();
         pendingMetaHintRef.current = false;
         onStartTimer();
-        openOSWindow("emoji_panel", "Эмодзи", [
-          "😀 😂 😍 🤔 😎 🥳",
-          "👍 👏 🙌 💪 ✌️ 🤝",
-          "📚 ✏️ 🧮 🔬 🎨 ⚽",
-        ]);
+        openOSWindow("emoji_panel", "Эмодзи", []);
         return;
       }
 
@@ -835,7 +858,19 @@ export function WindowsSimulator({
               </div>
 
               <div className="flex flex-col gap-1.5 p-2.5 text-xs text-text-secondary">
-                {win.id === "win_search" ? (
+                {win.id === "emoji_panel" ? (
+                  <div className="grid grid-cols-6 gap-1.5" aria-label="Значки для сообщений">
+                    {EMOJI_PANEL_ICONS.map(({ Icon, label }) => (
+                      <span
+                        key={label}
+                        title={label}
+                        className="flex h-9 items-center justify-center rounded-md border border-border-subtle bg-bg-primary text-text-primary"
+                      >
+                        <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                      </span>
+                    ))}
+                  </div>
+                ) : win.id === "win_search" ? (
                   <>
                     <input
                       ref={searchInputRef}
@@ -933,8 +968,9 @@ export function WindowsSimulator({
           >
             <span className="font-mono text-5xl font-bold tracking-tight">{clockText}</span>
             <span className="text-sm capitalize opacity-90">{dateText}</span>
-            <span className="mt-4 rounded-full bg-black/25 px-4 py-1.5 text-xs">
-              🔒 Компьютер заблокирован. Нажмите любую клавишу или кликните, чтобы войти
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-black/25 px-4 py-1.5 text-xs">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Компьютер заблокирован. Нажмите любую клавишу или кликните, чтобы войти
             </span>
           </button>
         )}

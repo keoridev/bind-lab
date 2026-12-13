@@ -9,6 +9,7 @@ import {
   Shield,
   Star,
   X,
+  Link2,
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
@@ -1126,9 +1127,10 @@ export function BrowserSimulator({
                     href={activeTab.link.url}
                     onClick={(e) => handleArticleLinkClick(e, activeTab.link!)}
                     onAuxClick={(e) => e.preventDefault()}
-                    className="text-sm font-medium text-accent-soft underline underline-offset-2 hover:text-accent"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-soft underline underline-offset-2 hover:text-accent"
                   >
-                    🔗 {activeTab.link.label}
+                    <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {activeTab.link.label}
                   </a>
                   {linkHint && (
                     <p className="rounded-md bg-warning/15 px-2.5 py-1.5 text-xs text-warning">
