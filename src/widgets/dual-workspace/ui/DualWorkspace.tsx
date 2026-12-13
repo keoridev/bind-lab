@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { FileText, PenLine, Search } from "lucide-react";
+import { FileText, PenLine, Save, Search } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import { PresetToolbar } from "@/features/preset-loader";
 import { cn, detectLayoutFromChar, type KeyboardLayout } from "@/shared/lib";
@@ -67,7 +67,10 @@ export function DualWorkspace({
     np2SelectedAll: false,
     np4CutDone: false,
     np7CtrlBackspace: 0,
+    np16SavedText: null as string | null,
   });
+  const [savedText, setSavedText] = useState("");
+  const editorTextRef = useRef("");
 
   const addLog = useCallback((entry: string) => {
     setActionLogs((prev) => {
@@ -114,6 +117,7 @@ export function DualWorkspace({
     flagsRef.current.np2SelectedAll = false;
     flagsRef.current.np4CutDone = false;
     flagsRef.current.np7CtrlBackspace = 0;
+    flagsRef.current.np16SavedText = null;
 
     let src = "";
     let ed = "";
@@ -222,6 +226,13 @@ export function DualWorkspace({
         selEnd = p;
         break;
       }
+      case "np16":
+        src =
+          "Допишите в конце номер упражнения 245 и сохраните файл: Ctrl + S.\nЗвёздочка * у имени файла значит «есть несохранённые изменения».";
+        ed = "Домашнее задание по русскому языку\nУпражнение ";
+        selStart = ed.length;
+        selEnd = ed.length;
+        break;
       case "np15":
         src = "Оставьте только:\nГотово";
         ed = "Готово [удалить весь этот длинный хвост до конца строки]";
@@ -239,6 +250,7 @@ export function DualWorkspace({
 
     setSourceText(src);
     setSourceSelLen(0);
+    setSavedText(ed);
     setUndoStack(
       initialUndo.length > 0
         ? initialUndo
@@ -342,6 +354,10 @@ export function DualWorkspace({
         case "np15":
           passed = val.trim() === "Готово";
           break;
+        case "np16":
+          passed =
+            flagsRef.current.np16SavedText === val && /\b245\b/.test(val);
+          break;
       }
 
       if (passed) {
@@ -350,6 +366,28 @@ export function DualWorkspace({
     },
     [isSolved, level.id, onSolved]
   );
+
+  // Ctrl + S: «сохраняем» файл (и не даём браузеру открыть диалог сохранения страницы)
+  useEffect(() => {
+    editorTextRef.current = editorText;
+  }, [editorText]);
+
+  useEffect(() => {
+    const handleSave = (e: KeyboardEvent) => {
+      if (!((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyS")) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      onStartTimer();
+      const text = editorTextRef.current;
+      flagsRef.current.np16SavedText = text;
+      setSavedText(text);
+      addLog("Файл сохранён (Ctrl+S)");
+      const el = editorRef.current;
+      checkLevelCompletion(text, el?.selectionStart ?? 0, el?.selectionEnd ?? 0);
+    };
+    window.addEventListener("keydown", handleSave);
+    return () => window.removeEventListener("keydown", handleSave);
+  }, [addLog, checkLevelCompletion, onStartTimer]);
 
   const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (isSolved) return;
@@ -534,6 +572,19 @@ export function DualWorkspace({
           <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
             <PenLine className="h-4 w-4 text-success" />
             <span>Рабочий Блокнот</span>
+            {level.id === "np16" && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[11.5px] font-medium",
+                  editorText === savedText
+                    ? "bg-success/15 text-success"
+                    : "bg-warning/15 text-warning"
+                )}
+              >
+                <Save className="h-3.5 w-3.5" />
+                {editorText === savedText ? "домашка.txt — сохранено" : "*домашка.txt — не сохранено"}
+              </span>
+            )}
           </div>
           <span className="font-mono text-[11.5px] text-text-secondary">
             Стр: {lineCount} | Симв: {editorText.length} | Выделено:{" "}

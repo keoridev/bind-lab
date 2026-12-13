@@ -321,7 +321,7 @@ const RAW_LEVELS: TopicLevel[] = [
     ],
   },
 
-  // ==================== БЛОКНОТ (15) ====================
+  // ==================== БЛОКНОТ (16) ====================
   {
     id: "np1",
     topic: "notepad",
@@ -556,6 +556,19 @@ const RAW_LEVELS: TopicLevel[] = [
     initialCursorPos: 6,
     initialSelectionStart: 6,
     initialSelectionEnd: 6,
+  },
+  {
+    id: "np16",
+    topic: "notepad",
+    order: 16,
+    title: "Сохранить работу (Ctrl + S)",
+    desc: "Допишите номер упражнения 245 в конце текста и сохраните файл комбинацией Ctrl + S. Звёздочка у имени файла исчезнет.",
+    life: "Привычка жать Ctrl + S каждые пару минут спасает домашку и проект, если компьютер вдруг выключится.",
+    comboLabel: "Ctrl + S",
+    keys: [
+      { id: "ctrl", label: "Ctrl" },
+      { id: "KeyS", label: "S" },
+    ],
   },
 
   // ==================== WINDOWS (10) ====================
