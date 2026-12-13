@@ -16,6 +16,7 @@ import {
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
 import { cn, detectLayoutFromChar, type KeyboardLayout } from "@/shared/lib";
+import { getCurrentClock, getCurrentDateRu } from "../lib/clock";
 
 interface OSWindow {
   id: string;
@@ -38,22 +39,6 @@ interface WindowsSimulatorProps {
   onContextMenuBlocked: (e: React.MouseEvent) => void;
 }
 
-function getCurrentClock(): string {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-}
-
-function getCurrentDateRu(): string {
-  try {
-    return new Intl.DateTimeFormat("ru-RU", {
-      weekday: "short",
-      day: "numeric",
-      month: "long",
-    }).format(new Date());
-  } catch {
-    return "Сегодня";
-  }
-}
 
 export function WindowsSimulator({
   level,
@@ -451,9 +436,17 @@ export function WindowsSimulator({
     const handleFocus = () => {
       if (pendingMetaHintRef.current && !isSolved) {
         pendingMetaHintRef.current = false;
-        setStatusLine(
-          "Клавишу Win перехватила Windows — нажмите «Пуск» внизу или кейкап Win"
-        );
+        const usesMeta = level.keys.some((k) => k.id === "meta");
+        if (usesMeta && !virtualModifiers.meta) {
+          onToggleWinSticky();
+          setStatusLine(
+            "Windows перехватила клавишу Win — эмуляция Win включена автоматически, нажмите вторую клавишу (или Alt + клавиша)"
+          );
+        } else {
+          setStatusLine(
+            "Клавишу Win перехватила Windows — нажмите «Пуск» внизу, кейкап Win или Alt + клавиша"
+          );
+        }
       }
     };
 
@@ -465,9 +458,11 @@ export function WindowsSimulator({
     };
   }, [
     isSolved,
+    level.keys,
     virtualModifiers,
     activeWinId,
     windows,
+    onToggleWinSticky,
     onStartTimer,
     openOSWindow,
     minimizeAllWindows,
@@ -475,14 +470,14 @@ export function WindowsSimulator({
   ]);
 
   return (
-    <section className="flex h-[350px] flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#0B0D14]">
+    <section className="flex h-[350px] flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-[#0B0D14]">
       {/* Верхняя строка статуса + баннер эмуляции Win */}
       <div
         className={cn(
           "flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2 text-xs transition-colors",
           winStickyActive
-            ? "border-[#6366F1]/50 bg-[#6366F1]/15 text-[#E0E7FF]"
-            : "border-[#27272A] bg-[#111114] text-[#A1A1AA]"
+            ? "border-accent/50 bg-accent/15 text-accent-faint"
+            : "border-border-subtle bg-bg-elevated text-text-secondary"
         )}
       >
         <span className="font-medium">
@@ -498,8 +493,8 @@ export function WindowsSimulator({
             className={cn(
               "h-6 rounded-md border px-2 text-[11px] font-medium transition-colors",
               winStickyActive
-                ? "border-[#6366F1] bg-[#6366F1] text-white shadow-[0_0_12px_rgba(99,102,241,0.45)]"
-                : "border-[#27272A] bg-[#202025] text-[#FAFAFA] hover:border-[#3F3F46]"
+                ? "border-accent bg-accent text-white shadow-[0_0_12px_rgba(99,102,241,0.45)]"
+                : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
             )}
           >
             Win (эмуляция): {winStickyActive ? "ВКЛ" : "выкл"}
@@ -597,12 +592,12 @@ export function WindowsSimulator({
         </div>
 
         {/* Виджет-карточка справа на рабочем столе */}
-        <aside className="pointer-events-none absolute right-4 top-4 hidden w-52 flex-col gap-2.5 rounded-2xl border border-white/10 bg-[#18181B]/75 p-3.5 backdrop-blur-md md:flex">
+        <aside className="pointer-events-none absolute right-4 top-4 hidden w-52 flex-col gap-2.5 rounded-2xl border border-white/10 bg-bg-card/75 p-3.5 backdrop-blur-md md:flex">
           <div>
-            <div className="font-mono text-2xl font-bold tracking-tight text-[#FAFAFA]">
+            <div className="font-mono text-2xl font-bold tracking-tight text-text-primary">
               {clockText}
             </div>
-            <div className="text-xs capitalize text-[#A1A1AA]">{dateText}</div>
+            <div className="text-xs capitalize text-text-secondary">{dateText}</div>
           </div>
 
           <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px]">
@@ -610,7 +605,7 @@ export function WindowsSimulator({
               <Wifi className="h-3.5 w-3.5" />
               <span>Сеть: онлайн</span>
             </span>
-            <span className="inline-flex items-center gap-1 rounded border border-[#6366F1]/40 bg-[#6366F1]/15 px-1.5 py-0.5 font-mono font-semibold text-[#C7D2FE]">
+            <span className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-1.5 py-0.5 font-mono font-semibold text-accent-pale">
               <Globe className="h-3 w-3" />
               {desktopLayout}
             </span>
@@ -632,10 +627,10 @@ export function WindowsSimulator({
                   : { left: win.x, top: win.y, width: 290 }
               }
               className={cn(
-                "absolute overflow-hidden rounded-[10px] border bg-[#18181B]/95 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-shadow",
+                "absolute overflow-hidden rounded-[10px] border bg-bg-card/95 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-shadow",
                 isFocused
-                  ? "z-20 border-[#6366F1] shadow-[0_0_0_1px_rgba(99,102,241,0.35),0_20px_44px_rgba(0,0,0,0.75)]"
-                  : "z-10 border-[#27272A]"
+                  ? "z-20 border-accent shadow-[0_0_0_1px_rgba(99,102,241,0.35),0_20px_44px_rgba(0,0,0,0.75)]"
+                  : "z-10 border-border-subtle"
               )}
             >
               <div
@@ -649,7 +644,7 @@ export function WindowsSimulator({
                     origY: win.y,
                   };
                 }}
-                className="flex cursor-move select-none items-center justify-between border-b border-[#27272A] bg-[#111114] px-3 py-1.5 text-xs font-semibold text-[#FAFAFA]"
+                className="flex cursor-move select-none items-center justify-between border-b border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary"
               >
                 <span className="truncate">{win.title}</span>
                 <div className="flex items-center gap-1">
@@ -667,7 +662,7 @@ export function WindowsSimulator({
                         return next;
                       });
                     }}
-                    className="flex h-5 w-5 items-center justify-center rounded text-[#A1A1AA] hover:bg-white/10 hover:text-[#FAFAFA]"
+                    className="flex h-5 w-5 items-center justify-center rounded text-text-secondary hover:bg-white/10 hover:text-text-primary"
                   >
                     <Minus className="h-3 w-3" />
                   </button>
@@ -687,7 +682,7 @@ export function WindowsSimulator({
                         return next;
                       });
                     }}
-                    className="flex h-5 w-5 items-center justify-center rounded text-[#A1A1AA] hover:bg-white/10 hover:text-[#FAFAFA]"
+                    className="flex h-5 w-5 items-center justify-center rounded text-text-secondary hover:bg-white/10 hover:text-text-primary"
                   >
                     <Square className="h-2.5 w-2.5" />
                   </button>
@@ -705,14 +700,14 @@ export function WindowsSimulator({
                         return next;
                       });
                     }}
-                    className="flex h-5 w-5 items-center justify-center rounded text-[#A1A1AA] hover:bg-[#F43F5E]/80 hover:text-white"
+                    className="flex h-5 w-5 items-center justify-center rounded text-text-secondary hover:bg-error/80 hover:text-white"
                   >
                     <X className="h-3 w-3" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5 p-2.5 text-xs text-[#A1A1AA]">
+              <div className="flex flex-col gap-1.5 p-2.5 text-xs text-text-secondary">
                 {win.id === "run_dialog" ? (
                   <>
                     <span>Введите имя программы (notepad) и нажмите Enter:</span>
@@ -743,14 +738,14 @@ export function WindowsSimulator({
                         }
                       }}
                       placeholder="notepad"
-                      className="h-8 w-full rounded-md border border-[#3F3F46] bg-[#09090B] px-2.5 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#6366F1]"
+                      className="h-8 w-full rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
                     />
                   </>
                 ) : (
                   win.content.map((line, idx) => (
                     <div
                       key={`${win.id}-line-${idx}`}
-                      className="rounded-md border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA]"
+                      className="rounded-md border border-border-subtle bg-bg-primary px-2.5 py-1.5 font-mono text-[11px] text-text-primary"
                     >
                       {line}
                     </div>
@@ -763,27 +758,29 @@ export function WindowsSimulator({
       </div>
 
       {/* Реалистичная панель задач Windows */}
-      <div className="flex h-10 items-center justify-between border-t border-[#27272A] bg-[#111114]/95 pl-2.5">
+      <div className="flex h-10 items-center justify-between border-t border-border-subtle bg-bg-elevated/95 pl-2.5">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onToggleWinSticky}
             title="Пуск (нажмите, чтобы эмулировать клавишу Win)"
+            aria-label="Пуск (нажмите, чтобы эмулировать клавишу Win)"
             className={cn(
               "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-all",
               winStickyActive
-                ? "border-[#6366F1] bg-[#6366F1] text-white shadow-[0_0_12px_rgba(99,102,241,0.55)]"
-                : "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+                ? "border-accent bg-accent text-white shadow-[0_0_12px_rgba(99,102,241,0.55)]"
+                : "border-border-subtle bg-bg-card text-text-primary hover:border-border-strong"
             )}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Пуск</span>
           </button>
 
-          <div className="hidden items-center gap-1 border-r border-[#27272A] pr-2 sm:flex">
+          <div className="hidden items-center gap-1 border-r border-border-subtle pr-2 sm:flex">
             <button
               type="button"
               title="Проводник"
+              aria-label="Проводник"
               onClick={() =>
                 openOSWindow("explorer", "Проводник", [
                   "Документы",
@@ -798,6 +795,7 @@ export function WindowsSimulator({
             <button
               type="button"
               title="Параметры"
+              aria-label="Параметры"
               onClick={() =>
                 openOSWindow("settings", "Параметры Windows", [
                   "Система и экран",
@@ -835,8 +833,8 @@ export function WindowsSimulator({
                 className={cn(
                   "h-7 rounded-md border px-2 text-xs font-medium transition-colors",
                   win.id === activeWinId && !win.minimized
-                    ? "border-[#6366F1] bg-[#6366F1]/20 text-[#FAFAFA]"
-                    : "border-[#27272A] bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    ? "border-accent bg-accent/20 text-text-primary"
+                    : "border-border-subtle bg-bg-card text-text-secondary hover:text-text-primary"
                 )}
               >
                 {win.title}
@@ -846,10 +844,10 @@ export function WindowsSimulator({
         </div>
 
         <div className="flex h-full items-center">
-          <div className="flex items-center gap-2.5 px-2.5 text-[#A1A1AA]">
+          <div className="flex items-center gap-2.5 px-2.5 text-text-secondary">
             <Wifi className="h-3.5 w-3.5" />
             <Volume2 className="h-3.5 w-3.5" />
-            <span className="font-mono text-[11.5px] font-medium text-[#FAFAFA]">
+            <span className="font-mono text-[11.5px] font-medium text-text-primary">
               {clockText}
             </span>
           </div>
@@ -860,7 +858,7 @@ export function WindowsSimulator({
             onClick={minimizeAllWindows}
             title="Свернуть все окна (Win + D)"
             aria-label="Свернуть все окна"
-            className="h-full w-3 border-l border-[#27272A] bg-[#18181B]/60 transition-colors hover:bg-[#6366F1]/40"
+            className="h-full w-3 border-l border-border-subtle bg-bg-card/60 transition-colors hover:bg-accent/40"
           />
         </div>
       </div>

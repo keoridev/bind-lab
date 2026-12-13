@@ -1,32 +1,45 @@
-import { HeroUIProvider } from "@heroui/react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
-import { ResultsPage } from "@/pages/results";
+import { SESSION_STORAGE_KEY } from "@/entities/session";
 import { SandboxPage } from "@/pages/sandbox";
 import { ROUTES } from "@/shared/config";
+import { PageLoader } from "@/shared/ui";
+
+const ResultsPage = lazy(() =>
+  import("@/pages/results").then((m) => ({ default: m.ResultsPage }))
+);
+
+function withSuspense(node: ReactNode) {
+  return <Suspense fallback={<PageLoader />}>{node}</Suspense>;
+}
 
 function RouteErrorFallback() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#09090B] p-6 text-center text-[#FAFAFA]">
+    <div
+      role="alert"
+      className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg-primary p-6 text-center text-text-primary"
+    >
       <h1 className="text-xl font-semibold">Произошла ошибка интерфейса</h1>
-      <p className="max-w-md text-sm text-[#A1A1AA]">
+      <p className="max-w-md text-sm text-text-secondary">
         Попробуйте обновить страницу или сбросить сохранённый прогресс.
       </p>
       <div className="flex gap-2">
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-lg bg-[#6366F1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5558E6]"
+          className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
         >
           Обновить страницу
         </button>
         <button
           type="button"
           onClick={() => {
-            localStorage.clear();
+            // Удаляем только прогресс BindLab, не трогая чужие данные сайта
+            localStorage.removeItem(SESSION_STORAGE_KEY);
             window.location.href = ROUTES.HOME;
           }}
-          className="rounded-lg border border-[#27272A] bg-[#18181B] px-4 py-2 text-xs font-medium text-[#FAFAFA] hover:border-[#3F3F46]"
+          className="rounded-lg border border-border-subtle bg-bg-card px-4 py-2 text-xs font-medium text-text-primary hover:border-border-strong"
         >
           Сбросить прогресс
         </button>
@@ -48,7 +61,7 @@ const router = createBrowserRouter([
   },
   {
     path: ROUTES.RESULTS,
-    element: <ResultsPage />,
+    element: withSuspense(<ResultsPage />),
     errorElement: <RouteErrorFallback />,
   },
   {
@@ -60,7 +73,7 @@ const router = createBrowserRouter([
 
 export function AppProviders() {
   return (
-    <HeroUIProvider>
+    <>
       <RouterProvider router={router} />
       <Toaster
         theme="dark"
@@ -73,6 +86,6 @@ export function AppProviders() {
           },
         }}
       />
-    </HeroUIProvider>
+    </>
   );
 }

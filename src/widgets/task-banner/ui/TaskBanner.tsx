@@ -1,10 +1,11 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { TOPIC_META, type TopicLevel } from "@/entities/level";
 import type { VirtualModifierKey, VirtualModifiers } from "@/entities/session";
 import { isTokenPressed } from "@/features/keyboard-engine";
 import { cn } from "@/shared/lib";
 import { Keycap, type KeycapState } from "@/shared/ui";
+import { HighlightedDescription } from "./HighlightedDescription";
 
 interface TaskBannerProps {
   level: TopicLevel;
@@ -15,6 +16,12 @@ interface TaskBannerProps {
   onToggleVirtualModifier: (mod: VirtualModifierKey) => void;
   statusKind: "idle" | "success" | "error";
   statusText: string;
+}
+
+interface KeyGroup {
+  index: number;
+  tokens: TopicLevel["keys"];
+  separatorBefore: string | null;
 }
 
 const MODIFIER_IDS = new Set<VirtualModifierKey>([
@@ -31,28 +38,6 @@ const MODIFIER_LABELS: Record<VirtualModifierKey, string> = {
   meta: "Win",
 };
 
-const HIGHLIGHT_REGEX =
-  /((?:Ctrl|Win|Alt|Shift)(?:\s*\+\s*(?:Ctrl|Win|Alt|Shift|[A-Za-zА-Яа-я0-9]+))*|«[^»]+»|\b(?:Home|End|F5|F4|Tab|Enter|Backspace|Delete|Esc|ЛКМ|ПКМ|СКМ)\b)/g;
-
-function HighlightedDescription({ text }: { text: string }) {
-  const parts = text.split(HIGHLIGHT_REGEX);
-  return (
-    <>
-      {parts.map((part, idx) => {
-        if (!part) return null;
-        HIGHLIGHT_REGEX.lastIndex = 0;
-        const isMatch = HIGHLIGHT_REGEX.test(part);
-        return isMatch ? (
-          <span key={idx} className="font-medium text-[#818CF8]">
-            {part}
-          </span>
-        ) : (
-          <Fragment key={idx}>{part}</Fragment>
-        );
-      })}
-    </>
-  );
-}
 
 export function TaskBanner({
   level,
@@ -66,6 +51,147 @@ export function TaskBanner({
 }: TaskBannerProps) {
   const topicTitle = TOPIC_META[level.topic].title;
 
+  // Разбиваем level.keys на логические группы по разделителям (isText: "->", "или", "и")
+  const groups = useMemo<KeyGroup[]>(() => {
+    const result: KeyGroup[] = [];
+    let currentTokens: TopicLevel["keys"] = [];
+    let pendingSep: string | null = null;
+
+    for (const token of level.keys) {
+      if (token.isText) {
+        if (currentTokens.length > 0) {
+          result.push({
+            index: result.length,
+            tokens: currentTokens,
+            separatorBefore: pendingSep,
+          });
+          currentTokens = [];
+        }
+        pendingSep = token.label;
+      } else {
+        currentTokens.push(token);
+      }
+    }
+    if (currentTokens.length > 0) {
+      result.push({
+        index: result.length,
+        tokens: currentTokens,
+        separatorBefore: pendingSep,
+      });
+    }
+    return result;
+  }, [level.keys]);
+
+  const isSequential =
+    groups.length > 1 && groups.some((g) => g.separatorBefore === "->");
+  const isMultiGoal =
+    !isSequential &&
+    groups.length > 1 &&
+    groups.some((g) => g.separatorBefore === "и");
+
+  const [completedGroups, setCompletedGroups] = useState<Set<number>>(
+    () => new Set()
+  );
+  const [flashedGroup, setFlashedGroup] = useState<number | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+
+  // Сбрасываем пройденные шаги при смене уровня
+  useEffect(() => {
+    setCompletedGroups(new Set());
+    setFlashedGroup(null);
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = null;
+    }
+  }, [level.id]);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
+
+  const activeStepIndex = useMemo(() => {
+    if (!isSequential) return -1;
+    const next = groups.findIndex((g) => !completedGroups.has(g.index));
+    return next === -1 ? groups.length : next;
+  }, [isSequential, groups, completedGroups]);
+
+  // Отслеживаем полное нажатие комбинации в группе (шага)
+  useEffect(() => {
+    if (statusKind === "success" || groups.length === 0) return;
+
+    if (isSequential) {
+      if (activeStepIndex >= 0 && activeStepIndex < groups.length) {
+        const activeGroup = groups[activeStepIndex];
+        const allPressed = activeGroup.tokens.every((t) =>
+          isTokenPressed(t.id, pressedCodes, virtualModifiers)
+        );
+        if (allPressed) {
+          setCompletedGroups((prev) => {
+            if (prev.has(activeStepIndex)) return prev;
+            const next = new Set(prev);
+            next.add(activeStepIndex);
+            return next;
+          });
+        }
+      }
+      return;
+    }
+
+    if (isMultiGoal) {
+      const newlyDone: number[] = [];
+      for (const g of groups) {
+        if (completedGroups.has(g.index)) continue;
+        if (
+          g.tokens.every((t) =>
+            isTokenPressed(t.id, pressedCodes, virtualModifiers)
+          )
+        ) {
+          newlyDone.push(g.index);
+        }
+      }
+      if (newlyDone.length > 0) {
+        setCompletedGroups((prev) => {
+          const next = new Set(prev);
+          newlyDone.forEach((idx) => next.add(idx));
+          return next;
+        });
+      }
+      return;
+    }
+
+    // Одиночная комбинация или альтернативы ("или"): кратковременно подсвечиваем зелёным при срабатывании
+    for (const g of groups) {
+      if (
+        g.tokens.length > 0 &&
+        g.tokens.every((t) =>
+          isTokenPressed(t.id, pressedCodes, virtualModifiers)
+        )
+      ) {
+        setFlashedGroup(g.index);
+        if (flashTimerRef.current !== null) {
+          window.clearTimeout(flashTimerRef.current);
+        }
+        flashTimerRef.current = window.setTimeout(() => {
+          setFlashedGroup(null);
+        }, 550);
+        break;
+      }
+    }
+  }, [
+    pressedCodes,
+    virtualModifiers,
+    groups,
+    isSequential,
+    isMultiGoal,
+    activeStepIndex,
+    completedGroups,
+    statusKind,
+  ]);
+
   const modifierTokens = level.keys.filter(
     (k) => !k.isText && MODIFIER_IDS.has(k.id as VirtualModifierKey)
   );
@@ -73,30 +199,42 @@ export function TaskBanner({
   const showStepGuide =
     hasModifiers && !examMode && statusKind !== "success";
 
-  // Разбиваем level.keys на независимые пары/группы (по разделителям isText: «или», «->», «и»)
-  const groupIndices: number[] = [];
-  let currentGroup = 0;
-  level.keys.forEach((k, i) => {
-    if (k.isText) {
-      groupIndices[i] = -1;
-      currentGroup += 1;
-    } else {
-      groupIndices[i] = currentGroup;
+  const groupModInfo = useMemo(() => {
+    const map = new Map<
+      number,
+      { hasAnyHeld: boolean; allHeld: boolean; modIds: string[] }
+    >();
+    for (const g of groups) {
+      const modTokens = g.tokens.filter((t) =>
+        MODIFIER_IDS.has(t.id as VirtualModifierKey)
+      );
+      const nonModTokens = g.tokens.filter(
+        (t) => !MODIFIER_IDS.has(t.id as VirtualModifierKey)
+      );
+      // Если все клавиши в группе — модификаторы (например Alt + Shift),
+      // считаем модификатором первую, а второй — целевой клавишей
+      const effectiveMods =
+        nonModTokens.length === 0 && modTokens.length >= 2
+          ? modTokens.slice(0, -1)
+          : modTokens;
+      const modIds = effectiveMods.map((t) => t.id);
+      const hasAnyHeld = modIds.some((id) =>
+        isTokenPressed(id, pressedCodes, virtualModifiers)
+      );
+      const allHeld =
+        modIds.length > 0 &&
+        modIds.every((id) =>
+          isTokenPressed(id, pressedCodes, virtualModifiers)
+        );
+      map.set(g.index, { hasAnyHeld, allHeld, modIds });
     }
-  });
+    return map;
+  }, [groups, pressedCodes, virtualModifiers]);
 
-  const groupHasModHeld = new Map<number, boolean>();
-  level.keys.forEach((k, i) => {
-    const g = groupIndices[i];
-    if (g === -1) return;
-    if (
-      MODIFIER_IDS.has(k.id as VirtualModifierKey) &&
-      isTokenPressed(k.id, pressedCodes, virtualModifiers)
-    ) {
-      groupHasModHeld.set(g, true);
-    }
+  const anyActiveGroupHasModHeld = groups.some((g) => {
+    if (isSequential && g.index !== activeStepIndex) return false;
+    return groupModInfo.get(g.index)?.hasAnyHeld ?? false;
   });
-  const anyGroupHasModHeld = Array.from(groupHasModHeld.values()).some(Boolean);
 
   const activeVirtualLabels = (
     Object.keys(virtualModifiers) as VirtualModifierKey[]
@@ -107,27 +245,27 @@ export function TaskBanner({
   return (
     <section
       className={cn(
-        "grid grid-cols-1 items-center gap-4 rounded-[14px] border bg-[#18181B] px-5 py-3.5 transition-all",
+        "grid grid-cols-1 items-center gap-4 rounded-[14px] border bg-bg-card px-5 py-3.5 transition-all",
         level.topic !== "typing" && "lg:grid-cols-[1fr_auto]",
         statusKind === "success" &&
-          "border-[#10B981] shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_14px_36px_-14px_rgba(16,185,129,0.25)]",
+          "border-success shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_14px_36px_-14px_rgba(16,185,129,0.25)]",
         statusKind === "error" &&
-          "border-[#F43F5E] shadow-[0_0_0_1px_rgba(244,63,94,0.3)]",
-        statusKind === "idle" && "border-[#27272A]"
+          "border-error shadow-[0_0_0_1px_rgba(244,63,94,0.3)]",
+        statusKind === "idle" && "border-border-subtle"
       )}
     >
       <div>
         <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
-          <span className="rounded-md border border-[#6366F1]/30 bg-[#6366F1]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#C7D2FE]">
+          <span className="rounded-md border border-accent/30 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent-pale">
             {topicTitle} · Уровень {level.order} / {totalInTopic}
           </span>
 
           <span
             className={cn(
               "inline-flex items-center gap-1.5 text-xs",
-              statusKind === "success" && "text-[#10B981]",
-              statusKind === "error" && "text-[#F43F5E]",
-              statusKind === "idle" && "text-[#A1A1AA]"
+              statusKind === "success" && "text-success",
+              statusKind === "error" && "text-error",
+              statusKind === "idle" && "text-text-secondary"
             )}
           >
             {statusKind === "success" ? (
@@ -141,16 +279,16 @@ export function TaskBanner({
           </span>
         </div>
 
-        <h1 className="mb-1 text-lg font-semibold tracking-tight text-[#FAFAFA]">
+        <h1 className="mb-1 text-lg font-semibold tracking-tight text-text-primary">
           {level.title}
         </h1>
         <p className="mb-1.5 max-w-[68ch] text-base leading-snug text-zinc-200">
           <HighlightedDescription text={level.desc} />
         </p>
-        <p className="flex items-start gap-1.5 text-xs leading-snug text-[#71717A]">
+        <p className="flex items-start gap-1.5 text-xs leading-snug text-text-muted">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
-            <strong className="font-medium text-[#A1A1AA]">
+            <strong className="font-medium text-text-secondary">
               Зачем в жизни:
             </strong>{" "}
             {level.life}
@@ -160,123 +298,182 @@ export function TaskBanner({
 
       {/* Для модуля «Печать» скрываем правый блок комбинации */}
       {level.topic !== "typing" && (
-        <div className="flex min-w-[280px] flex-col items-center gap-2 rounded-xl border border-[#27272A] bg-[#09090B] px-4 py-3">
-        <span className="text-[11px] uppercase tracking-wider text-[#71717A]">
+        <div className="flex min-w-[280px] flex-col items-center gap-2 rounded-xl border border-border-subtle bg-bg-primary px-4 py-3">
+        <span className="text-[11px] uppercase tracking-wider text-text-muted">
           Целевая комбинация
         </span>
 
         <div className="flex flex-wrap items-start justify-center gap-2">
-          {level.keys.map((token, idx) => {
-            if (token.isText) {
-              return (
-                <span
-                  key={`${token.id}-${idx}`}
-                  className="mt-2.5 font-mono text-xs text-[#71717A]"
-                >
-                  {token.label}
-                </span>
-              );
-            }
-
-            const prev = idx > 0 ? level.keys[idx - 1] : null;
-            const showPlus = idx > 0 && prev && !prev.isText;
-
-            const pressed = isTokenPressed(
-              token.id,
-              pressedCodes,
-              virtualModifiers
-            );
-            const masked = examMode && statusKind !== "success";
-            const isMod = MODIFIER_IDS.has(token.id as VirtualModifierKey);
-            const g = groupIndices[idx];
-            const groupTokens = level.keys.filter(
-              (_, i) => groupIndices[i] === g
-            );
-            const firstInGroup = groupTokens[0];
-            const lastInGroup = groupTokens[groupTokens.length - 1];
-            const thisGroupModHeld = groupHasModHeld.get(g) ?? false;
-            const isFirstInGroup = firstInGroup === token;
-            const isLastInGroup =
-              lastInGroup === token && groupTokens.length >= 2;
-
-            let state: KeycapState = "idle";
-            if (statusKind === "success") {
-              state = "success";
-            } else if (pressed) {
-              state = "active";
-            } else if (showStepGuide) {
-              if (anyGroupHasModHeld) {
-                // Подсвечиваем только ту пару, в которой сейчас зажат модификатор
-                state =
-                  thisGroupModHeld && isLastInGroup ? "ready" : "muted";
-              } else {
-                state = isFirstInGroup ? "active" : "muted";
-              }
-            }
-
-            let stepCaption: string | null = null;
-            let stepCaptionColor = "text-[#71717A]";
-            if (showStepGuide && groupTokens.length >= 2) {
-              if (anyGroupHasModHeld) {
-                if (thisGroupModHeld) {
-                  if (pressed) {
-                    stepCaption = "Удерживается";
-                    stepCaptionColor = "text-[#818CF8]";
-                  } else if (isLastInGroup) {
-                    stepCaption = "Жми сейчас!";
-                    stepCaptionColor = "text-amber-400";
-                  }
-                }
-              } else {
-                if (isFirstInGroup) {
-                  stepCaption = "1. Зажми и держи";
-                  stepCaptionColor = "text-[#818CF8]";
-                } else if (isLastInGroup) {
-                  stepCaption = "2. Нажми";
-                  stepCaptionColor = "text-[#71717A]";
-                }
-              }
-            }
+          {groups.map((group) => {
+            const isGroupDone =
+              statusKind === "success" ||
+              completedGroups.has(group.index) ||
+              flashedGroup === group.index;
+            const isFutureStep =
+              isSequential &&
+              statusKind !== "success" &&
+              group.index > activeStepIndex;
+            const modInfo = groupModInfo.get(group.index) ?? {
+              hasAnyHeld: false,
+              allHeld: false,
+              modIds: [],
+            };
+            const prevGroupDone =
+              group.index > 0 &&
+              (statusKind === "success" ||
+                completedGroups.has(group.index - 1));
 
             return (
-              <Fragment key={`${token.id}-${idx}`}>
-                {showPlus && (
-                  <span className="mt-2.5 font-mono text-xs text-[#71717A]">
-                    +
+              <Fragment key={`group-${group.index}`}>
+                {group.separatorBefore && (
+                  <span
+                    className={cn(
+                      "mt-2.5 font-mono text-xs transition-colors",
+                      prevGroupDone ? "text-success" : "text-text-muted"
+                    )}
+                  >
+                    {group.separatorBefore}
                   </span>
                 )}
+
                 <div className="flex flex-col items-center gap-1">
-                  <Keycap
-                    label={token.label}
-                    size="lg"
-                    pressed={pressed}
-                    masked={masked}
-                    clickable={isMod}
-                    onClick={
-                      isMod
-                        ? () =>
-                            onToggleVirtualModifier(
-                              token.id as VirtualModifierKey
-                            )
-                        : undefined
-                    }
-                    title={
-                      isMod
-                        ? `Кликните, чтобы зафиксировать ${token.label} на 4 сек.`
-                        : undefined
-                    }
-                    state={state}
-                  />
-                  {stepCaption && (
-                    <span
-                      className={cn(
-                        "whitespace-nowrap text-[10.5px] font-medium",
-                        stepCaptionColor
-                      )}
-                    >
-                      {stepCaption}
-                    </span>
-                  )}
+                  <div className="flex items-start gap-2">
+                    {group.tokens.map((token, tIdx) => {
+                      const rawPressed = isTokenPressed(
+                        token.id,
+                        pressedCodes,
+                        virtualModifiers
+                      );
+                      const pressed = isFutureStep ? false : rawPressed;
+                      const masked = examMode && statusKind !== "success";
+                      const isMod = MODIFIER_IDS.has(
+                        token.id as VirtualModifierKey
+                      );
+                      const isStepMod = modInfo.modIds.includes(token.id);
+                      const isActionKey =
+                        !isStepMod && group.tokens.length >= 2;
+
+                      let state: KeycapState = "idle";
+                      if (isGroupDone) {
+                        state = "success";
+                      } else if (isFutureStep) {
+                        state = "muted";
+                      } else if (pressed) {
+                        state = "active";
+                      } else if (showStepGuide) {
+                        if (anyActiveGroupHasModHeld) {
+                          if (modInfo.hasAnyHeld) {
+                            if (isActionKey) {
+                              state = modInfo.allHeld ? "ready" : "muted";
+                            } else if (isStepMod) {
+                              // Второй незажатый модификатор (например Shift в Ctrl+Shift+Esc)
+                              state = "ready";
+                            } else {
+                              state = "muted";
+                            }
+                          } else {
+                            state = "muted";
+                          }
+                        } else if (isStepMod) {
+                          state = "active";
+                        } else if (group.tokens.length >= 2) {
+                          state = "muted";
+                        }
+                      }
+
+                      let stepCaption: string | null = null;
+                      let stepCaptionColor = "text-text-muted";
+                      if (
+                        showStepGuide &&
+                        !isGroupDone &&
+                        !isFutureStep &&
+                        group.tokens.length >= 2
+                      ) {
+                        if (anyActiveGroupHasModHeld) {
+                          if (modInfo.hasAnyHeld) {
+                            if (pressed) {
+                              stepCaption = "Удерживается";
+                              stepCaptionColor = "text-accent-soft";
+                            } else if (isStepMod) {
+                              stepCaption = "Зажми тоже";
+                              stepCaptionColor = "text-amber-400";
+                            } else if (isActionKey && modInfo.allHeld) {
+                              stepCaption = "Жми сейчас!";
+                              stepCaptionColor = "text-amber-400";
+                            } else if (isActionKey) {
+                              stepCaption = "2. Нажми";
+                              stepCaptionColor = "text-text-muted";
+                            }
+                          }
+                        } else {
+                          if (isStepMod) {
+                            stepCaption = "1. Зажми и держи";
+                            stepCaptionColor = "text-accent-soft";
+                          } else if (isActionKey) {
+                            stepCaption = "2. Нажми";
+                            stepCaptionColor = "text-text-muted";
+                          }
+                        }
+                      }
+
+                      return (
+                        <Fragment key={`${token.id}-${tIdx}`}>
+                          {tIdx > 0 && (
+                            <span
+                              className={cn(
+                                "mt-2.5 font-mono text-xs",
+                                isGroupDone
+                                  ? "text-success"
+                                  : "text-text-muted"
+                              )}
+                            >
+                              +
+                            </span>
+                          )}
+                          <div className="flex flex-col items-center gap-1">
+                            <Keycap
+                              label={token.label}
+                              size="lg"
+                              pressed={pressed}
+                              masked={masked}
+                              clickable={isMod && !isFutureStep}
+                              onClick={
+                                isMod && !isFutureStep
+                                  ? () =>
+                                      onToggleVirtualModifier(
+                                        token.id as VirtualModifierKey
+                                      )
+                                  : undefined
+                              }
+                              title={
+                                isMod && !isFutureStep
+                                  ? `Кликните, чтобы зафиксировать ${token.label} на 8 сек.`
+                                  : undefined
+                              }
+                              state={state}
+                            />
+                            {stepCaption && (
+                              <span
+                                className={cn(
+                                  "whitespace-nowrap text-[10.5px] font-medium",
+                                  stepCaptionColor
+                                )}
+                              >
+                                {stepCaption}
+                              </span>
+                            )}
+                          </div>
+                        </Fragment>
+                      );
+                    })}
+                  </div>
+
+                  {statusKind !== "success" &&
+                    completedGroups.has(group.index) && (
+                      <span className="whitespace-nowrap text-[10.5px] font-medium text-success">
+                        ✓ Готово
+                      </span>
+                    )}
                 </div>
               </Fragment>
             );
@@ -284,12 +481,12 @@ export function TaskBanner({
         </div>
 
         {activeVirtualLabels.length > 0 ? (
-          <span className="text-center text-[11px] font-medium text-[#818CF8]">
+          <span className="text-center text-[11px] font-medium text-accent-soft">
             {activeVirtualLabels.join(" + ")} зажата — нажми вторую клавишу на
             клавиатуре
           </span>
         ) : !showStepGuide ? (
-          <span className="text-center text-[11px] text-[#71717A]">
+          <span className="text-center text-[11px] text-text-muted">
             Подсветка реагирует на реальную клавиатуру
           </span>
         ) : null}

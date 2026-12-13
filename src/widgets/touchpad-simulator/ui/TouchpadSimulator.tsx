@@ -93,13 +93,13 @@ export function TouchpadSimulator({
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
       {/* Левая карточка: сенсор тачпада */}
-      <div className="flex flex-col justify-between gap-4 rounded-[14px] border border-[#27272A] bg-[#18181B] p-4">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
-          <Touchpad className="h-4 w-4 text-[#6366F1]" />
+      <div className="flex flex-col justify-between gap-4 rounded-[14px] border border-border-subtle bg-bg-card p-4">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
+          <Touchpad className="h-4 w-4 text-accent" />
           <span>Сенсор тачпада</span>
         </div>
 
-        <div className="flex h-44 flex-col items-center justify-center gap-3 rounded-xl border border-[#27272A] bg-[#09090B] p-4 text-center">
+        <div className="flex h-44 flex-col items-center justify-center gap-3 rounded-xl border border-border-subtle bg-bg-primary p-4 text-center">
           <div className="flex items-center gap-2.5">
             {[1, 2, 3].map((num) => (
               <span
@@ -107,40 +107,40 @@ export function TouchpadSimulator({
                 className={cn(
                   "h-3.5 w-3.5 rounded-full border transition-all duration-150",
                   activeFingers >= num
-                    ? "scale-125 border-[#6366F1] bg-[#6366F1] shadow-[0_0_12px_rgba(99,102,241,0.6)]"
-                    : "border-[#3F3F46] bg-[#18181B]"
+                    ? "scale-125 border-accent bg-accent shadow-[0_0_12px_rgba(99,102,241,0.6)]"
+                    : "border-border-strong bg-bg-card"
                 )}
               />
             ))}
           </div>
-          <p className="text-xs text-[#A1A1AA]">{padStatus}</p>
+          <p className="text-xs text-text-secondary">{padStatus}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-xs text-[#A1A1AA]">
-          <div className="rounded-lg border border-[#27272A] bg-[#09090B] px-2.5 py-2">
+        <div className="grid grid-cols-2 gap-2 text-xs text-text-secondary">
+          <div className="rounded-lg border border-border-subtle bg-bg-primary px-2.5 py-2">
             Сдвиг:{" "}
-            <strong className="font-mono text-[#FAFAFA]">{deltaText}</strong>
+            <strong className="font-mono text-text-primary">{deltaText}</strong>
           </div>
-          <div className="rounded-lg border border-[#27272A] bg-[#09090B] px-2.5 py-2">
+          <div className="rounded-lg border border-border-subtle bg-bg-primary px-2.5 py-2">
             Масштаб:{" "}
-            <strong className="font-mono text-[#FAFAFA]">{zoom}%</strong>
+            <strong className="font-mono text-text-primary">{zoom}%</strong>
           </div>
         </div>
       </div>
 
       {/* Правая область жестов */}
-      <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#18181B]">
-        <div className="flex items-center justify-between border-b border-[#27272A] bg-[#111114] px-4 py-2.5">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
-            <Plus className="h-4 w-4 text-[#10B981]" />
+      <div className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card">
+        <div className="flex items-center justify-between border-b border-border-subtle bg-bg-elevated px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
+            <Plus className="h-4 w-4 text-success" />
             <span>Интерактивная область жестов</span>
           </div>
-          <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+          <span className="font-mono text-[11.5px] text-text-secondary">
             {actionHint}
           </span>
         </div>
 
-        <div className="relative flex-1 bg-[#09090B] p-5">
+        <div className="relative flex-1 bg-bg-primary p-5">
           {level.id === "tp1" && (
             <div
               onWheel={(e) => {
@@ -158,17 +158,17 @@ export function TouchpadSimulator({
                   onSolved();
                 }
               }}
-              className="h-[220px] overflow-y-auto rounded-xl border border-[#27272A] bg-[#18181B] p-4 text-sm text-[#A1A1AA]"
+              className="h-[220px] overflow-y-auto rounded-xl border border-border-subtle bg-bg-card p-4 text-sm text-text-secondary"
             >
-              <p className="mb-4 text-[#FAFAFA]">
+              <p className="mb-4 text-text-primary">
                 Проведите двумя пальцами по тачпаду вниз, чтобы пролистать
                 документ.
               </p>
-              <div className="flex h-[460px] flex-col justify-between text-xs text-[#71717A]">
+              <div className="flex h-[460px] flex-col justify-between text-xs text-text-muted">
                 <span>Строка 10: начало документа</span>
                 <span>Строка 20: середина текста</span>
                 <span>Строка 30: продолжайте скролл вниз</span>
-                <div className="flex items-center justify-between rounded-lg border border-[#10B981]/50 bg-[#10B981]/10 px-3 py-2 text-[#10B981]">
+                <div className="flex items-center justify-between rounded-lg border border-success/50 bg-success/10 px-3 py-2 text-success">
                   <span>Цель достигнута: конец документа</span>
                   <span className="font-mono">100%</span>
                 </div>
@@ -198,19 +198,19 @@ export function TouchpadSimulator({
                   onSolved();
                 }
               }}
-              className="overflow-x-auto whitespace-nowrap rounded-xl border border-[#27272A] bg-[#18181B] p-4"
+              className="overflow-x-auto whitespace-nowrap rounded-xl border border-border-subtle bg-bg-card p-4"
             >
               <div className="flex h-[180px] w-[980px] items-center justify-between text-xs">
-                <span className="rounded-lg border border-[#27272A] bg-[#09090B] px-3 py-2 text-[#FAFAFA]">
+                <span className="rounded-lg border border-border-subtle bg-bg-primary px-3 py-2 text-text-primary">
                   Колонка 1 (Старт)
                 </span>
-                <span className="rounded-lg border border-[#27272A] bg-[#09090B] px-3 py-2 text-[#A1A1AA]">
+                <span className="rounded-lg border border-border-subtle bg-bg-primary px-3 py-2 text-text-secondary">
                   Колонка 2
                 </span>
-                <span className="rounded-lg border border-[#27272A] bg-[#09090B] px-3 py-2 text-[#A1A1AA]">
+                <span className="rounded-lg border border-border-subtle bg-bg-primary px-3 py-2 text-text-secondary">
                   Колонка 3
                 </span>
-                <span className="rounded-lg border border-[#10B981]/50 bg-[#10B981]/10 px-3 py-2 text-[#10B981]">
+                <span className="rounded-lg border border-success/50 bg-success/10 px-3 py-2 text-success">
                   Колонка 4 (Финиш)
                 </span>
               </div>
@@ -220,11 +220,11 @@ export function TouchpadSimulator({
           {level.id === "tp3" && (
             <div
               ref={zoomBoxRef}
-              className="flex h-[220px] items-center justify-center overflow-hidden rounded-xl border border-[#27272A] bg-[#18181B]"
+              className="flex h-[220px] items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-bg-card"
             >
               <div
                 style={{ transform: `scale(${(zoom / 100).toFixed(2)})` }}
-                className="rounded-xl border border-[#6366F1]/50 bg-[#6366F1]/15 px-5 py-3 font-mono text-sm font-semibold text-[#FAFAFA] transition-transform duration-100"
+                className="rounded-xl border border-accent/50 bg-accent/15 px-5 py-3 font-mono text-sm font-semibold text-text-primary transition-transform duration-100"
               >
                 Схема архитектуры · {zoom}%
               </div>
@@ -242,12 +242,12 @@ export function TouchpadSimulator({
               className={cn(
                 "flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-sm transition-colors",
                 folderOpened
-                  ? "border-[#10B981] bg-[#10B981]/10 text-[#10B981]"
-                  : "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+                  ? "border-success bg-success/10 text-success"
+                  : "border-border-subtle bg-bg-card text-text-primary hover:border-border-strong"
               )}
             >
               <span>Папка: Проекты_2026</span>
-              <span className="font-mono text-xs text-[#A1A1AA]">
+              <span className="font-mono text-xs text-text-secondary">
                 Сделайте двойной тап
               </span>
             </div>
@@ -263,9 +263,9 @@ export function TouchpadSimulator({
                   onSolved();
                 }
               }}
-              className="rounded-xl border border-[#27272A] bg-[#18181B] p-5 text-[15px] leading-relaxed text-[#FAFAFA]"
+              className="rounded-xl border border-border-subtle bg-bg-card p-5 text-[15px] leading-relaxed text-text-primary"
             >
-              Быстрый <strong className="text-[#E0E7FF]">Алгоритм</strong>{" "}
+              Быстрый <strong className="text-accent-faint">Алгоритм</strong>{" "}
               ускоряет поиск данных в любой системе.
             </div>
           )}
@@ -279,20 +279,20 @@ export function TouchpadSimulator({
                   pulseFingers(2, "Тап двумя пальцами");
                   setCtxOpen(true);
                 }}
-                className="flex items-center justify-between rounded-xl border border-[#27272A] bg-[#18181B] px-4 py-3 text-sm text-[#FAFAFA]"
+                className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-primary"
               >
                 <span>Файл: Отчет.pdf</span>
-                <span className="font-mono text-xs text-[#A1A1AA]">
+                <span className="font-mono text-xs text-text-secondary">
                   Тап 2 пальцами
                 </span>
               </div>
 
               {ctxOpen && (
-                <div className="mt-2 flex w-48 flex-col overflow-hidden rounded-lg border border-[#3F3F46] bg-[#202025] p-1 shadow-xl">
+                <div className="mt-2 flex w-48 flex-col overflow-hidden rounded-lg border border-border-strong bg-surface-hover p-1 shadow-xl">
                   <button
                     type="button"
                     onClick={() => setCtxOpen(false)}
-                    className="rounded px-3 py-1.5 text-left text-xs text-[#A1A1AA] hover:bg-white/5 hover:text-[#FAFAFA]"
+                    className="rounded px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-white/5 hover:text-text-primary"
                   >
                     Открыть
                   </button>
@@ -302,14 +302,14 @@ export function TouchpadSimulator({
                       setCtxOpen(false);
                       if (!isSolved) onSolved();
                     }}
-                    className="rounded px-3 py-1.5 text-left text-xs font-medium text-[#FAFAFA] hover:bg-[#6366F1]/25"
+                    className="rounded px-3 py-1.5 text-left text-xs font-medium text-text-primary hover:bg-accent/25"
                   >
                     Переименовать
                   </button>
                   <button
                     type="button"
                     onClick={() => setCtxOpen(false)}
-                    className="rounded px-3 py-1.5 text-left text-xs text-[#A1A1AA] hover:bg-white/5 hover:text-[#FAFAFA]"
+                    className="rounded px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-white/5 hover:text-text-primary"
                   >
                     Копировать
                   </button>
@@ -336,10 +336,10 @@ export function TouchpadSimulator({
                   if (!isSolved) onSolved();
                 }
               }}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#27272A] bg-[#18181B] px-4 py-3 text-sm text-[#FAFAFA] hover:border-[#6366F1]"
+              className="flex cursor-pointer items-center justify-between rounded-xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-primary hover:border-accent"
             >
               <span>Ссылка: Документация API</span>
-              <span className="font-mono text-xs text-[#A1A1AA]">
+              <span className="font-mono text-xs text-text-secondary">
                 Тап 3 пальцами / Ctrl+клик
               </span>
             </div>
@@ -355,10 +355,10 @@ export function TouchpadSimulator({
                     e.dataTransfer.setData("text/plain", "archive");
                     pulseFingers(1, "Захват файла");
                   }}
-                  className="flex cursor-grab items-center justify-between rounded-xl border border-[#27272A] bg-[#18181B] px-4 py-3 text-sm text-[#FAFAFA] active:cursor-grabbing"
+                  className="flex cursor-grab items-center justify-between rounded-xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-primary active:cursor-grabbing"
                 >
                   <span>Файл: Архив.zip (Перетащите меня)</span>
-                  <span className="font-mono text-xs text-[#A1A1AA]">
+                  <span className="font-mono text-xs text-text-secondary">
                     Удержание + движение
                   </span>
                 </div>
@@ -381,8 +381,8 @@ export function TouchpadSimulator({
                 className={cn(
                   "flex min-h-[76px] items-center justify-between rounded-xl border border-dashed px-4 py-3 text-sm transition-colors",
                   dropped || dragOver
-                    ? "border-[#10B981] bg-[#10B981]/10 text-[#10B981]"
-                    : "border-[#3F3F46] bg-[#18181B]/60 text-[#A1A1AA]"
+                    ? "border-success bg-success/10 text-success"
+                    : "border-border-strong bg-bg-card/60 text-text-secondary"
                 )}
               >
                 <span>Папка назначения: Готово</span>

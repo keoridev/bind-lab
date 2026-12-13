@@ -1,4 +1,4 @@
-import { TopicLevelSchema, type TopicKey, type TopicLevel } from "./schema";
+import type { TopicKey, TopicLevel } from "./schema";
 
 export const TOPIC_META: Record<TopicKey, { title: string }> = {
   typing: { title: "Печать" },
@@ -484,7 +484,7 @@ const RAW_LEVELS: TopicLevel[] = [
     topic: "windows",
     order: 1,
     title: "Открыть Проводник",
-    desc: "Откройте «Проводник» комбинацией Win + E (можно нажать реальный Win + E в Windows, либо кликнуть Win + нажать E, либо Alt + E).",
+    desc: "Откройте «Проводник» комбинацией Win + E. В браузере Windows перехватывает системную клавишу Win — кликните кейкап Win (или «Пуск») и нажмите E, либо нажмите Alt + E.",
     life: "Мгновенно открывает файлы и папки из любого приложения.",
     comboLabel: "Win + E",
     keys: [
@@ -986,9 +986,9 @@ const RAW_LEVELS: TopicLevel[] = [
   },
 ];
 
-export const ALL_LEVELS: TopicLevel[] = RAW_LEVELS.map((l) =>
-  TopicLevelSchema.parse(l)
-);
+// Данные уровней проверяются схемой zod в тестах (levels.test.ts),
+// чтобы не тянуть zod в бандл.
+export const ALL_LEVELS: TopicLevel[] = RAW_LEVELS;
 
 export const LEVELS_BY_TOPIC: Record<TopicKey, TopicLevel[]> = {
   typing: ALL_LEVELS.filter((l) => l.topic === "typing"),

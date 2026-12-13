@@ -1,10 +1,7 @@
-export {
-  TopicKeySchema,
-  KeyTokenSchema,
-  TopicLevelSchema,
-  type TopicKey,
-  type KeyToken,
-  type TopicLevel,
+export type {
+  TopicKey,
+  KeyToken,
+  TopicLevel,
 } from "./model/schema";
 export {
   TOPIC_META,

@@ -98,6 +98,74 @@ const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
   touchpad: 0,
 };
 
+/** Ключ localStorage, под которым хранится прогресс. */
+export const SESSION_STORAGE_KEY = "bindlab-progress-v3";
+/** Версия формы сохранённого состояния; повышать при изменении структуры. */
+export const SESSION_STORAGE_VERSION = 4;
+
+const KNOWN_LEVEL_IDS = new Set(
+  TOPIC_ORDER.flatMap((t) => LEVELS_BY_TOPIC[t].map((l) => l.id))
+);
+
+export type PersistedSession = Partial<
+  Pick<
+    SessionState,
+    | "activeTopic"
+    | "topicIndices"
+    | "completedLevelIds"
+    | "elapsedMs"
+    | "combo"
+    | "maxCombo"
+    | "totalErrors"
+    | "mistakesMap"
+    | "typingStats"
+    | "speedTestRecords"
+    | "examMode"
+    | "soundEnabled"
+  >
+>;
+
+/**
+ * Приводит сохранённое состояние к актуальному набору уровней:
+ * убирает id удалённых уровней и индексы, вышедшие за пределы темы.
+ */
+export function sanitizePersistedSession(raw: unknown): PersistedSession {
+  if (!raw || typeof raw !== "object") return {};
+  const state = {
+    ...(raw as PersistedSession & { summaryVisible?: unknown }),
+  };
+  delete state.summaryVisible;
+
+  if (!state.activeTopic || !TOPIC_ORDER.includes(state.activeTopic)) {
+    state.activeTopic = "typing";
+  }
+
+  const indices = { ...INITIAL_TOPIC_INDICES };
+  for (const topic of TOPIC_ORDER) {
+    const value = state.topicIndices?.[topic];
+    const max = LEVELS_BY_TOPIC[topic].length - 1;
+    indices[topic] =
+      typeof value === "number" && Number.isInteger(value)
+        ? Math.min(Math.max(value, 0), max)
+        : 0;
+  }
+  state.topicIndices = indices;
+
+  state.completedLevelIds = Array.isArray(state.completedLevelIds)
+    ? [...new Set(state.completedLevelIds.filter((id) => KNOWN_LEVEL_IDS.has(id)))]
+    : [];
+
+  if (state.mistakesMap && typeof state.mistakesMap === "object") {
+    state.mistakesMap = Object.fromEntries(
+      Object.entries(state.mistakesMap).filter(([id]) =>
+        KNOWN_LEVEL_IDS.has(id)
+      )
+    );
+  }
+
+  return state;
+}
+
 export const useSessionStore = create<SessionState>()(
   persist(
     (set, get) => ({
@@ -343,6 +411,7 @@ export const useSessionStore = create<SessionState>()(
           levelHadMistake: false,
           mistakesMap: {},
           typingStats: { ...INITIAL_TYPING_STATS },
+          speedTestRecords: {},
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
@@ -350,7 +419,14 @@ export const useSessionStore = create<SessionState>()(
       },
     }),
     {
-      name: "bindlab-progress-v3",
+      name: SESSION_STORAGE_KEY,
+      version: SESSION_STORAGE_VERSION,
+      migrate: (persisted) =>
+        sanitizePersistedSession(persisted) as SessionState,
+      merge: (persisted, current) => ({
+        ...current,
+        ...sanitizePersistedSession(persisted),
+      }),
       partialize: (state) => ({
         activeTopic: state.activeTopic,
         topicIndices: state.topicIndices,
@@ -364,7 +440,6 @@ export const useSessionStore = create<SessionState>()(
         speedTestRecords: state.speedTestRecords,
         examMode: state.examMode,
         soundEnabled: state.soundEnabled,
-        summaryVisible: state.summaryVisible,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {

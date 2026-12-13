@@ -385,12 +385,12 @@ export function TypingSimulator({
   }, [inspectedKey, activeLayout]);
 
   return (
-    <section className="flex flex-col gap-3.5 rounded-[14px] border border-[#27272A] bg-[#18181B] p-5">
+    <section className="flex flex-col gap-3.5 rounded-[14px] border border-border-subtle bg-bg-card p-5">
       {/* Верхняя панель: Переключатель режимов + RU/EN + Зн/мин + Точность */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div
           role="tablist"
-          className="inline-flex flex-wrap gap-1 rounded-xl bg-[#09090B] p-1 text-xs"
+          className="inline-flex flex-wrap gap-1 rounded-xl bg-bg-primary p-1 text-xs"
         >
           <button
             type="button"
@@ -403,8 +403,8 @@ export function TypingSimulator({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors",
               mode === "course"
-                ? "bg-[#6366F1] text-white"
-                : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                ? "bg-accent text-white"
+                : "text-text-secondary hover:text-text-primary"
             )}
           >
             <GraduationCap className="h-3.5 w-3.5" />
@@ -422,8 +422,8 @@ export function TypingSimulator({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors",
               mode === "speed-test"
-                ? "bg-[#6366F1] text-white"
-                : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                ? "bg-accent text-white"
+                : "text-text-secondary hover:text-text-primary"
             )}
           >
             <Timer className="h-3.5 w-3.5" />
@@ -433,7 +433,7 @@ export function TypingSimulator({
 
         {mode === "course" && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center rounded-lg bg-[#09090B] p-0.5 text-xs">
+            <div className="inline-flex items-center rounded-lg bg-bg-primary p-0.5 text-xs">
               <button
                 type="button"
                 disabled={exercise.forcedLayout === "EN"}
@@ -444,8 +444,8 @@ export function TypingSimulator({
                 className={cn(
                   "rounded-md px-2.5 py-1 font-medium transition-colors",
                   activeLayout === "RU"
-                    ? "bg-[#202025] text-[#FAFAFA]"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA] disabled:opacity-35"
+                    ? "bg-surface-hover text-text-primary"
+                    : "text-text-secondary hover:text-text-primary disabled:opacity-35"
                 )}
               >
                 RU
@@ -460,22 +460,22 @@ export function TypingSimulator({
                 className={cn(
                   "rounded-md px-2.5 py-1 font-medium transition-colors",
                   activeLayout === "EN"
-                    ? "bg-[#202025] text-[#FAFAFA]"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA] disabled:opacity-35"
+                    ? "bg-surface-hover text-text-primary"
+                    : "text-text-secondary hover:text-text-primary disabled:opacity-35"
                 )}
               >
                 EN
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#09090B] px-2.5 py-1.5 text-xs text-[#A1A1AA]">
-              <Gauge className="h-3.5 w-3.5 text-[#818CF8]" />
-              <strong className="font-mono text-[#FAFAFA]">{cpm} Зн/мин</strong>
+            <div className="inline-flex items-center gap-1.5 rounded-lg bg-bg-primary px-2.5 py-1.5 text-xs text-text-secondary">
+              <Gauge className="h-3.5 w-3.5 text-accent-soft" />
+              <strong className="font-mono text-text-primary">{cpm} Зн/мин</strong>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#09090B] px-2.5 py-1.5 text-xs text-[#A1A1AA]">
-              <Target className="h-3.5 w-3.5 text-[#10B981]" />
-              <strong className="font-mono text-[#FAFAFA]">{accuracy}%</strong>
+            <div className="inline-flex items-center gap-1.5 rounded-lg bg-bg-primary px-2.5 py-1.5 text-xs text-text-secondary">
+              <Target className="h-3.5 w-3.5 text-success" />
+              <strong className="font-mono text-text-primary">{accuracy}%</strong>
             </div>
 
             <button
@@ -484,7 +484,7 @@ export function TypingSimulator({
                 e.currentTarget.blur();
                 resetTyping();
               }}
-              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#202025] px-2.5 text-xs text-[#A1A1AA] hover:text-[#FAFAFA]"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-surface-hover px-2.5 text-xs text-text-secondary hover:text-text-primary"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Заново</span>
@@ -499,9 +499,9 @@ export function TypingSimulator({
         <>
           {/* Короткая выноска-подсказка по клавише уровня */}
           {exercise.callout && (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#C7D2FE]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-accent-pale">
               <span className="inline-flex items-center gap-1.5">
-                <Info className="h-3.5 w-3.5 text-[#818CF8]" />
+                <Info className="h-3.5 w-3.5 text-accent-soft" />
                 <span>{exercise.callout}</span>
               </span>
 
@@ -510,8 +510,8 @@ export function TypingSimulator({
                   className={cn(
                     "rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold",
                     capsLockActive
-                      ? "bg-[#10B981]/20 text-[#10B981]"
-                      : "bg-[#27272A] text-[#A1A1AA]"
+                      ? "bg-success/20 text-success"
+                      : "bg-border-subtle text-text-secondary"
                   )}
                 >
                   Caps Lock: {capsLockActive ? "ВКЛ" : "ВЫКЛ"}
@@ -534,10 +534,10 @@ export function TypingSimulator({
           <div className="py-2 font-mono text-[28px] leading-[1.6] tracking-wide select-none">
             {exercise.mode === "backspace_fix" ? (
               <div className="flex items-center gap-1">
-                <span className="text-[#FAFAFA]">{backspaceBuffer}</span>
-                <span className="inline-block h-[1.1em] w-[3px] animate-pulse rounded-full bg-[#6366F1]" />
-                <span className="ml-3 text-base text-[#71717A]">
-                  → должно остаться: <strong className="text-[#10B981]">{targetText}</strong>
+                <span className="text-text-primary">{backspaceBuffer}</span>
+                <span className="inline-block h-[1.1em] w-[3px] animate-pulse rounded-full bg-accent" />
+                <span className="ml-3 text-base text-text-muted">
+                  → должно остаться: <strong className="text-success">{targetText}</strong>
                 </span>
               </div>
             ) : (
@@ -553,9 +553,9 @@ export function TypingSimulator({
                           <span
                             className={cn(
                               "relative mx-1 inline-flex items-center rounded px-1.5 text-base",
-                              isTyped && "text-[#10B981]",
-                              isCurrent && "bg-[#6366F1] text-white",
-                              !isTyped && !isCurrent && "text-[#52525B]"
+                              isTyped && "text-success",
+                              isCurrent && "bg-accent text-white",
+                              !isTyped && !isCurrent && "text-text-faint"
                             )}
                           >
                             ↵ Enter
@@ -572,16 +572,16 @@ export function TypingSimulator({
                         key={idx}
                         className={cn(
                           "relative rounded px-[1px] transition-colors",
-                          isTyped && "text-[#FAFAFA]",
-                          isCurrent && !wrongFlash && "text-[#818CF8]",
+                          isTyped && "text-text-primary",
+                          isCurrent && !wrongFlash && "text-accent-soft",
                           isCurrent &&
                             wrongFlash &&
-                            "bg-[#F43F5E]/25 text-[#F43F5E]",
-                          !isTyped && !isCurrent && "text-[#52525B]"
+                            "bg-error/25 text-error",
+                          !isTyped && !isCurrent && "text-text-faint"
                         )}
                       >
                         {isCurrent && (
-                          <span className="absolute -left-[1px] top-1 h-[1.15em] w-[2.5px] animate-pulse rounded-full bg-[#6366F1]" />
+                          <span className="absolute -left-[1px] top-1 h-[1.15em] w-[2.5px] animate-pulse rounded-full bg-accent" />
                         )}
                         {displayChar}
                       </span>
@@ -607,8 +607,8 @@ export function TypingSimulator({
               <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
                   {inspectedGuideText ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#6366F1]/15 px-3 py-1 font-medium text-[#E0E7FF]">
-                      <Info className="h-3.5 w-3.5 text-[#818CF8]" />
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent/15 px-3 py-1 font-medium text-accent-faint">
+                      <Info className="h-3.5 w-3.5 text-accent-soft" />
                       <span>{inspectedGuideText}</span>
                     </span>
                   ) : targetKeyHighlight && !isSolved ? (
@@ -619,13 +619,13 @@ export function TypingSimulator({
                           FINGER_META[targetKeyHighlight.finger].dotClass
                         )}
                       />
-                      <span className="text-[#A1A1AA]">Палец:</span>
-                      <strong className="text-[#FAFAFA]">
+                      <span className="text-text-secondary">Палец:</span>
+                      <strong className="text-text-primary">
                         {FINGER_META[targetKeyHighlight.finger].label}
                       </strong>
                       {targetKeyHighlight.needsShift &&
                         targetKeyHighlight.shiftCode && (
-                          <span className="rounded bg-[#6366F1]/20 px-2 py-0.5 font-mono text-[11px] text-[#C7D2FE]">
+                          <span className="rounded bg-accent/20 px-2 py-0.5 font-mono text-[11px] text-accent-pale">
                             +{" "}
                             {targetKeyHighlight.shiftCode === "ShiftLeft"
                               ? "Левый Shift"
@@ -634,16 +634,16 @@ export function TypingSimulator({
                         )}
                     </span>
                   ) : (
-                    <span className="text-[#71717A]">
+                    <span className="text-text-muted">
                       Наведи или кликни по любой клавише, чтобы узнать её роль
                     </span>
                   )}
                 </div>
 
                 {/* Визуальный дебаг-индикатор последней нажатой клавиши */}
-                <span className="rounded-md bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-[#A1A1AA]">
+                <span className="rounded-md bg-bg-primary px-2.5 py-1 font-mono text-[11px] text-text-secondary">
                   Последняя нажатая клавиша:{" "}
-                  <strong className="text-[#FAFAFA]">{lastPressedKey}</strong>
+                  <strong className="text-text-primary">{lastPressedKey}</strong>
                 </span>
               </div>
 
@@ -682,16 +682,16 @@ export function TypingSimulator({
                             "relative flex h-10 select-none items-center justify-center rounded-lg border font-mono text-xs font-semibold transition-all duration-75",
                             keyDef.widthClass ?? "w-10",
                             isTarget
-                              ? "scale-105 border-[#818CF8] bg-[#6366F1] text-white shadow-[0_0_18px_rgba(99,102,241,0.85)] ring-2 ring-[#818CF8]/60"
+                              ? "scale-105 border-accent-soft bg-accent text-white shadow-[0_0_18px_rgba(99,102,241,0.85)] ring-2 ring-accent-soft/60"
                               : isCapsOn
-                                ? "border-[#10B981] bg-[#10B981]/20 text-[#10B981]"
-                                : "border-[#27272A] bg-zinc-900 text-zinc-200 hover:border-[#3F3F46] hover:bg-zinc-800",
+                                ? "border-success bg-success/20 text-success"
+                                : "border-border-subtle bg-zinc-900 text-zinc-200 hover:border-border-strong hover:bg-zinc-800",
                             isPhysicallyPressed &&
                               "translate-y-[2px] brightness-125"
                           )}
                         >
                           {isTarget && (
-                            <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 animate-bounce text-[#818CF8]">
+                            <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 animate-bounce text-accent-soft">
                               <ArrowDown className="h-3.5 w-3.5" />
                             </span>
                           )}

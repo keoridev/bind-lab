@@ -1,4 +1,3 @@
-import { Button } from "@heroui/react";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -9,6 +8,7 @@ import {
 } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { ROUTES } from "@/shared/config";
+import { Button } from "@/shared/ui";
 import { TrainerHeader } from "@/widgets/trainer-header";
 
 function formatTimeMs(ms: number): string {
@@ -57,63 +57,63 @@ export function ResultsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090B] px-4 py-4 text-[#FAFAFA] sm:px-5 sm:pb-12">
+    <div className="min-h-screen bg-bg-primary px-4 py-4 text-text-primary sm:px-5 sm:pb-12">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-3.5">
         <TrainerHeader />
 
-        <section className="flex flex-col gap-5 rounded-[14px] border border-[#27272A] bg-[#18181B] p-6">
+        <section className="flex flex-col gap-5 rounded-[14px] border border-border-subtle bg-bg-card p-6">
           <div>
-            <span className="inline-block rounded-md border border-[#6366F1]/30 bg-[#6366F1]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#C7D2FE]">
+            <span className="inline-block rounded-md border border-accent/30 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent-pale">
               Курс полностью пройден
             </span>
-            <h2 className="mt-2.5 text-xl font-semibold tracking-tight text-[#FAFAFA]">
+            <h2 className="mt-2.5 text-xl font-semibold tracking-tight text-text-primary">
               Итоговая статистика по {TOPIC_ORDER.length} модулям
             </h2>
-            <p className="mt-1 text-sm text-[#A1A1AA]">
+            <p className="mt-1 text-sm text-text-secondary">
               Вы освоили все {TOTAL_ALL_LEVELS} сценариев: Печать, Блокнот,
               Windows, Браузер, Мышь и Тачпад.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
-              <span className="text-xs text-[#A1A1AA]">Общее время</span>
-              <div className="mt-1 font-mono text-xl font-bold text-[#FAFAFA]">
+            <div className="rounded-xl border border-border-subtle bg-bg-primary p-4">
+              <span className="text-xs text-text-secondary">Общее время</span>
+              <div className="mt-1 font-mono text-xl font-bold text-text-primary">
                 {formatTimeMs(elapsedMs)}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
-              <span className="text-xs text-[#A1A1AA]">Макс. комбо</span>
-              <div className="mt-1 font-mono text-xl font-bold text-[#10B981]">
+            <div className="rounded-xl border border-border-subtle bg-bg-primary p-4">
+              <span className="text-xs text-text-secondary">Макс. комбо</span>
+              <div className="mt-1 font-mono text-xl font-bold text-success">
                 x{maxCombo}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
-              <span className="text-xs text-[#A1A1AA]">Скорость печати</span>
-              <div className="mt-1 font-mono text-xl font-bold text-[#818CF8]">
+            <div className="rounded-xl border border-border-subtle bg-bg-primary p-4">
+              <span className="text-xs text-text-secondary">Скорость печати</span>
+              <div className="mt-1 font-mono text-xl font-bold text-accent-soft">
                 {avgTypingCpm} Зн/мин
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
-              <span className="text-xs text-[#A1A1AA]">Точность печати</span>
-              <div className="mt-1 font-mono text-xl font-bold text-[#10B981]">
+            <div className="rounded-xl border border-border-subtle bg-bg-primary p-4">
+              <span className="text-xs text-text-secondary">Точность печати</span>
+              <div className="mt-1 font-mono text-xl font-bold text-success">
                 {typingAccuracy}%
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
-              <span className="text-xs text-[#A1A1AA]">Темп курса</span>
-              <div className="mt-1 font-mono text-xl font-bold text-[#FAFAFA]">
+            <div className="rounded-xl border border-border-subtle bg-bg-primary p-4">
+              <span className="text-xs text-text-secondary">Темп курса</span>
+              <div className="mt-1 font-mono text-xl font-bold text-text-primary">
                 {avgSpeed} сек/ур.
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#27272A] bg-[#09090B] p-4">
-              <span className="text-xs text-[#A1A1AA]">Всего ошибок</span>
-              <div className="mt-1 font-mono text-xl font-bold text-[#FAFAFA]">
+            <div className="rounded-xl border border-border-subtle bg-bg-primary p-4">
+              <span className="text-xs text-text-secondary">Всего ошибок</span>
+              <div className="mt-1 font-mono text-xl font-bold text-text-primary">
                 {totalErrors}
               </div>
             </div>
@@ -129,12 +129,12 @@ export function ResultsPage() {
               return (
                 <div
                   key={topicKey}
-                  className="rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 py-3"
+                  className="rounded-xl border border-border-subtle bg-bg-primary px-3.5 py-3"
                 >
-                  <span className="text-xs text-[#A1A1AA]">
+                  <span className="text-xs text-text-secondary">
                     {TOPIC_META[topicKey].title}
                   </span>
-                  <div className="mt-1 font-mono text-lg font-bold text-[#FAFAFA]">
+                  <div className="mt-1 font-mono text-lg font-bold text-text-primary">
                     {done}/{levels.length}
                   </div>
                 </div>
@@ -143,7 +143,7 @@ export function ResultsPage() {
           </div>
 
           {mistakesList.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-xl border border-[#10B981]/40 bg-[#10B981]/10 px-4 py-3 text-sm text-[#10B981]">
+            <div className="flex items-center gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
                 Ошибок нет. Все {TOTAL_ALL_LEVELS} уровней пройдены идеально.
@@ -154,15 +154,15 @@ export function ResultsPage() {
               {mistakesList.map((item) => (
                 <div
                   key={`${item.combo}-${item.title}`}
-                  className="flex items-center justify-between rounded-xl border border-[#27272A] bg-[#09090B] px-4 py-2.5 text-sm"
+                  className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-primary px-4 py-2.5 text-sm"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="rounded border border-[#27272A] bg-[#18181B] px-2 py-0.5 font-mono text-xs text-[#C7D2FE]">
+                    <span className="rounded border border-border-subtle bg-bg-card px-2 py-0.5 font-mono text-xs text-accent-pale">
                       {item.combo}
                     </span>
-                    <span className="text-[#FAFAFA]">{item.title}</span>
+                    <span className="text-text-primary">{item.title}</span>
                   </div>
-                  <span className="font-mono text-xs text-[#F43F5E]">
+                  <span className="font-mono text-xs text-error">
                     Ошибок: {item.count}
                   </span>
                 </div>
@@ -173,9 +173,10 @@ export function ResultsPage() {
           <div>
             <Button
               size="md"
-              onPress={handleRestart}
+              variant="primary"
+              onClick={handleRestart}
               startContent={<RotateCcw className="h-4 w-4" />}
-              className="bg-[#6366F1] font-medium text-[#FAFAFA] hover:bg-[#5558E6]"
+              className="bg-accent font-medium text-text-primary hover:bg-accent-hover"
             >
               Запустить новый раунд
             </Button>

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { FileText, PenLine, Search } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import { PresetToolbar } from "@/features/preset-loader";
@@ -73,33 +79,33 @@ export function DualWorkspace({
     });
   }, []);
 
-  const pendingSelectionRef = useRef<{ start: number; end: number } | null>(
-    null
-  );
+  const selectionReqIdRef = useRef(0);
+  const [selectionRequest, setSelectionRequest] = useState<{
+    start: number;
+    end: number;
+    id: number;
+  } | null>(null);
 
   const applyEditorSelection = useCallback(
     (text: string, start: number, end: number) => {
-      pendingSelectionRef.current = { start, end };
       setEditorText(text);
       setCursorPos(start);
       setEditorSelLen(Math.abs(end - start));
+      selectionReqIdRef.current += 1;
+      setSelectionRequest({ start, end, id: selectionReqIdRef.current });
     },
     []
   );
 
-  // Принудительно устанавливаем фокус и позицию курсора после рендера текста уровня
-  useEffect(() => {
-    const pending = pendingSelectionRef.current;
-    if (!pending) return;
-    pendingSelectionRef.current = null;
-    const timer = window.setTimeout(() => {
-      const el = editorRef.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(pending.start, pending.end);
-    }, 50);
-    return () => window.clearTimeout(timer);
-  }, [editorText, level.id]);
+  // Устанавливаем фокус и позицию курсора строго при загрузке/сбросе уровня или Undo/Redo,
+  // синхронно после коммита DOM (без таймера и без срабатывания при обычном вводе текста)
+  useLayoutEffect(() => {
+    if (!selectionRequest) return;
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(selectionRequest.start, selectionRequest.end);
+  }, [selectionRequest]);
 
   // Инициализация уровня Блокнота
   const setupLevel = useCallback(() => {
@@ -457,10 +463,10 @@ export function DualWorkspace({
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.25fr]">
       {/* Левая панель: Документ-источник */}
-      <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#18181B]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A] bg-[#111114] px-4 py-2.5">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
-            <FileText className="h-4 w-4 text-[#6366F1]" />
+      <div className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-elevated px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
+            <FileText className="h-4 w-4 text-accent" />
             <span>Документ-источник</span>
           </div>
           <PresetToolbar
@@ -507,7 +513,7 @@ export function DualWorkspace({
           className="min-h-[220px] flex-1 resize-y bg-[#0C0C0F] p-4 font-mono text-[13.5px] leading-[1.65] text-[#D4D4D8] outline-none focus:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.45)]"
         />
 
-        <div className="flex items-center justify-between border-t border-[#27272A] bg-[#111114] px-3.5 py-2 text-[11.5px] text-[#A1A1AA]">
+        <div className="flex items-center justify-between border-t border-border-subtle bg-bg-elevated px-3.5 py-2 text-[11.5px] text-text-secondary">
           <span>Только для выделения и копирования</span>
           <span className="font-mono">
             Симв: {sourceText.length} | Выделено: {sourceSelLen}
@@ -518,35 +524,35 @@ export function DualWorkspace({
       {/* Правая панель: Рабочий Блокнот */}
       <div
         className={cn(
-          "flex flex-col overflow-hidden rounded-[14px] border bg-[#18181B] transition-all",
+          "flex flex-col overflow-hidden rounded-[14px] border bg-bg-card transition-all",
           isSolved
-            ? "border-[#10B981] shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_38px_-16px_rgba(16,185,129,0.25)]"
-            : "border-[#27272A]"
+            ? "border-success shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_38px_-16px_rgba(16,185,129,0.25)]"
+            : "border-border-subtle"
         )}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A] bg-[#111114] px-4 py-2.5">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
-            <PenLine className="h-4 w-4 text-[#10B981]" />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-elevated px-4 py-2.5">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
+            <PenLine className="h-4 w-4 text-success" />
             <span>Рабочий Блокнот</span>
           </div>
-          <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+          <span className="font-mono text-[11.5px] text-text-secondary">
             Стр: {lineCount} | Симв: {editorText.length} | Выделено:{" "}
             {editorSelLen}
           </span>
         </div>
 
         {findOpen && (
-          <div className="flex items-center gap-2 border-b border-[#27272A] bg-[#111114] px-3.5 py-2">
-            <Search className="h-4 w-4 text-[#A1A1AA]" />
+          <div className="flex items-center gap-2 border-b border-border-subtle bg-bg-elevated px-3.5 py-2">
+            <Search className="h-4 w-4 text-text-secondary" />
             <input
               ref={findInputRef}
               type="text"
               value={findQuery}
               onChange={(e) => setFindQuery(e.target.value)}
               placeholder="Поиск в Блокноте (введите слово)..."
-              className="h-8 flex-1 rounded-md border border-[#3F3F46] bg-[#09090B] px-2.5 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#6366F1]"
+              className="h-8 flex-1 rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
             />
-            <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+            <span className="font-mono text-[11.5px] text-text-secondary">
               {findMatchesCount} совп.
             </span>
           </div>
@@ -592,30 +598,30 @@ export function DualWorkspace({
           onContextMenu={onContextMenuBlocked}
           placeholder="Кликните сюда и работайте с клавиатуры..."
           aria-label="Рабочий Блокнот"
-          className="min-h-[220px] flex-1 resize-y bg-[#09090B] p-4 font-mono text-[13.5px] leading-[1.65] text-[#FAFAFA] placeholder-[#71717A] outline-none focus:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.45)]"
+          className="min-h-[220px] flex-1 resize-y bg-bg-primary p-4 font-mono text-[13.5px] leading-[1.65] text-text-primary placeholder-text-muted outline-none focus:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.45)]"
         />
 
         {/* Телеметрия */}
-        <div className="flex flex-col gap-2 border-t border-[#27272A] bg-[#18181B] px-3.5 py-2.5">
+        <div className="flex flex-col gap-2 border-t border-border-subtle bg-bg-card px-3.5 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={cn(
                   "rounded-md border px-2 py-0.5 font-mono text-[11.5px] font-semibold",
                   layout === "RU" &&
-                    "border-[#6366F1]/50 bg-[#6366F1]/15 text-[#E0E7FF]",
+                    "border-accent/50 bg-accent/15 text-accent-faint",
                   layout === "EN" &&
-                    "border-[#10B981]/50 bg-[#10B981]/15 text-[#D1FAE5]",
+                    "border-success/50 bg-success/15 text-[#D1FAE5]",
                   !layout &&
-                    "border-[#27272A] bg-[#09090B] text-[#A1A1AA]"
+                    "border-border-subtle bg-bg-primary text-text-secondary"
                 )}
               >
                 Раскладка: {layout ?? "—"}
               </span>
 
-              <span className="max-w-[280px] truncate rounded-md border border-[#27272A] bg-[#09090B] px-2 py-0.5 font-mono text-[11.5px] text-[#A1A1AA]">
+              <span className="max-w-[280px] truncate rounded-md border border-border-subtle bg-bg-primary px-2 py-0.5 font-mono text-[11.5px] text-text-secondary">
                 Буфер:{" "}
-                <strong className="font-medium text-[#FAFAFA]">
+                <strong className="font-medium text-text-primary">
                   {clipboardText
                     ? `"${clipboardText.replace(/\s+/g, " ").slice(0, 24)}"`
                     : "пусто"}
@@ -623,12 +629,12 @@ export function DualWorkspace({
               </span>
             </div>
 
-            <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+            <span className="font-mono text-[11.5px] text-text-secondary">
               Курсор: {cursorPos}
             </span>
           </div>
 
-          <div className="flex w-full items-center gap-1.5 overflow-hidden font-mono text-[11px] text-[#71717A]">
+          <div className="flex w-full items-center gap-1.5 overflow-hidden font-mono text-[11px] text-text-muted">
             {actionLogs.map((entry, idx) => (
               <span
                 key={`${entry}-${idx}`}
@@ -639,8 +645,8 @@ export function DualWorkspace({
                   className={cn(
                     "truncate rounded border px-2 py-0.5",
                     idx === actionLogs.length - 1
-                      ? "border-[#6366F1]/45 bg-[#09090B] text-[#FAFAFA]"
-                      : "border-[#27272A] bg-[#09090B] text-[#A1A1AA]"
+                      ? "border-accent/45 bg-bg-primary text-text-primary"
+                      : "border-border-subtle bg-bg-primary text-text-secondary"
                   )}
                 >
                   {entry}

@@ -1,114 +1,24 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bookmark,
-  BookOpen,
-  Code2,
-  Compass,
-  Cpu,
-  GraduationCap,
   History,
-  ListChecks,
   MoreVertical,
   Plus,
   RotateCw,
   Search,
   Shield,
-  Sparkles,
   Star,
   X,
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
 import { cn } from "@/shared/lib";
-
-interface BrowserTab {
-  id: number;
-  title: string;
-  url: string;
-  heading: string;
-  paragraphs: string[];
-}
-
-const QUICK_ACCESS_TILES = [
-  {
-    id: "codify",
-    title: "Портал Codify",
-    domain: "codify.edu",
-    url: "https://codify.edu",
-    icon: GraduationCap,
-    badgeClass: "bg-indigo-500/20 text-indigo-300 border-indigo-500/40",
-    summary:
-      "Учебная платформа с интерактивными уроками по программированию и алгоритмам.",
-  },
-  {
-    id: "docs",
-    title: "Документация HTML/CSS",
-    domain: "docs.dev",
-    url: "https://docs.dev",
-    icon: BookOpen,
-    badgeClass: "bg-sky-500/20 text-sky-300 border-sky-500/40",
-    summary:
-      "Справочник по тегам HTML, стилям Tailwind CSS и Web API для разработчиков.",
-  },
-  {
-    id: "sandbox",
-    title: "Песочница кода",
-    domain: "sandbox.dev",
-    url: "https://sandbox.dev",
-    icon: Code2,
-    badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-    summary:
-      "Онлайн-редактор для быстрых экспериментов с JavaScript, TypeScript и React.",
-  },
-  {
-    id: "ai",
-    title: "Нейросети и Промпты",
-    domain: "ai.lab",
-    url: "https://ai.lab",
-    icon: Sparkles,
-    badgeClass: "bg-violet-500/20 text-violet-300 border-violet-500/40",
-    summary:
-      "Коллекция полезных промптов для учёбы, проверки кода и генерации идей.",
-  },
-  {
-    id: "glossary",
-    title: "Словарь терминов",
-    domain: "glossary.edu",
-    url: "https://glossary.edu",
-    icon: Cpu,
-    badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-    summary:
-      "Краткие объяснения понятий: API, DOM, Git, REST, буфер обмена и шорткаты.",
-  },
-  {
-    id: "tasks",
-    title: "Задачи курса",
-    domain: "tasks.edu",
-    url: "https://tasks.edu",
-    icon: ListChecks,
-    badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/40",
-    summary:
-      "Практические задания по слепой печати, работе в браузере и управлению окнами.",
-  },
-];
-
-const START_ARTICLES = [
-  {
-    title: "Зачем учить горячие клавиши?",
-    tag: "Продуктивность",
-    text: "Регулярное использование Ctrl + T, Ctrl + W и Ctrl + F экономит до 30 минут в день при работе с браузером и API.",
-  },
-  {
-    title: "Совет дня: поиск по странице",
-    tag: "Браузер",
-    text: "Нажми Ctrl + F, чтобы мгновенно найти нужное слово или термин даже на очень длинной странице документации.",
-  },
-  {
-    title: "Безопасный вход через Инкогнито",
-    tag: "Безопасность",
-    text: "На чужом компьютере открывай приватное окно (Ctrl + Shift + N), чтобы не сохранять пароли и историю.",
-  },
-];
+import { BrowserStartPage } from "./BrowserStartPage";
+import { HighlightText } from "./HighlightText";
+import {
+  type BrowserTab,
+  type QuickAccessTile,
+} from "../model/startPage";
 
 interface BrowserSimulatorProps {
   level: TopicLevel;
@@ -119,28 +29,6 @@ interface BrowserSimulatorProps {
   onContextMenuBlocked: (e: React.MouseEvent) => void;
 }
 
-function HighlightText({ text, query }: { text: string; query: string }) {
-  const q = query.trim();
-  if (!q) return <>{text}</>;
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const parts = text.split(new RegExp(`(${escaped})`, "gi"));
-  return (
-    <>
-      {parts.map((part, idx) =>
-        part.toLowerCase() === q.toLowerCase() ? (
-          <mark
-            key={idx}
-            className="rounded bg-[#6366F1]/40 px-0.5 text-[#FAFAFA]"
-          >
-            {part}
-          </mark>
-        ) : (
-          <Fragment key={idx}>{part}</Fragment>
-        )
-      )}
-    </>
-  );
-}
 
 export function BrowserSimulator({
   level,
@@ -774,10 +662,75 @@ export function BrowserSimulator({
     return matches ? matches.length : 0;
   })();
 
+  const handleStartSearch = (q: string) => {
+    if (!activeTab) return;
+    onStartTimer();
+    const nextUrl = q.includes(".")
+      ? q.startsWith("http")
+        ? q
+        : `https://${q}`
+      : `https://search.local/?q=${encodeURIComponent(q)}`;
+    const nextTabs = tabs.map((t) =>
+      t.id === activeTab.id
+        ? {
+            ...t,
+            title: q,
+            url: nextUrl,
+            heading: `Результаты по запросу: ${q}`,
+            paragraphs: [
+              `Открыт адрес ${nextUrl}. Используй Ctrl + L для быстрого перехода в адресную строку.`,
+            ],
+          }
+        : t
+    );
+    setStartSearchQuery("");
+    setTabs(nextTabs);
+    checkSolved({
+      tabs: nextTabs,
+      activeTabId,
+      bookmarks,
+      findOpen,
+      findQuery,
+      reloadCount,
+      historyOpen,
+      incognitoOpen,
+    });
+  };
+
+  const handleOpenTile = (tile: QuickAccessTile) => {
+    onStartTimer();
+    const newId = Date.now();
+    const nextTabs: BrowserTab[] = [
+      ...tabs,
+      {
+        id: newId,
+        title: tile.title,
+        url: tile.url,
+        heading: tile.title,
+        paragraphs: [
+          tile.summary,
+          `Домен: ${tile.domain}. Нажмите Ctrl + D, чтобы добавить эту страницу в закладки.`,
+        ],
+      },
+    ];
+    setTabs(nextTabs);
+    setActiveTabId(newId);
+    checkSolved({
+      tabs: nextTabs,
+      activeTabId: newId,
+      bookmarks,
+      findOpen,
+      findQuery,
+      reloadCount,
+      historyOpen,
+      incognitoOpen,
+    });
+  };
+
   return (
-    <section className="flex flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#18181B]">
+    <section className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card">
       {/* Панель вкладок с кнопкой + и крестиком × */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-[#27272A] bg-[#111114] px-3 pt-2">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border-subtle bg-bg-elevated px-3 pt-2">
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
           return (
@@ -799,8 +752,8 @@ export function BrowserSimulator({
               className={cn(
                 "group flex cursor-pointer items-center gap-2 rounded-t-lg border border-b-0 px-3 py-1.5 text-xs font-medium transition-colors",
                 isActive
-                  ? "border-[#27272A] bg-[#18181B] text-[#FAFAFA]"
-                  : "border-transparent bg-transparent text-[#A1A1AA] hover:text-[#FAFAFA]"
+                  ? "border-border-subtle bg-bg-card text-text-primary"
+                  : "border-transparent bg-transparent text-text-secondary hover:text-text-primary"
               )}
             >
               <span>{tab.title}</span>
@@ -811,7 +764,7 @@ export function BrowserSimulator({
                   e.stopPropagation();
                   closeTabById(tab.id);
                 }}
-                className="rounded p-0.5 text-[#71717A] hover:bg-white/10 hover:text-[#FAFAFA]"
+                className="rounded p-0.5 text-text-muted hover:bg-white/10 hover:text-text-primary"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -824,19 +777,20 @@ export function BrowserSimulator({
           onClick={openNewTab}
           title="Новая вкладка (Ctrl + T)"
           aria-label="Новая вкладка"
-          className="mb-1 ml-1 flex h-6 w-6 items-center justify-center rounded-md text-[#A1A1AA] hover:bg-white/10 hover:text-[#FAFAFA]"
+          className="mb-1 ml-1 flex h-6 w-6 items-center justify-center rounded-md text-text-secondary hover:bg-white/10 hover:text-text-primary"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
       </div>
 
       {/* Навигационная панель */}
-      <div className="relative flex flex-wrap items-center gap-2 border-b border-[#27272A] bg-[#18181B] px-3.5 py-2">
+      <div className="relative flex flex-wrap items-center gap-2 border-b border-border-subtle bg-bg-card px-3.5 py-2">
         <button
           type="button"
           onClick={reloadActiveTab}
           title="Обновить (F5 / Ctrl+R)"
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-[#27272A] bg-[#202025] text-[#FAFAFA] hover:border-[#3F3F46]"
+          aria-label="Обновить (F5 / Ctrl+R)"
+          className="flex h-7 w-7 items-center justify-center rounded-md border border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
         >
           <RotateCw className="h-3.5 w-3.5" />
         </button>
@@ -880,14 +834,14 @@ export function BrowserSimulator({
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder="Введите адрес сайта..."
-            className="h-8 w-full rounded-md border border-[#27272A] bg-[#09090B] pl-3 pr-8 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#6366F1]"
+            className="h-8 w-full rounded-md border border-border-subtle bg-bg-primary pl-3 pr-8 font-mono text-xs text-text-primary outline-none focus:border-accent"
           />
           <button
             type="button"
             onClick={addBookmark}
             title="В закладки (Ctrl+D)"
             aria-label="Добавить в закладки"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#A1A1AA] hover:text-amber-400"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-text-secondary hover:text-amber-400"
           >
             <Star
               className={cn(
@@ -905,27 +859,27 @@ export function BrowserSimulator({
             onClick={() => setMenuOpen((o) => !o)}
             title="Меню браузера"
             aria-label="Меню браузера"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#27272A] bg-[#202025] text-[#FAFAFA] hover:border-[#3F3F46]"
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
           >
             <MoreVertical className="h-3.5 w-3.5" />
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 top-9 z-30 flex w-56 flex-col overflow-hidden rounded-lg border border-[#3F3F46] bg-[#202025] p-1 shadow-xl">
+            <div className="absolute right-0 top-9 z-30 flex w-56 flex-col overflow-hidden rounded-lg border border-border-strong bg-surface-hover p-1 shadow-xl">
               <button
                 type="button"
                 onClick={openIncognitoTab}
-                className="flex items-center gap-2 rounded px-3 py-2 text-left text-xs text-[#FAFAFA] hover:bg-[#6366F1]/25"
+                className="flex items-center gap-2 rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-accent/25"
               >
-                <Shield className="h-3.5 w-3.5 text-[#818CF8]" />
+                <Shield className="h-3.5 w-3.5 text-accent-soft" />
                 <span>Новое окно инкогнито</span>
               </button>
               <button
                 type="button"
                 onClick={openHistoryView}
-                className="flex items-center gap-2 rounded px-3 py-2 text-left text-xs text-[#FAFAFA] hover:bg-[#6366F1]/25"
+                className="flex items-center gap-2 rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-accent/25"
               >
-                <History className="h-3.5 w-3.5 text-[#10B981]" />
+                <History className="h-3.5 w-3.5 text-success" />
                 <span>История</span>
               </button>
             </div>
@@ -934,18 +888,18 @@ export function BrowserSimulator({
       </div>
 
       {/* Панель закладок */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#27272A] bg-[#111114] px-3.5 py-1.5 text-xs text-[#A1A1AA]">
-        <Bookmark className="h-3.5 w-3.5 text-[#71717A]" />
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle bg-bg-elevated px-3.5 py-1.5 text-xs text-text-secondary">
+        <Bookmark className="h-3.5 w-3.5 text-text-muted" />
         <span className="mr-1 text-[11px]">Закладки:</span>
         {bookmarks.length === 0 ? (
-          <span className="rounded border border-dashed border-[#27272A] px-2 py-0.5 font-mono text-[11px] text-[#71717A]">
+          <span className="rounded border border-dashed border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-muted">
             нажми звёздочку или Ctrl + D
           </span>
         ) : (
           bookmarks.map((bm) => (
             <span
               key={bm}
-              className="inline-flex items-center gap-1 rounded-md border border-[#6366F1]/40 bg-[#6366F1]/15 px-2 py-0.5 text-[11px] font-medium text-[#E0E7FF]"
+              className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent-faint"
             >
               <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
               {bm}
@@ -956,8 +910,8 @@ export function BrowserSimulator({
 
       {/* Поиск по странице */}
       {findOpen && (
-        <div className="flex items-center gap-2 border-b border-[#27272A] bg-[#111114] px-3.5 py-2">
-          <Search className="h-4 w-4 text-[#A1A1AA]" />
+        <div className="flex items-center gap-2 border-b border-border-subtle bg-bg-elevated px-3.5 py-2">
+          <Search className="h-4 w-4 text-text-secondary" />
           <input
             ref={findRef}
             type="text"
@@ -978,9 +932,9 @@ export function BrowserSimulator({
               });
             }}
             placeholder="Поиск по странице (Ctrl + F)..."
-            className="h-8 flex-1 rounded-md border border-[#3F3F46] bg-[#09090B] px-2.5 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#6366F1]"
+            className="h-8 flex-1 rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
           />
-          <span className="font-mono text-[11.5px] text-[#A1A1AA]">
+          <span className="font-mono text-[11.5px] text-text-secondary">
             {findMatchesCount} совп.
           </span>
         </div>
@@ -989,7 +943,7 @@ export function BrowserSimulator({
       {/* Содержимое страницы */}
       <div
         onContextMenu={onContextMenuBlocked}
-        className="min-h-[280px] bg-[#0B0C12] p-5 text-sm leading-relaxed text-[#FAFAFA]"
+        className="min-h-[280px] bg-[#0B0C12] p-5 text-sm leading-relaxed text-text-primary"
         style={{
           backgroundImage:
             "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(99, 102, 241, 0.12), transparent 70%)",
@@ -997,170 +951,33 @@ export function BrowserSimulator({
       >
         {activeTab ? (
           activeTab.url === "https://start.local" || activeTab.url === "" ? (
-            <div className="mx-auto flex max-w-4xl flex-col gap-5">
-              {/* Центрированный логотип и поиск */}
-              <div className="flex flex-col items-center gap-3 pt-1">
-                <div className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#FAFAFA]">
-                  <Compass className="h-5 w-5 text-[#818CF8]" />
-                  <span>BindBrowser · Стартовая</span>
-                </div>
-
-                <form
-                  className="relative w-full max-w-md"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const q = startSearchQuery.trim();
-                    if (!q) return;
-                    onStartTimer();
-                    const nextUrl = q.includes(".")
-                      ? q.startsWith("http")
-                        ? q
-                        : `https://${q}`
-                      : `https://search.local/?q=${encodeURIComponent(q)}`;
-                    const nextTabs = tabs.map((t) =>
-                      t.id === activeTab.id
-                        ? {
-                            ...t,
-                            title: q,
-                            url: nextUrl,
-                            heading: `Результаты по запросу: ${q}`,
-                            paragraphs: [
-                              `Открыт адрес ${nextUrl}. Используй Ctrl + L для быстрого перехода в адресную строку.`,
-                            ],
-                          }
-                        : t
-                    );
-                    setStartSearchQuery("");
-                    setTabs(nextTabs);
-                    checkSolved({
-                      tabs: nextTabs,
-                      activeTabId,
-                      bookmarks,
-                      findOpen,
-                      findQuery,
-                      reloadCount,
-                      historyOpen,
-                      incognitoOpen,
-                    });
-                  }}
-                >
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
-                  <input
-                    type="text"
-                    value={startSearchQuery}
-                    onChange={(e) => setStartSearchQuery(e.target.value)}
-                    placeholder="Поиск в интернете или введите адрес (например, docs.dev)..."
-                    className="h-9 w-full rounded-xl border border-[#27272A] bg-[#18181B] pl-9 pr-3 text-xs text-[#FAFAFA] placeholder-[#71717A] outline-none focus:border-[#6366F1]"
-                  />
-                </form>
-              </div>
-
-              {/* 6 карточек быстрого доступа */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {QUICK_ACCESS_TILES.map((tile) => {
-                  const TileIcon = tile.icon;
-                  return (
-                    <button
-                      key={tile.id}
-                      type="button"
-                      onClick={() => {
-                        onStartTimer();
-                        const newId = Date.now();
-                        const nextTabs: BrowserTab[] = [
-                          ...tabs,
-                          {
-                            id: newId,
-                            title: tile.title,
-                            url: tile.url,
-                            heading: tile.title,
-                            paragraphs: [
-                              tile.summary,
-                              `Домен: ${tile.domain}. Нажмите Ctrl + D, чтобы добавить эту страницу в закладки.`,
-                            ],
-                          },
-                        ];
-                        setTabs(nextTabs);
-                        setActiveTabId(newId);
-                        checkSolved({
-                          tabs: nextTabs,
-                          activeTabId: newId,
-                          bookmarks,
-                          findOpen,
-                          findQuery,
-                          reloadCount,
-                          historyOpen,
-                          incognitoOpen,
-                        });
-                      }}
-                      className="flex items-center gap-3 rounded-xl bg-[#18181B]/90 p-3 text-left transition-colors hover:bg-[#202025]"
-                    >
-                      <div
-                        className={cn(
-                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-                          tile.badgeClass
-                        )}
-                      >
-                        <TileIcon className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-[#FAFAFA]">
-                          {tile.title}
-                        </div>
-                        <div className="truncate font-mono text-[10.5px] text-[#71717A]">
-                          {tile.domain}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 3 мини-карточки заметок/статей */}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {START_ARTICLES.map((art) => (
-                  <div
-                    key={art.title}
-                    className="rounded-xl bg-[#111114]/90 p-3"
-                  >
-                    <span className="rounded bg-[#27272A] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A1AA]">
-                      {art.tag}
-                    </span>
-                    <div className="mt-1.5 text-xs font-semibold text-[#FAFAFA]">
-                      <HighlightText
-                        text={art.title}
-                        query={findOpen ? findQuery : ""}
-                      />
-                    </div>
-                    <p className="mt-1 text-[11px] leading-snug text-[#A1A1AA]">
-                      <HighlightText
-                        text={art.text}
-                        query={findOpen ? findQuery : ""}
-                      />
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <BrowserStartPage
+              searchQuery={startSearchQuery}
+              highlightQuery={findOpen ? findQuery : ""}
+              onSearchQueryChange={setStartSearchQuery}
+              onSearchSubmit={handleStartSearch}
+              onOpenTile={handleOpenTile}
+            />
           ) : (
-            <div className="mx-auto max-w-3xl space-y-3 rounded-xl bg-[#111114]/90 p-5">
-              <div className="font-mono text-[11px] text-[#818CF8]">
+            <div className="mx-auto max-w-3xl space-y-3 rounded-xl bg-bg-elevated/90 p-5">
+              <div className="font-mono text-[11px] text-accent-soft">
                 {activeTab.url}
               </div>
-              <h3 className="text-base font-semibold text-[#FAFAFA]">
+              <h3 className="text-base font-semibold text-text-primary">
                 <HighlightText
                   text={activeTab.heading}
                   query={findOpen ? findQuery : ""}
                 />
               </h3>
               {activeTab.paragraphs.map((p, idx) => (
-                <p key={idx} className="text-sm text-[#A1A1AA]">
+                <p key={idx} className="text-sm text-text-secondary">
                   <HighlightText text={p} query={findOpen ? findQuery : ""} />
                 </p>
               ))}
             </div>
           )
         ) : (
-          <p className="text-center text-[#A1A1AA]">
+          <p className="text-center text-text-secondary">
             Все вкладки закрыты. Нажмите Ctrl + T или значок + выше.
           </p>
         )}

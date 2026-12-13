@@ -1,17 +1,51 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import { LEVELS_BY_TOPIC } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { ROUTES } from "@/shared/config";
-import { BrowserSimulator } from "@/widgets/browser-simulator";
-import { DualWorkspace } from "@/widgets/dual-workspace";
-import { MouseSimulator } from "@/widgets/mouse-simulator";
+import { PageLoader } from "@/shared/ui";
 import { TaskBanner } from "@/widgets/task-banner";
-import { TouchpadSimulator } from "@/widgets/touchpad-simulator";
 import { TrainerHeader } from "@/widgets/trainer-header";
-import { TypingSimulator } from "@/widgets/typing-simulator";
-import { WindowsSimulator } from "@/widgets/windows-simulator";
+
+// Симуляторы грузятся лениво: на экране всегда только один модуль
+const TypingSimulator = lazy(() =>
+  import("@/widgets/typing-simulator").then((m) => ({
+    default: m.TypingSimulator,
+  }))
+);
+const DualWorkspace = lazy(() =>
+  import("@/widgets/dual-workspace").then((m) => ({
+    default: m.DualWorkspace,
+  }))
+);
+const WindowsSimulator = lazy(() =>
+  import("@/widgets/windows-simulator").then((m) => ({
+    default: m.WindowsSimulator,
+  }))
+);
+const BrowserSimulator = lazy(() =>
+  import("@/widgets/browser-simulator").then((m) => ({
+    default: m.BrowserSimulator,
+  }))
+);
+const MouseSimulator = lazy(() =>
+  import("@/widgets/mouse-simulator").then((m) => ({
+    default: m.MouseSimulator,
+  }))
+);
+const TouchpadSimulator = lazy(() =>
+  import("@/widgets/touchpad-simulator").then((m) => ({
+    default: m.TouchpadSimulator,
+  }))
+);
 
 export function SandboxPage() {
   const navigate = useNavigate();
@@ -56,15 +90,17 @@ export function SandboxPage() {
     }
   }, [summaryVisible, navigate]);
 
-  // Сброс статуса при смене уровня
-  useEffect(() => {
+  // Сброс статуса при смене уровня — прямо во время рендера, без лишнего прохода эффекта
+  const [statusLevelId, setStatusLevelId] = useState<string | null>(null);
+  if (statusLevelId !== currentLevel.id) {
+    setStatusLevelId(currentLevel.id);
     setStatusKind("idle");
     setStatusText(
       completedLevelIds.includes(currentLevel.id)
         ? "Пройдено ранее · можно повторить"
         : "Выполните задачу"
     );
-  }, [currentLevel.id, completedLevelIds]);
+  }
 
   // Секундомер 100ms
   useEffect(() => {
@@ -120,7 +156,11 @@ export function SandboxPage() {
     setStatusKind("success");
     setStatusText("Выполнено");
 
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
     transitionTimerRef.current = window.setTimeout(() => {
+      transitionTimerRef.current = null;
       const { allCompleted } = completeLevel(currentLevel);
       if (allCompleted) {
         navigate(ROUTES.RESULTS);
@@ -129,7 +169,7 @@ export function SandboxPage() {
   }, [statusKind, completeLevel, currentLevel, navigate]);
 
   return (
-    <div className="min-h-screen bg-[#09090B] px-4 py-3 text-[#FAFAFA] sm:px-5 sm:pb-10">
+    <div className="min-h-screen bg-bg-primary px-4 py-3 text-text-primary sm:px-5 sm:pb-10">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-3">
         <TrainerHeader onToggleFullscreen={toggleFullIntercept} />
 
@@ -144,6 +184,7 @@ export function SandboxPage() {
           statusText={statusText}
         />
 
+        <Suspense fallback={<PageLoader label="Загружаем модуль…" />}>
         {activeTopic === "typing" && (
           <TypingSimulator
             level={currentLevel}
@@ -209,6 +250,7 @@ export function SandboxPage() {
             onSolved={handleSolved}
           />
         )}
+        </Suspense>
       </div>
     </div>
   );

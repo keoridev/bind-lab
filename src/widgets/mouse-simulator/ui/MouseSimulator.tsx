@@ -13,6 +13,13 @@ import {
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import { cn } from "@/shared/lib";
+import {
+  BG_LINKS,
+  INITIAL_SORT_FILES,
+  TARGET_POSITIONS,
+  type MousePart,
+  type SortFile,
+} from "../model/mouseData";
 
 interface MouseSimulatorProps {
   level: TopicLevel;
@@ -21,36 +28,6 @@ interface MouseSimulatorProps {
   onSolved: () => void;
 }
 
-type MousePart = "lmb" | "rmb" | "wheel" | null;
-
-const TARGET_POSITIONS = [
-  { x: 18, y: 24, size: 54 },
-  { x: 68, y: 22, size: 42 },
-  { x: 42, y: 62, size: 34 },
-  { x: 78, y: 66, size: 26 },
-  { x: 24, y: 70, size: 22 },
-];
-
-interface SortFile {
-  id: string;
-  name: string;
-  ext: "png" | "pdf" | "zip";
-}
-
-const INITIAL_SORT_FILES: SortFile[] = [
-  { id: "f1", name: "poster.png", ext: "png" },
-  { id: "f2", name: "lesson.pdf", ext: "pdf" },
-  { id: "f3", name: "backup.zip", ext: "zip" },
-  { id: "f4", name: "avatar.png", ext: "png" },
-  { id: "f5", name: "report.pdf", ext: "pdf" },
-  { id: "f6", name: "project.zip", ext: "zip" },
-];
-
-const BG_LINKS = [
-  { id: "l1", title: "Документация по HTML" },
-  { id: "l2", title: "Шпаргалка по CSS" },
-  { id: "l3", title: "Примеры JavaScript" },
-];
 
 export function MouseSimulator({
   level,
@@ -184,7 +161,7 @@ export function MouseSimulator({
   return (
     <section className="flex flex-col gap-3">
       {/* Интерактивная SVG-схема мыши + объяснение кнопок */}
-      <div className="grid grid-cols-1 items-center gap-3 rounded-[14px] border border-[#27272A] bg-[#18181B] px-4 py-3 md:grid-cols-[110px_1fr]">
+      <div className="grid grid-cols-1 items-center gap-3 rounded-[14px] border border-border-subtle bg-bg-card px-4 py-3 md:grid-cols-[110px_1fr]">
         <div className="flex items-center justify-center">
           <svg
             viewBox="0 0 90 120"
@@ -259,11 +236,11 @@ export function MouseSimulator({
             className={cn(
               "rounded-lg border px-3 py-2 text-xs transition-colors",
               activePart === "lmb"
-                ? "border-[#6366F1] bg-[#6366F1]/15 text-[#FAFAFA]"
-                : "border-[#27272A] bg-[#09090B] text-[#A1A1AA]"
+                ? "border-accent bg-accent/15 text-text-primary"
+                : "border-border-subtle bg-bg-primary text-text-secondary"
             )}
           >
-            <div className="font-semibold text-[#FAFAFA]">
+            <div className="font-semibold text-text-primary">
               ЛКМ (Левая кнопка)
             </div>
             <p className="mt-0.5 text-[11px] leading-snug">
@@ -276,11 +253,11 @@ export function MouseSimulator({
             className={cn(
               "rounded-lg border px-3 py-2 text-xs transition-colors",
               activePart === "rmb"
-                ? "border-[#10B981] bg-[#10B981]/15 text-[#FAFAFA]"
-                : "border-[#27272A] bg-[#09090B] text-[#A1A1AA]"
+                ? "border-success bg-success/15 text-text-primary"
+                : "border-border-subtle bg-bg-primary text-text-secondary"
             )}
           >
-            <div className="font-semibold text-[#FAFAFA]">
+            <div className="font-semibold text-text-primary">
               ПКМ (Правая кнопка)
             </div>
             <p className="mt-0.5 text-[11px] leading-snug">
@@ -293,11 +270,11 @@ export function MouseSimulator({
             className={cn(
               "rounded-lg border px-3 py-2 text-xs transition-colors",
               activePart === "wheel"
-                ? "border-amber-400 bg-amber-500/15 text-[#FAFAFA]"
-                : "border-[#27272A] bg-[#09090B] text-[#A1A1AA]"
+                ? "border-amber-400 bg-amber-500/15 text-text-primary"
+                : "border-border-subtle bg-bg-primary text-text-secondary"
             )}
           >
-            <div className="font-semibold text-[#FAFAFA]">
+            <div className="font-semibold text-text-primary">
               Колёсико (СКМ)
             </div>
             <p className="mt-0.5 text-[11px] leading-snug">
@@ -309,20 +286,20 @@ export function MouseSimulator({
       </div>
 
       {/* Интерактивный полигон */}
-      <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#27272A] bg-[#18181B]">
-        <div className="flex items-center justify-between border-b border-[#27272A] bg-[#111114] px-4 py-2">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#FAFAFA]">
-            <Mouse className="h-4 w-4 text-[#6366F1]" />
+      <div className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card">
+        <div className="flex items-center justify-between border-b border-border-subtle bg-bg-elevated px-4 py-2">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
+            <Mouse className="h-4 w-4 text-accent" />
             <span>Полигон для тренировки мыши</span>
           </div>
-          <span className="font-mono text-xs text-[#A1A1AA]">{hintText}</span>
+          <span className="font-mono text-xs text-text-secondary">{hintText}</span>
         </div>
 
-        <div className="min-h-[250px] bg-[#09090B] p-4">
+        <div className="min-h-[250px] bg-bg-primary p-4">
           {/* ms1: Одиночный клик ЛКМ */}
           {level.id === "ms1" && (
-            <div className="relative h-[220px] w-full overflow-hidden rounded-xl border border-[#27272A] bg-[#111114]">
-              <div className="absolute left-3 top-2.5 font-mono text-xs text-[#A1A1AA]">
+            <div className="relative h-[220px] w-full overflow-hidden rounded-xl border border-border-subtle bg-bg-elevated">
+              <div className="absolute left-3 top-2.5 font-mono text-xs text-text-secondary">
                 Попаданий: {targetIdx} / {TARGET_POSITIONS.length}
               </div>
 
@@ -344,7 +321,7 @@ export function MouseSimulator({
                     width: TARGET_POSITIONS[targetIdx].size,
                     height: TARGET_POSITIONS[targetIdx].size,
                   }}
-                  className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#6366F1] bg-[#6366F1]/25 text-[#FAFAFA] shadow-[0_0_20px_rgba(99,102,241,0.45)] transition-transform hover:scale-105 active:scale-95"
+                  className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent bg-accent/25 text-text-primary shadow-[0_0_20px_rgba(99,102,241,0.45)] transition-transform hover:scale-105 active:scale-95"
                 >
                   <Crosshair className="h-4 w-4" />
                 </button>
@@ -354,7 +331,7 @@ export function MouseSimulator({
 
           {/* ms2: Двойной клик по папке */}
           {level.id === "ms2" && (
-            <div className="flex h-[220px] flex-col items-center justify-center gap-4 rounded-xl border border-[#27272A] bg-[#111114]">
+            <div className="flex h-[220px] flex-col items-center justify-center gap-4 rounded-xl border border-border-subtle bg-bg-elevated">
               <button
                 type="button"
                 onClick={() => {
@@ -373,14 +350,14 @@ export function MouseSimulator({
                 className={cn(
                   "flex flex-col items-center gap-2 rounded-xl border px-6 py-4 transition-colors",
                   folderOpened
-                    ? "border-[#10B981] bg-[#10B981]/15 text-[#10B981]"
+                    ? "border-success bg-success/15 text-success"
                     : folderSelected
-                      ? "border-[#6366F1] bg-[#6366F1]/15 text-[#FAFAFA]"
-                      : "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+                      ? "border-accent bg-accent/15 text-text-primary"
+                      : "border-border-subtle bg-bg-card text-text-primary hover:border-border-strong"
                 )}
               >
                 {folderOpened ? (
-                  <FolderOpen className="h-10 w-10 text-[#10B981]" />
+                  <FolderOpen className="h-10 w-10 text-success" />
                 ) : (
                   <Folder className="h-10 w-10 text-amber-300" />
                 )}
@@ -391,14 +368,14 @@ export function MouseSimulator({
 
           {/* ms3: Выделение слова (2x ЛКМ) и абзаца (3x ЛКМ) */}
           {level.id === "ms3" && (
-            <div className="flex flex-col gap-3 rounded-xl border border-[#27272A] bg-[#111114] p-5">
+            <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-5">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span
                   className={cn(
                     "rounded-md border px-2.5 py-1 font-medium",
                     ms3WordDone
-                      ? "border-[#10B981]/50 bg-[#10B981]/15 text-[#10B981]"
-                      : "border-[#6366F1]/50 bg-[#6366F1]/15 text-[#C7D2FE]"
+                      ? "border-success/50 bg-success/15 text-success"
+                      : "border-accent/50 bg-accent/15 text-accent-pale"
                   )}
                 >
                   Шаг 1: 2x ЛКМ по слову «алгоритм» {ms3WordDone ? "(Готово)" : ""}
@@ -407,10 +384,10 @@ export function MouseSimulator({
                   className={cn(
                     "rounded-md border px-2.5 py-1 font-medium",
                     ms3ParaDone
-                      ? "border-[#10B981]/50 bg-[#10B981]/15 text-[#10B981]"
+                      ? "border-success/50 bg-success/15 text-success"
                       : ms3WordDone
-                        ? "border-[#6366F1]/50 bg-[#6366F1]/15 text-[#C7D2FE]"
-                        : "border-[#27272A] bg-[#18181B] text-[#71717A]"
+                        ? "border-accent/50 bg-accent/15 text-accent-pale"
+                        : "border-border-subtle bg-bg-card text-text-muted"
                   )}
                 >
                   Шаг 2: 3x ЛКМ по абзацу
@@ -439,12 +416,12 @@ export function MouseSimulator({
                 className={cn(
                   "cursor-text select-text rounded-lg p-3 text-base leading-relaxed transition-colors",
                   ms3ParaDone
-                    ? "bg-[#10B981]/20 text-white"
-                    : "text-[#FAFAFA]"
+                    ? "bg-success/20 text-white"
+                    : "text-text-primary"
                 )}
               >
                 Каждый разработчик знает, что хороший{" "}
-                <strong className="text-[#818CF8]">алгоритм</strong> помогает
+                <strong className="text-accent-soft">алгоритм</strong> помогает
                 решить сложную задачу быстро и точно.
               </p>
             </div>
@@ -452,7 +429,7 @@ export function MouseSimulator({
 
           {/* ms4: Протягивание с зажатой ЛКМ */}
           {level.id === "ms4" && (
-            <div className="flex flex-col gap-3 rounded-xl border border-[#27272A] bg-[#111114] p-5">
+            <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-5">
               <p
                 onMouseUp={() => {
                   onStartTimer();
@@ -467,17 +444,17 @@ export function MouseSimulator({
                     );
                   }
                 }}
-                className="cursor-text select-text text-base leading-relaxed text-[#FAFAFA]"
+                className="cursor-text select-text text-base leading-relaxed text-text-primary"
               >
                 Для новичков в BindLab подготовлен{" "}
-                <span className="font-semibold text-[#818CF8]">
+                <span className="font-semibold text-accent-soft">
                   быстрый старт
                 </span>{" "}
                 с интерактивными подсказками.
               </p>
-              <div className="font-mono text-xs text-[#A1A1AA]">
+              <div className="font-mono text-xs text-text-secondary">
                 Выделено:{" "}
-                <span className="text-[#FAFAFA]">
+                <span className="text-text-primary">
                   {ms4SelectedText ? `«${ms4SelectedText}»` : "ничего"}
                 </span>
               </div>
@@ -486,7 +463,7 @@ export function MouseSimulator({
 
           {/* ms5: Контекстное меню ПКМ */}
           {level.id === "ms5" && (
-            <div className="relative h-[220px] rounded-xl border border-[#27272A] bg-[#111114] p-5">
+            <div className="relative h-[220px] rounded-xl border border-border-subtle bg-bg-elevated p-5">
               <div
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -502,30 +479,30 @@ export function MouseSimulator({
                 className={cn(
                   "flex max-w-xs cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-sm transition-colors",
                   ms5ActionDone
-                    ? "border-[#10B981] bg-[#10B981]/15 text-[#10B981]"
-                    : "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#6366F1]"
+                    ? "border-success bg-success/15 text-success"
+                    : "border-border-subtle bg-bg-card text-text-primary hover:border-accent"
                 )}
               >
                 <div className="flex items-center gap-2.5">
-                  <FileText className="h-4 w-4 text-[#818CF8]" />
+                  <FileText className="h-4 w-4 text-accent-soft" />
                   <span className="font-mono">
                     {ms5ActionDone === "rename"
                       ? "report_final.txt"
                       : "report.txt"}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-[#A1A1AA]">ПКМ</span>
+                <span className="font-mono text-xs text-text-secondary">ПКМ</span>
               </div>
 
               {ctxMenuPos && (
                 <div
                   style={{ left: ctxMenuPos.x, top: ctxMenuPos.y }}
-                  className="absolute z-20 flex w-44 flex-col overflow-hidden rounded-lg border border-[#3F3F46] bg-[#202025] p-1 shadow-xl"
+                  className="absolute z-20 flex w-44 flex-col overflow-hidden rounded-lg border border-border-strong bg-surface-hover p-1 shadow-xl"
                 >
                   <button
                     type="button"
                     onClick={() => setCtxMenuPos(null)}
-                    className="rounded px-3 py-1.5 text-left text-xs text-[#A1A1AA] hover:bg-white/5 hover:text-[#FAFAFA]"
+                    className="rounded px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-white/5 hover:text-text-primary"
                   >
                     Открыть
                   </button>
@@ -536,7 +513,7 @@ export function MouseSimulator({
                       setMs5ActionDone("rename");
                       if (!isSolved) onSolved();
                     }}
-                    className="rounded px-3 py-1.5 text-left text-xs font-medium text-[#FAFAFA] hover:bg-[#6366F1]/25"
+                    className="rounded px-3 py-1.5 text-left text-xs font-medium text-text-primary hover:bg-accent/25"
                   >
                     Переименовать
                   </button>
@@ -547,7 +524,7 @@ export function MouseSimulator({
                       setMs5ActionDone("props");
                       if (!isSolved) onSolved();
                     }}
-                    className="rounded px-3 py-1.5 text-left text-xs font-medium text-[#FAFAFA] hover:bg-[#6366F1]/25"
+                    className="rounded px-3 py-1.5 text-left text-xs font-medium text-text-primary hover:bg-accent/25"
                   >
                     Свойства
                   </button>
@@ -567,15 +544,15 @@ export function MouseSimulator({
                   setHintText("Конец ленты достигнут — нажмите «Готово»");
                 }
               }}
-              className="h-[220px] overflow-y-auto rounded-xl border border-[#27272A] bg-[#111114] p-4"
+              className="h-[220px] overflow-y-auto rounded-xl border border-border-subtle bg-bg-elevated p-4"
             >
-              <div className="flex h-[540px] flex-col justify-between text-xs text-[#A1A1AA]">
+              <div className="flex h-[540px] flex-col justify-between text-xs text-text-secondary">
                 <span>Запись #1 — прокрутите колёсико мыши вниз</span>
                 <span>Запись #2 — продолжайте крутить колёсико</span>
                 <span>Запись #3 — середина ленты</span>
                 <span>Запись #4 — кнопка уже близко</span>
-                <div className="flex items-center justify-between rounded-lg border border-[#27272A] bg-[#18181B] p-3">
-                  <span className="text-sm text-[#FAFAFA]">
+                <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-card p-3">
+                  <span className="text-sm text-text-primary">
                     Вы добрались до конца ленты!
                   </span>
                   <button
@@ -586,8 +563,8 @@ export function MouseSimulator({
                     className={cn(
                       "inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white",
                       ms6ReachedBottom
-                        ? "bg-[#10B981] hover:bg-[#059669]"
-                        : "bg-[#6366F1] hover:bg-[#4F46E5]"
+                        ? "bg-success hover:bg-success-strong"
+                        : "bg-accent hover:bg-[#4F46E5]"
                     )}
                   >
                     <Check className="h-3.5 w-3.5" />
@@ -600,8 +577,8 @@ export function MouseSimulator({
 
           {/* ms7: Открытие 3 ссылок в фоне (СКМ) */}
           {level.id === "ms7" && (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-[#27272A] bg-[#111114] p-4">
-              <div className="font-mono text-xs text-[#A1A1AA]">
+            <div className="flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-bg-elevated p-4">
+              <div className="font-mono text-xs text-text-secondary">
                 Открыто в фоне: {openedLinks.length} / {BG_LINKS.length}
               </div>
               {BG_LINKS.map((link) => {
@@ -638,8 +615,8 @@ export function MouseSimulator({
                     className={cn(
                       "flex cursor-pointer items-center justify-between rounded-lg border px-4 py-2.5 text-sm transition-colors",
                       done
-                        ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                        : "border-[#27272A] bg-[#18181B] text-[#818CF8] hover:border-[#6366F1]"
+                        ? "border-success/50 bg-success/10 text-success"
+                        : "border-border-subtle bg-bg-card text-accent-soft hover:border-accent"
                     )}
                   >
                     <span className="flex items-center gap-2">
@@ -657,9 +634,9 @@ export function MouseSimulator({
 
           {/* ms8: Закрытие 3 вкладок СКМ */}
           {level.id === "ms8" && (
-            <div className="overflow-hidden rounded-xl border border-[#27272A] bg-[#111114]">
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-[#27272A] bg-[#18181B] px-3 pt-2.5">
-                <div className="rounded-t-lg border border-b-0 border-[#27272A] bg-[#09090B] px-3 py-1.5 text-xs font-medium text-[#FAFAFA]">
+            <div className="overflow-hidden rounded-xl border border-border-subtle bg-bg-elevated">
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle bg-bg-card px-3 pt-2.5">
+                <div className="rounded-t-lg border border-b-0 border-border-subtle bg-bg-primary px-3 py-1.5 text-xs font-medium text-text-primary">
                   Урок (оставить)
                 </div>
 
@@ -686,7 +663,7 @@ export function MouseSimulator({
                         "Нажмите именно колёсиком мыши (СКМ) по вкладке!"
                       )
                     }
-                    className="flex cursor-pointer items-center gap-2 rounded-t-lg border border-b-0 border-[#27272A] bg-[#202025] px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    className="flex cursor-pointer items-center gap-2 rounded-t-lg border border-b-0 border-border-subtle bg-surface-hover px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary"
                   >
                     <span>{tab}</span>
                     <X className="h-3 w-3 opacity-50" />
@@ -694,9 +671,9 @@ export function MouseSimulator({
                 ))}
               </div>
 
-              <div className="p-5 text-sm text-[#A1A1AA]">
+              <div className="p-5 text-sm text-text-secondary">
                 Нажмите{" "}
-                <strong className="text-[#818CF8]">колёсиком мыши</strong> по
+                <strong className="text-accent-soft">колёсиком мыши</strong> по
                 каждой из 3 рекламных вкладок, чтобы закрыть их.
               </div>
             </div>
@@ -706,16 +683,16 @@ export function MouseSimulator({
           {level.id === "ms9" && (
             <div
               ref={zoomBoxRef}
-              className="flex h-[220px] flex-col items-center justify-center gap-4 overflow-hidden rounded-xl border border-[#27272A] bg-[#111114] p-4"
+              className="flex h-[220px] flex-col items-center justify-center gap-4 overflow-hidden rounded-xl border border-border-subtle bg-bg-elevated p-4"
             >
               <div
                 style={{ transform: `scale(${(zoom / 100).toFixed(2)})` }}
-                className="rounded-xl border border-[#6366F1]/40 bg-[#18181B] px-4 py-2.5 text-center transition-transform duration-100"
+                className="rounded-xl border border-accent/40 bg-bg-card px-4 py-2.5 text-center transition-transform duration-100"
               >
-                <div className="text-[9px] uppercase tracking-widest text-[#A1A1AA]">
+                <div className="text-[9px] uppercase tracking-widest text-text-secondary">
                   Секретный код ({zoom}%)
                 </div>
-                <div className="font-mono text-xs font-bold text-[#818CF8]">
+                <div className="font-mono text-xs font-bold text-accent-soft">
                   NOVA-150
                 </div>
               </div>
@@ -726,7 +703,7 @@ export function MouseSimulator({
                   onClick={() => {
                     if (!isSolved) onSolved();
                   }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#10B981] px-4 text-xs font-semibold text-white hover:bg-[#059669]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-success px-4 text-xs font-semibold text-white hover:bg-success-strong"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>Подтвердить код NOVA-150</span>
@@ -738,8 +715,8 @@ export function MouseSimulator({
           {/* ms10: Drag & Drop сортировка в 3 папки (.png, .pdf, .zip) */}
           {level.id === "ms10" && (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#27272A] bg-[#111114] p-3">
-                <span className="mr-1 text-xs text-[#A1A1AA]">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated p-3">
+                <span className="mr-1 text-xs text-text-secondary">
                   Осталось ({remainingFiles.length}):
                 </span>
                 {remainingFiles.map((file) => (
@@ -750,10 +727,10 @@ export function MouseSimulator({
                       onStartTimer();
                       e.dataTransfer.setData("text/plain", file.id);
                     }}
-                    className="flex cursor-grab items-center gap-1.5 rounded-lg border border-[#27272A] bg-[#18181B] px-2.5 py-1.5 text-xs text-[#FAFAFA] active:cursor-grabbing"
+                    className="flex cursor-grab items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-1.5 text-xs text-text-primary active:cursor-grabbing"
                   >
                     {file.ext === "png" ? (
-                      <FileImage className="h-3.5 w-3.5 text-[#818CF8]" />
+                      <FileImage className="h-3.5 w-3.5 text-accent-soft" />
                     ) : file.ext === "pdf" ? (
                       <FileText className="h-3.5 w-3.5 text-emerald-400" />
                     ) : (
@@ -810,15 +787,15 @@ export function MouseSimulator({
                     className={cn(
                       "flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed p-4 text-center transition-colors",
                       dragOverFolder === folder.key
-                        ? "border-[#6366F1] bg-[#6366F1]/15"
-                        : "border-[#3F3F46] bg-[#111114]"
+                        ? "border-accent bg-accent/15"
+                        : "border-border-strong bg-bg-elevated"
                     )}
                   >
                     <Folder className="h-6 w-6 text-amber-300" />
-                    <span className="text-xs font-semibold text-[#FAFAFA]">
+                    <span className="text-xs font-semibold text-text-primary">
                       {folder.title}
                     </span>
-                    <span className="font-mono text-[11px] text-[#A1A1AA]">
+                    <span className="font-mono text-[11px] text-text-secondary">
                       {folder.accept} ({sortedCounts[folder.key]})
                     </span>
                   </div>

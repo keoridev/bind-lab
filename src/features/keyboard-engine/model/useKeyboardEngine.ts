@@ -67,7 +67,7 @@ export function useKeyboardEngine({
   const [pressedCodes, setPressedCodes] = useState<Set<string>>(new Set());
   const lastHintTimeRef = useRef(0);
 
-  // Автосброс виртуальных модификаторов через 4 секунды
+  // Автосброс виртуальных модификаторов через 8 секунд
   useEffect(() => {
     const anyActive =
       virtualModifiers.ctrl ||
@@ -79,7 +79,7 @@ export function useKeyboardEngine({
 
     const timer = window.setTimeout(() => {
       onConsumeVirtualModifiers();
-    }, 4000);
+    }, 8000);
 
     return () => window.clearTimeout(timer);
   }, [virtualModifiers, onConsumeVirtualModifiers]);
@@ -93,7 +93,7 @@ export function useKeyboardEngine({
         Boolean(target?.isContentEditable);
       const activeTopic = useSessionStore.getState().activeTopic;
 
-      if (activeTopic === "typing" || isInputFocused) {
+      if (activeTopic === "typing") {
         return;
       }
 
@@ -111,6 +111,25 @@ export function useKeyboardEngine({
         next.add(event.code);
         return next;
       });
+
+      if (isInputFocused) {
+        if (!event.repeat && (isModifier || hasAnyModifier)) {
+          soundSynth.playKeyClick(isModifier);
+        }
+        if (
+          !isModifier &&
+          onConsumeVirtualModifiers &&
+          (virtualModifiers.ctrl ||
+            virtualModifiers.shift ||
+            virtualModifiers.alt ||
+            virtualModifiers.meta)
+        ) {
+          window.setTimeout(() => {
+            onConsumeVirtualModifiers();
+          }, 40);
+        }
+        return;
+      }
 
       if (!hasAnyModifier && !isModifier && currentLevel?.topic === "typing") {
         return;

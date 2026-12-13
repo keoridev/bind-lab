@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Clock,
@@ -74,9 +74,12 @@ export function SpeedTestView() {
     mistakes: 0,
   });
 
-  typedRef.current = typed;
-  targetRef.current = targetText;
-  statsRef.current = { totalKeystrokes, correctKeystrokes, mistakes };
+  // Обновляем «живые» значения для обработчиков после коммита, а не во время рендера
+  useLayoutEffect(() => {
+    typedRef.current = typed;
+    targetRef.current = targetText;
+    statsRef.current = { totalKeystrokes, correctKeystrokes, mistakes };
+  });
 
   const modeKey = `${lang}-${format.type}-${format.value}`;
   const currentBest = speedTestRecords[modeKey];
@@ -324,9 +327,9 @@ export function SpeedTestView() {
   return (
     <div className="flex flex-col gap-3">
       {/* Панель фильтров перед началом печати */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#111114] px-3.5 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg-elevated px-3.5 py-2 text-xs">
         {/* Язык текста */}
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#09090B] p-0.5">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-bg-primary p-0.5">
           {(
             [
               { id: "RU", label: "Русский (RU)", icon: Type },
@@ -347,8 +350,8 @@ export function SpeedTestView() {
                 className={cn(
                   "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
                   lang === item.id
-                    ? "bg-[#6366F1] text-white"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    ? "bg-accent text-white"
+                    : "text-text-secondary hover:text-text-primary"
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -360,8 +363,8 @@ export function SpeedTestView() {
 
         {/* Формат заезда: время или слова */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex items-center gap-0.5 rounded-lg bg-[#09090B] p-0.5">
-            <Clock className="mx-1.5 h-3.5 w-3.5 text-[#71717A]" />
+          <div className="inline-flex items-center gap-0.5 rounded-lg bg-bg-primary p-0.5">
+            <Clock className="mx-1.5 h-3.5 w-3.5 text-text-muted" />
             {TIME_OPTIONS.map((sec) => {
               const active = format.type === "time" && format.value === sec;
               return (
@@ -377,8 +380,8 @@ export function SpeedTestView() {
                   className={cn(
                     "rounded-md px-2 py-1 font-mono transition-colors",
                     active
-                      ? "bg-[#202025] text-[#FAFAFA]"
-                      : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                      ? "bg-surface-hover text-text-primary"
+                      : "text-text-secondary hover:text-text-primary"
                   )}
                 >
                   {sec} сек
@@ -387,7 +390,7 @@ export function SpeedTestView() {
             })}
           </div>
 
-          <div className="inline-flex items-center gap-0.5 rounded-lg bg-[#09090B] p-0.5">
+          <div className="inline-flex items-center gap-0.5 rounded-lg bg-bg-primary p-0.5">
             {WORD_OPTIONS.map((cnt) => {
               const active = format.type === "words" && format.value === cnt;
               return (
@@ -403,8 +406,8 @@ export function SpeedTestView() {
                   className={cn(
                     "rounded-md px-2 py-1 font-mono transition-colors",
                     active
-                      ? "bg-[#202025] text-[#FAFAFA]"
-                      : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                      ? "bg-surface-hover text-text-primary"
+                      : "text-text-secondary hover:text-text-primary"
                   )}
                 >
                   {cnt} слов
@@ -419,9 +422,9 @@ export function SpeedTestView() {
               e.currentTarget.blur();
               resetRun(lang, format, true);
             }}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#202025] px-2.5 font-medium text-[#FAFAFA] transition-colors hover:bg-[#27272A]"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface-hover px-2.5 font-medium text-text-primary transition-colors hover:bg-border-subtle"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-[#818CF8]" />
+            <RefreshCw className="h-3.5 w-3.5 text-accent-soft" />
             <span>Новый текст</span>
           </button>
         </div>
@@ -439,45 +442,45 @@ export function SpeedTestView() {
 
       {/* 4 live-карточки метрик */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
+        <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
+          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
             <Zap className="h-3.5 w-3.5 text-amber-400" />
             <span>Символов / сек</span>
           </div>
-          <div className="mt-1 font-mono text-lg font-bold text-[#FAFAFA]">
+          <div className="mt-1 font-mono text-lg font-bold text-text-primary">
             {liveMetrics.cps.toFixed(1)}{" "}
-            <span className="text-xs font-normal text-[#A1A1AA]">симв/с</span>
+            <span className="text-xs font-normal text-text-secondary">симв/с</span>
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
-            <Gauge className="h-3.5 w-3.5 text-[#818CF8]" />
+        <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
+          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
+            <Gauge className="h-3.5 w-3.5 text-accent-soft" />
             <span>Слов / мин</span>
           </div>
-          <div className="mt-1 font-mono text-lg font-bold text-[#818CF8]">
+          <div className="mt-1 font-mono text-lg font-bold text-accent-soft">
             {liveMetrics.wpm}{" "}
-            <span className="text-xs font-normal text-[#A1A1AA]">WPM</span>
+            <span className="text-xs font-normal text-text-secondary">WPM</span>
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
+        <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
+          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
             <Type className="h-3.5 w-3.5 text-sky-400" />
             <span>Символов / мин</span>
           </div>
-          <div className="mt-1 font-mono text-lg font-bold text-[#FAFAFA]">
+          <div className="mt-1 font-mono text-lg font-bold text-text-primary">
             {liveMetrics.cpm}{" "}
-            <span className="text-xs font-normal text-[#A1A1AA]">зн/мин</span>
+            <span className="text-xs font-normal text-text-secondary">зн/мин</span>
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#09090B] px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
-            <Target className="h-3.5 w-3.5 text-[#10B981]" />
+        <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
+          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
+            <Target className="h-3.5 w-3.5 text-success" />
             <span>Точность</span>
           </div>
-          <div className="mt-1 font-mono text-lg font-bold text-[#10B981]">
+          <div className="mt-1 font-mono text-lg font-bold text-success">
             {liveMetrics.accuracy}%
           </div>
         </div>
@@ -485,9 +488,9 @@ export function SpeedTestView() {
 
       {/* Область ввода или Экран результатов */}
       {!isFinished ? (
-        <div className="flex flex-col gap-2.5 rounded-xl border border-[#27272A] bg-[#09090B] p-5">
-          <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
-            <span className="font-mono text-sm font-semibold text-[#818CF8]">
+        <div className="flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-bg-primary p-5">
+          <div className="flex items-center justify-between text-xs text-text-secondary">
+            <span className="font-mono text-sm font-semibold text-accent-soft">
               {format.type === "time"
                 ? `${remainingTimeSec} сек`
                 : `${typedWordsCount} / ${format.value} слов`}
@@ -495,7 +498,7 @@ export function SpeedTestView() {
             <div className="flex items-center gap-3 font-mono text-[11px]">
               {currentBest && (
                 <span>
-                  Рекорд: <strong className="text-[#FAFAFA]">{currentBest.wpm} WPM</strong>
+                  Рекорд: <strong className="text-text-primary">{currentBest.wpm} WPM</strong>
                 </span>
               )}
               <span>
@@ -520,13 +523,13 @@ export function SpeedTestView() {
                   key={idx}
                   className={cn(
                     "relative",
-                    isCorrect && "text-[#FAFAFA]",
-                    isWrong && "rounded bg-[#F43F5E]/20 text-[#F43F5E]",
-                    !isTyped && "text-[#52525B]"
+                    isCorrect && "text-text-primary",
+                    isWrong && "rounded bg-error/20 text-error",
+                    !isTyped && "text-text-faint"
                   )}
                 >
                   {isCurrent && (
-                    <span className="absolute -left-[1px] top-0.5 h-[1.25em] w-[2px] animate-pulse rounded-full bg-[#6366F1]" />
+                    <span className="absolute -left-[1px] top-0.5 h-[1.25em] w-[2px] animate-pulse rounded-full bg-accent" />
                   )}
                   {display}
                 </span>
@@ -534,9 +537,9 @@ export function SpeedTestView() {
             })}
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#27272A]/70 pt-2 text-[11px] text-[#71717A]">
+          <div className="flex items-center justify-between border-t border-border-subtle/70 pt-2 text-[11px] text-text-muted">
             <span>Backspace — исправить опечатку</span>
-            <span className={cn(tabArmed && "font-semibold text-[#818CF8]")}>
+            <span className={cn(tabArmed && "font-semibold text-accent-soft")}>
               {tabArmed
                 ? "Нажми Enter для быстрого рестарта"
                 : "Tab + Enter — быстрый рестарт"}
@@ -545,20 +548,20 @@ export function SpeedTestView() {
         </div>
       ) : (
         /* Экран результатов заезда */
-        <div className="flex flex-col gap-4 rounded-xl border border-[#27272A] bg-[#09090B] p-5">
+        <div className="flex flex-col gap-4 rounded-xl border border-border-subtle bg-bg-primary p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-semibold text-[#FAFAFA]">
+              <h3 className="text-base font-semibold text-text-primary">
                 Итоги заезда ({lang} ·{" "}
                 {format.type === "time"
                   ? `${format.value} сек`
                   : `${format.value} слов`}
                 )
               </h3>
-              <p className="text-xs text-[#A1A1AA]">
-                Ошибки: <strong className="font-mono text-[#F43F5E]">{mistakes}</strong>{" "}
+              <p className="text-xs text-text-secondary">
+                Ошибки: <strong className="font-mono text-error">{mistakes}</strong>{" "}
                 · Исправления:{" "}
-                <strong className="font-mono text-[#FAFAFA]">{corrections}</strong>
+                <strong className="font-mono text-text-primary">{corrections}</strong>
               </p>
             </div>
 
@@ -571,8 +574,8 @@ export function SpeedTestView() {
           </div>
 
           {/* Линейный SVG-график изменения скорости по секундам */}
-          <div className="rounded-lg border border-[#27272A] bg-[#111114] p-3">
-            <div className="mb-1 flex items-center justify-between text-[11px] text-[#A1A1AA]">
+          <div className="rounded-lg border border-border-subtle bg-bg-elevated p-3">
+            <div className="mb-1 flex items-center justify-between text-[11px] text-text-secondary">
               <span>График скорости по секундам (WPM)</span>
               <span className="font-mono">Пик: {chartSvg.maxWpm} WPM</span>
             </div>
@@ -634,13 +637,13 @@ export function SpeedTestView() {
             <button
               type="button"
               onClick={() => resetRun(lang, format, true)}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#6366F1] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#5558E6]"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Повторить заезд</span>
             </button>
 
-            <span className="font-mono text-xs text-[#71717A]">
+            <span className="font-mono text-xs text-text-muted">
               {tabArmed
                 ? "Нажми Enter для рестарта"
                 : "Подсказка: Tab + Enter для мгновенного повтора"}

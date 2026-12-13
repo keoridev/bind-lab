@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { LEVELS_BY_TOPIC, TOPIC_ORDER } from "@/entities/level";
+import {
+  sanitizePersistedSession,
+  SESSION_STORAGE_KEY,
+  useSessionStore,
+} from "./store";
+
+const typing = LEVELS_BY_TOPIC.typing;
+const lastTyping = typing[typing.length - 1];
+
+beforeEach(() => {
+  localStorage.clear();
+  useSessionStore.getState().resetAllProgress();
+});
+
+describe("completeLevel", () => {
+  it("переходит к следующему уровню внутри темы и растит комбо", () => {
+    const result = useSessionStore.getState().completeLevel(typing[0]);
+    const state = useSessionStore.getState();
+
+    expect(result).toEqual({ allCompleted: false });
+    expect(state.topicIndices.typing).toBe(1);
+    expect(state.completedLevelIds).toEqual([typing[0].id]);
+    expect(state.combo).toBe(1);
+    expect(state.maxCombo).toBe(1);
+  });
+
+  it("не дублирует уже пройденный уровень", () => {
+    const store = useSessionStore.getState();
+    store.completeLevel(typing[0]);
+    store.goToLevel(0);
+    store.completeLevel(typing[0]);
+    expect(useSessionStore.getState().completedLevelIds).toEqual([typing[0].id]);
+  });
+
+  it("после последнего уровня темы переключает на следующую незавершённую тему", () => {
+    useSessionStore.setState({
+      completedLevelIds: typing.slice(0, -1).map((l) => l.id),
+    });
+    const store = useSessionStore.getState();
+    store.goToLevel(typing.length - 1);
+    const result = store.completeLevel(lastTyping);
+    const state = useSessionStore.getState();
+
+    expect(result.allCompleted).toBe(false);
+    expect(result.nextTopic).toBe("notepad");
+    expect(state.activeTopic).toBe("notepad");
+    expect(state.topicIndices.notepad).toBe(0);
+  });
+
+  it("возвращает тему с пропущенным уровнем, а не следующую по порядку", () => {
+    useSessionStore.setState({
+      completedLevelIds: typing.slice(1).map((l) => l.id),
+    });
+    const store = useSessionStore.getState();
+    store.goToLevel(typing.length - 1);
+    const result = store.completeLevel(lastTyping);
+
+    expect(result.nextTopic).toBe("typing");
+    expect(useSessionStore.getState().topicIndices.typing).toBe(0);
+  });
+
+  it("показывает итоги, когда пройдены все уровни", () => {
+    const allButLast = TOPIC_ORDER.flatMap((t) => LEVELS_BY_TOPIC[t])
+      .slice(0, -1)
+      .map((l) => l.id);
+    const lastTopic = TOPIC_ORDER[TOPIC_ORDER.length - 1];
+    const lastLevels = LEVELS_BY_TOPIC[lastTopic];
+
+    useSessionStore.setState({
+      completedLevelIds: allButLast,
+      activeTopic: lastTopic,
+      timerRunning: true,
+    });
+    useSessionStore.getState().goToLevel(lastLevels.length - 1);
+    const result = useSessionStore
+      .getState()
+      .completeLevel(lastLevels[lastLevels.length - 1]);
+    const state = useSessionStore.getState();
+
+    expect(result.allCompleted).toBe(true);
+    expect(state.summaryVisible).toBe(true);
+    expect(state.timerRunning).toBe(false);
+  });
+
+  it("не увеличивает комбо, если на уровне была ошибка", () => {
+    const store = useSessionStore.getState();
+    store.completeLevel(typing[0]);
+    store.registerMistake(typing[1]);
+    useSessionStore.getState().completeLevel(typing[1]);
+    expect(useSessionStore.getState().combo).toBe(0);
+    expect(useSessionStore.getState().maxCombo).toBe(1);
+  });
+});
+
+describe("registerMistake", () => {
+  it("копит ошибки по уровню и сбрасывает комбо", () => {
+    const store = useSessionStore.getState();
+    store.completeLevel(typing[0]);
+    store.registerMistake(typing[1]);
+    store.registerMistake(typing[1]);
+    const state = useSessionStore.getState();
+
+    expect(state.combo).toBe(0);
+    expect(state.totalErrors).toBe(2);
+    expect(state.mistakesMap[typing[1].id].count).toBe(2);
+  });
+});
+
+describe("goToLevel", () => {
+  it("игнорирует индексы за пределами темы", () => {
+    const store = useSessionStore.getState();
+    store.goToLevel(-1);
+    store.goToLevel(typing.length);
+    expect(useSessionStore.getState().topicIndices.typing).toBe(0);
+  });
+});
+
+describe("виртуальные модификаторы", () => {
+  it("meta синхронизирован с залипанием Win", () => {
+    const store = useSessionStore.getState();
+    store.toggleVirtualModifier("meta");
+    expect(useSessionStore.getState().winStickyActive).toBe(true);
+    useSessionStore.getState().clearVirtualModifiers();
+    const state = useSessionStore.getState();
+    expect(state.winStickyActive).toBe(false);
+    expect(state.virtualModifiers.meta).toBe(false);
+  });
+});
+
+describe("resetAllProgress", () => {
+  it("сбрасывает и рекорды теста скорости", () => {
+    const store = useSessionStore.getState();
+    store.saveSpeedTestRecord("time-30", { wpm: 40, cpm: 200, cps: 3, accuracy: 98 });
+    store.completeLevel(typing[0]);
+    useSessionStore.getState().resetAllProgress();
+    const state = useSessionStore.getState();
+
+    expect(state.speedTestRecords).toEqual({});
+    expect(state.completedLevelIds).toEqual([]);
+  });
+});
+
+describe("saveSpeedTestRecord", () => {
+  it("сохраняет только улучшенный результат", () => {
+    const store = useSessionStore.getState();
+    expect(store.saveSpeedTestRecord("m", { wpm: 1, cpm: 100, cps: 1, accuracy: 90 })).toBe(true);
+    expect(store.saveSpeedTestRecord("m", { wpm: 1, cpm: 90, cps: 1, accuracy: 90 })).toBe(false);
+    expect(useSessionStore.getState().speedTestRecords.m.cpm).toBe(100);
+  });
+});
+
+describe("сохранение в localStorage", () => {
+  it("не сохраняет флаг итогов, чтобы не застревать на экране результатов", () => {
+    useSessionStore.setState({ summaryVisible: true, elapsedMs: 1234 });
+    const saved = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) ?? "{}");
+    expect(saved.state.elapsedMs).toBe(1234);
+    expect(saved.state).not.toHaveProperty("summaryVisible");
+    expect(saved.version).toBeGreaterThan(0);
+  });
+});
+
+describe("sanitizePersistedSession", () => {
+  it("убирает неизвестные уровни и ограничивает индексы", () => {
+    const result = sanitizePersistedSession({
+      activeTopic: "unknown",
+      topicIndices: { typing: 999, notepad: -5, windows: 1.5 },
+      completedLevelIds: [typing[0].id, "deleted_level", typing[0].id],
+      mistakesMap: {
+        deleted_level: { combo: "x", title: "x", count: 1 },
+        [typing[0].id]: { combo: "y", title: "y", count: 2 },
+      },
+      summaryVisible: true,
+    });
+
+    expect(result.activeTopic).toBe("typing");
+    expect(result.topicIndices?.typing).toBe(typing.length - 1);
+    expect(result.topicIndices?.notepad).toBe(0);
+    expect(result.topicIndices?.windows).toBe(0);
+    expect(result.topicIndices?.mouse).toBe(0);
+    expect(result.completedLevelIds).toEqual([typing[0].id]);
+    expect(Object.keys(result.mistakesMap ?? {})).toEqual([typing[0].id]);
+    expect(result).not.toHaveProperty("summaryVisible");
+  });
+
+  it("переживает мусор вместо состояния", () => {
+    expect(sanitizePersistedSession(null)).toEqual({});
+    expect(sanitizePersistedSession("oops")).toEqual({});
+  });
+});

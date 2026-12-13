@@ -16,5 +16,16 @@ export default defineConfig({
       "@/shared": path.resolve(__dirname, "./src/shared"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // React и роутер меняются редко — отдельный файл лучше кешируется
+        manualChunks(id) {
+          if (/node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
+            return "react";
+          }
+        },
+      },
+    },
+  },
 });
-

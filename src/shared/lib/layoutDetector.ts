@@ -30,28 +30,3 @@ export function getCanonicalKey(event: KeyboardEvent): string | null {
   }
   return null;
 }
-
-/**
- * Формирует список активных клавиш из KeyboardEvent в стабильном порядке модификаторов.
- */
-export function extractPressedKeys(event: KeyboardEvent): string[] {
-  const keys: string[] = [];
-
-  if (event.ctrlKey || event.metaKey) keys.push("Ctrl");
-  if (event.shiftKey) keys.push("Shift");
-  if (event.altKey) keys.push("Alt");
-
-  const mainKey = getCanonicalKey(event);
-  if (
-    mainKey &&
-    mainKey !== "Control" &&
-    mainKey !== "Shift" &&
-    mainKey !== "Alt" &&
-    mainKey !== "Meta"
-  ) {
-    keys.push(mainKey);
-  }
-
-  return keys;
-}
-
