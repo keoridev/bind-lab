@@ -577,7 +577,7 @@ export function WindowsSimulator({
             }
             className="flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-2 text-center text-[11px] text-text-primary transition-colors hover:border-text-primary/10 hover:bg-text-primary/5"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-topic-windows/35 bg-topic-windows/20 text-topic-windows shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-topic-windows/35 bg-topic-windows/20 text-topic-windows-ink shadow-sm">
               <Download className="h-4.5 w-4.5" />
             </span>
             <span>Загрузки</span>

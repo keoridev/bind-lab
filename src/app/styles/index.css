@@ -34,6 +34,7 @@
   --color-success-strong: var(--bl-success-strong);
   --color-error: var(--bl-error);
   --color-warning: var(--bl-warning);
+  --color-on-success: var(--bl-on-success);
 
   --color-topic-typing: var(--bl-topic-typing);
   --color-topic-notepad: var(--bl-topic-notepad);
@@ -41,6 +42,12 @@
   --color-topic-browser: var(--bl-topic-browser);
   --color-topic-mouse: var(--bl-topic-mouse);
   --color-topic-touchpad: var(--bl-topic-touchpad);
+  --color-topic-typing-ink: var(--bl-topic-typing-ink);
+  --color-topic-notepad-ink: var(--bl-topic-notepad-ink);
+  --color-topic-windows-ink: var(--bl-topic-windows-ink);
+  --color-topic-browser-ink: var(--bl-topic-browser-ink);
+  --color-topic-mouse-ink: var(--bl-topic-mouse-ink);
+  --color-topic-touchpad-ink: var(--bl-topic-touchpad-ink);
 
   --color-finger-pinky: var(--bl-finger-pinky);
   --color-finger-ring: var(--bl-finger-ring);
@@ -68,12 +75,14 @@
   --bl-accent: #2459e0;
   --bl-accent-hover: #1c48bd;
   --bl-accent-soft: #1f52cf;
+  /* accent-pale / accent-faint — только для текста: в светлой теме тёмные */
   --bl-accent-pale: #1e3a8a;
   --bl-accent-faint: #172e6e;
   --bl-success: #147a3c;
   --bl-success-strong: #0f5f2e;
   --bl-error: #c2402f;
   --bl-warning: #a14a06;
+  --bl-on-success: #ffffff;
 
   --bl-topic-typing: #2f6bf0;
   --bl-topic-notepad: #e0a800;
@@ -81,6 +90,14 @@
   --bl-topic-browser: #22a95a;
   --bl-topic-mouse: #f06a1d;
   --bl-topic-touchpad: #8b5cf6;
+
+  /* Цвета модулей для иконок и текста (заметные на фоне) */
+  --bl-topic-typing-ink: #2559d6;
+  --bl-topic-notepad-ink: #9a6700;
+  --bl-topic-windows-ink: #0b7a94;
+  --bl-topic-browser-ink: #167a42;
+  --bl-topic-mouse-ink: #c2470f;
+  --bl-topic-touchpad-ink: #7440e0;
 
   --bl-finger-pinky: #ec4899;
   --bl-finger-ring: #f59e0b;
@@ -114,6 +131,7 @@
   --bl-success-strong: #16b981;
   --bl-error: #ff8a7a;
   --bl-warning: #fbbf3c;
+  --bl-on-success: #0b1f17;
 
   --bl-topic-typing: #60a5fa;
   --bl-topic-notepad: #facc15;
@@ -121,6 +139,14 @@
   --bl-topic-browser: #4ade80;
   --bl-topic-mouse: #fb923c;
   --bl-topic-touchpad: #a78bfa;
+
+  /* Цвета модулей для иконок и текста (заметные на фоне) */
+  --bl-topic-typing-ink: #60a5fa;
+  --bl-topic-notepad-ink: #facc15;
+  --bl-topic-windows-ink: #22d3ee;
+  --bl-topic-browser-ink: #4ade80;
+  --bl-topic-mouse-ink: #fb923c;
+  --bl-topic-touchpad-ink: #a78bfa;
 
   --bl-finger-pinky: #f472b6;
   --bl-finger-ring: #fbbf24;

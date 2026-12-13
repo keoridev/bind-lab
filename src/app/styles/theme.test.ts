@@ -57,6 +57,24 @@ describe.each(Object.entries(themes))("тема %s", (_name, vars) => {
   it("белый текст на кнопке акцента читается (≥ 4.5)", () => {
     expect(contrast("#ffffff", vars.accent)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it("текст на зелёной кнопке «Готово» читается (≥ 4.5)", () => {
+    expect(vars["on-success"]).toBeDefined();
+    expect(contrast(vars["on-success"], vars.success)).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(vars["on-success"], vars["success-strong"])
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["typing", "notepad", "windows", "browser", "mouse", "touchpad"])(
+    "иконка модуля %s заметна на фоне (≥ 3)",
+    (topic) => {
+      const ink = vars[`topic-${topic}-ink`];
+      expect(ink, topic).toBeDefined();
+      expect(contrast(ink, vars["bg-card"])).toBeGreaterThanOrEqual(3);
+      expect(contrast(ink, vars["bg-primary"])).toBeGreaterThanOrEqual(3);
+    }
+  );
 });
 
 it("в обеих темах одинаковый набор переменных", () => {

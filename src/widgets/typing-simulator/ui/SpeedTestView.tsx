@@ -466,7 +466,7 @@ export function SpeedTestView() {
 
         <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
           <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
-            <Type className="h-3.5 w-3.5 text-topic-windows" />
+            <Type className="h-3.5 w-3.5 text-topic-windows-ink" />
             <span>Символов / мин</span>
           </div>
           <div className="mt-1 font-mono text-lg font-bold text-text-primary">

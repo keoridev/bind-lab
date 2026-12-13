@@ -44,7 +44,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
     domain: "docs.dev",
     url: "https://docs.dev",
     icon: BookOpen,
-    badgeClass: "bg-topic-windows/20 text-topic-windows border-topic-windows/40",
+    badgeClass: "bg-topic-windows/20 text-topic-windows-ink border-topic-windows/40",
     summary:
       "Справочник по тегам HTML, стилям Tailwind CSS и Web API для разработчиков.",
   },
@@ -64,7 +64,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
     domain: "ai.lab",
     url: "https://ai.lab",
     icon: Sparkles,
-    badgeClass: "bg-topic-touchpad/20 text-topic-touchpad border-topic-touchpad/40",
+    badgeClass: "bg-topic-touchpad/20 text-topic-touchpad-ink border-topic-touchpad/40",
     summary:
       "Коллекция полезных промптов для учёбы, проверки кода и генерации идей.",
   },

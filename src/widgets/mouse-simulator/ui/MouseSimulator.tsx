@@ -561,10 +561,10 @@ export function MouseSimulator({
                       if (!isSolved) onSolved();
                     }}
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white",
+                      "inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold",
                       ms6ReachedBottom
-                        ? "bg-success hover:bg-success-strong"
-                        : "bg-accent hover:bg-accent-hover"
+                        ? "bg-success text-on-success hover:bg-success-strong"
+                        : "bg-accent text-white hover:bg-accent-hover"
                     )}
                   >
                     <Check className="h-3.5 w-3.5" />
@@ -703,7 +703,7 @@ export function MouseSimulator({
                   onClick={() => {
                     if (!isSolved) onSolved();
                   }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-success px-4 text-xs font-semibold text-white hover:bg-success-strong"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-success px-4 text-xs font-semibold text-on-success hover:bg-success-strong"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>Подтвердить код NOVA-150</span>
