@@ -16,6 +16,8 @@ export interface FingerMeta {
   hand: "left" | "right" | "thumb";
   zoneClass: string;
   dotClass: string;
+  /** Следующая клавиша: насыщенный цвет пальца */
+  targetClass: string;
 }
 
 export const FINGER_META: Record<FingerId, FingerMeta> = {
@@ -24,54 +26,63 @@ export const FINGER_META: Record<FingerId, FingerMeta> = {
     hand: "left",
     zoneClass: "border-finger-pinky/50 bg-finger-pinky/15 text-text-primary",
     dotClass: "bg-finger-pinky",
+    targetClass: "border-finger-pinky bg-finger-pinky/45 ring-finger-pinky/50",
   },
   lr: {
     label: "Левый безымянный",
     hand: "left",
     zoneClass: "border-finger-ring/50 bg-finger-ring/15 text-text-primary",
     dotClass: "bg-finger-ring",
+    targetClass: "border-finger-ring bg-finger-ring/45 ring-finger-ring/50",
   },
   lm: {
     label: "Левый средний",
     hand: "left",
     zoneClass: "border-finger-middle/50 bg-finger-middle/15 text-text-primary",
     dotClass: "bg-finger-middle",
+    targetClass: "border-finger-middle bg-finger-middle/45 ring-finger-middle/50",
   },
   li: {
     label: "Левый указательный",
     hand: "left",
     zoneClass: "border-finger-index-left/50 bg-finger-index-left/15 text-text-primary",
     dotClass: "bg-finger-index-left",
+    targetClass: "border-finger-index-left bg-finger-index-left/45 ring-finger-index-left/50",
   },
   thumb: {
     label: "Большой палец",
     hand: "thumb",
     zoneClass: "border-finger-thumb/50 bg-finger-thumb/15 text-text-primary",
     dotClass: "bg-finger-thumb",
+    targetClass: "border-finger-thumb bg-finger-thumb/45 ring-finger-thumb/50",
   },
   ri: {
     label: "Правый указательный",
     hand: "right",
     zoneClass: "border-finger-index-right/50 bg-finger-index-right/15 text-text-primary",
     dotClass: "bg-finger-index-right",
+    targetClass: "border-finger-index-right bg-finger-index-right/45 ring-finger-index-right/50",
   },
   rm: {
     label: "Правый средний",
     hand: "right",
     zoneClass: "border-finger-middle/50 bg-finger-middle/15 text-text-primary",
     dotClass: "bg-finger-middle",
+    targetClass: "border-finger-middle bg-finger-middle/45 ring-finger-middle/50",
   },
   rr: {
     label: "Правый безымянный",
     hand: "right",
     zoneClass: "border-finger-ring/50 bg-finger-ring/15 text-text-primary",
     dotClass: "bg-finger-ring",
+    targetClass: "border-finger-ring bg-finger-ring/45 ring-finger-ring/50",
   },
   rp: {
     label: "Правый мизинец",
     hand: "right",
     zoneClass: "border-finger-pinky/50 bg-finger-pinky/15 text-text-primary",
     dotClass: "bg-finger-pinky",
+    targetClass: "border-finger-pinky bg-finger-pinky/45 ring-finger-pinky/50",
   },
 };
 

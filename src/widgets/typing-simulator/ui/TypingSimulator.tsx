@@ -20,7 +20,17 @@ import {
   type TypingLayout,
   type VirtualKeyDef,
 } from "../model/typingData";
+import { FINGER_ZONE_STORAGE_KEY, getActiveFingers } from "../model/fingers";
+import { HandsGuide } from "./HandsGuide";
 import { SpeedTestView } from "./SpeedTestView";
+
+function readFingerZonesPref(): boolean {
+  try {
+    return localStorage.getItem(FINGER_ZONE_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
 
 interface TypingSimulatorProps {
   level: TopicLevel;
@@ -70,6 +80,19 @@ export function TypingSimulator({
   const [lastPressedKey, setLastPressedKey] = useState<string>("—");
   const [capsLockActive, setCapsLockActive] = useState(false);
   const [inspectedKey, setInspectedKey] = useState<VirtualKeyDef | null>(null);
+  const [showFingerZones, setShowFingerZones] = useState(readFingerZonesPref);
+
+  const toggleFingerZones = () => {
+    setShowFingerZones((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(FINGER_ZONE_STORAGE_KEY, next ? "on" : "off");
+      } catch {
+        // Без сохранения выбор просто не запомнится
+      }
+      return next;
+    });
+  };
 
   const startTimeRef = useRef<number | null>(null);
   const flashTimerRef = useRef<number | null>(null);
@@ -640,6 +663,23 @@ export function TypingSimulator({
                   )}
                 </div>
 
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    toggleFingerZones();
+                  }}
+                  aria-pressed={showFingerZones}
+                  className={cn(
+                    "rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    showFingerZones
+                      ? "border-accent/40 bg-accent/10 text-text-primary"
+                      : "border-border-subtle text-text-secondary hover:text-text-primary"
+                  )}
+                >
+                  🎨 Зоны пальцев: {showFingerZones ? "вкл" : "выкл"}
+                </button>
+
                 {/* Визуальный дебаг-индикатор последней нажатой клавиши */}
                 <span className="rounded-md bg-bg-primary px-2.5 py-1 font-mono text-[11px] text-text-secondary">
                   Последняя нажатая клавиша:{" "}
@@ -682,16 +722,24 @@ export function TypingSimulator({
                             "relative flex h-10 select-none items-center justify-center rounded-lg border font-mono text-xs font-semibold transition-all duration-75",
                             keyDef.widthClass ?? "w-10",
                             isTarget
-                              ? "scale-105 border-accent-soft bg-accent text-white shadow-[0_0_18px_color-mix(in_oklab,var(--bl-accent)_85%,transparent)] ring-2 ring-accent-soft/60"
+                              ? cn(
+                                  "z-10 scale-110 font-bold text-text-primary ring-4 ring-offset-1 ring-offset-bg-card",
+                                  FINGER_META[keyDef.finger].targetClass
+                                )
                               : isCapsOn
                                 ? "border-success bg-success/20 text-success"
-                                : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong hover:bg-surface-hover",
+                                : showFingerZones
+                                  ? cn(
+                                      FINGER_META[keyDef.finger].zoneClass,
+                                      "hover:brightness-95"
+                                    )
+                                  : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong hover:bg-bg-card",
                             isPhysicallyPressed &&
-                              "translate-y-[2px] brightness-125"
+                              "translate-y-[2px] brightness-90"
                           )}
                         >
                           {isTarget && (
-                            <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 animate-bounce text-accent-soft">
+                            <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 animate-bounce text-text-primary">
                               <ArrowDown className="h-3.5 w-3.5" />
                             </span>
                           )}
@@ -699,7 +747,7 @@ export function TypingSimulator({
                           {keyDef.hasBump && (
                             <span
                               title="Тактильная насечка"
-                              className="absolute bottom-1 h-[2px] w-3.5 rounded-full bg-text-primary/80"
+                              className="absolute bottom-1 h-[2px] w-3.5 rounded-full bg-current opacity-70"
                             />
                           )}
                         </button>
@@ -708,6 +756,11 @@ export function TypingSimulator({
                   </div>
                 ))}
               </div>
+
+              <HandsGuide
+                activeFingers={isSolved ? [] : getActiveFingers(targetKeyHighlight)}
+                className="pt-2"
+              />
             </div>
           )}
         </>
