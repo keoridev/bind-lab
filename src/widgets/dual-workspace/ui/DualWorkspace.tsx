@@ -5,9 +5,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { FileText, PenLine, Save, Search } from "lucide-react";
+import { FileText, PenLine, Replace, Save, Search, Zap } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
+import { toast } from "sonner";
 import { PresetToolbar } from "@/features/preset-loader";
+import {
+  countsAsPress,
+  drillSolved,
+  parseDrillStart,
+  TEXT_DRILLS,
+} from "../model/drills";
 import {
   cn,
   detectLayoutFromChar,
@@ -65,6 +72,12 @@ export function DualWorkspace({
 
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const [replaceFrom, setReplaceFrom] = useState("");
+  const [replaceTo, setReplaceTo] = useState("");
+  const replaceFromRef = useRef<HTMLInputElement | null>(null);
+  const [pressCount, setPressCount] = useState(0);
+  const masterPresses = level.masterPresses;
 
   // Специальные флаги для уровней Блокнота
   const flagsRef = useRef({
@@ -120,6 +133,10 @@ export function DualWorkspace({
   const setupLevel = useCallback(() => {
     setFindOpen(false);
     setFindQuery("");
+    setReplaceOpen(false);
+    setReplaceFrom("");
+    setReplaceTo("");
+    setPressCount(0);
     flagsRef.current.np2SelectedAll = false;
     flagsRef.current.np4CutDone = false;
     flagsRef.current.np7CtrlBackspace = 0;
@@ -245,8 +262,17 @@ export function DualWorkspace({
         selStart = 6;
         selEnd = 6;
         break;
-      default:
+      default: {
+        const d = TEXT_DRILLS[level.id];
+        if (d) {
+          const parsed = parseDrillStart(d.start);
+          src = d.source;
+          ed = parsed.text;
+          selStart = parsed.cursor;
+          selEnd = parsed.cursor;
+        }
         break;
+      }
     }
 
     const finalStart =
@@ -364,6 +390,11 @@ export function DualWorkspace({
           passed =
             flagsRef.current.np16SavedText === val && /\b245\b/.test(val);
           break;
+        default: {
+          const d = TEXT_DRILLS[level.id];
+          if (d) passed = drillSolved(d, val);
+          break;
+        }
       }
 
       if (passed) {
@@ -372,6 +403,63 @@ export function DualWorkspace({
     },
     [isSolved, level.id, onSolved]
   );
+
+  // Ctrl + H: окно «Заменить» (в браузере это история — перехватываем)
+  useEffect(() => {
+    const handleReplaceShortcut = (e: KeyboardEvent) => {
+      if (!((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyH")) return;
+      e.preventDefault();
+      if (isSolved) return;
+      onStartTimer();
+      setFindOpen(false);
+      setReplaceOpen(true);
+      requestAnimationFrame(() => {
+        replaceFromRef.current?.focus();
+        replaceFromRef.current?.select();
+      });
+    };
+    window.addEventListener("keydown", handleReplaceShortcut);
+    return () => window.removeEventListener("keydown", handleReplaceShortcut);
+  }, [isSolved, onStartTimer]);
+
+  // Счётчик нажатий для уровней с целью «Мастер»
+  useEffect(() => {
+    if (!masterPresses) return;
+    const count = (e: KeyboardEvent) => {
+      if (countsAsPress(e)) setPressCount((n) => n + 1);
+    };
+    window.addEventListener("keydown", count, true);
+    return () => window.removeEventListener("keydown", count, true);
+  }, [masterPresses]);
+
+  // Похвала за скорость: уровень пройден не дольше цели «Мастер»
+  const masterToastLevelRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isSolved || !masterPresses || masterToastLevelRef.current === level.id) return;
+    masterToastLevelRef.current = level.id;
+    if (pressCount <= masterPresses) {
+      toast.success(`Мастер! Всего ${pressCount} нажат. (цель — ${masterPresses})`);
+    } else {
+      toast(`Готово за ${pressCount} нажат. Мастера можно пройти за ${masterPresses}.`);
+    }
+  }, [isSolved, masterPresses, pressCount, level.id]);
+
+  const replaceAll = () => {
+    const from = replaceFrom;
+    if (!from) return;
+    const parts = editorText.split(from);
+    if (parts.length < 2) {
+      addLog(`«${from}» не найдено`);
+      return;
+    }
+    const next = parts.join(replaceTo);
+    setUndoStack((prev) => [...prev.slice(-59), { value: next, start: 0, end: 0 }]);
+    setRedoStack([]);
+    applyEditorSelection(next, 0, 0);
+    setReplaceOpen(false);
+    addLog(`Заменено: ${parts.length - 1} шт. (Ctrl+H)`);
+    checkLevelCompletion(next, 0, 0);
+  };
 
   // Ctrl + S: «сохраняем» файл (и не даём браузеру открыть диалог сохранения страницы)
   useEffect(() => {
@@ -607,6 +695,22 @@ export function DualWorkspace({
           <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
             <PenLine className="h-4 w-4 text-success" />
             <span>Рабочий Блокнот</span>
+            {masterPresses !== undefined && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[11.5px] font-medium",
+                  pressCount <= masterPresses
+                    ? "bg-success/15 text-success"
+                    : "bg-warning/15 text-warning"
+                )}
+                title="Сколько клавиш вы нажали. Уложитесь в цель — получите значок «Мастер»."
+              >
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                {isSolved && pressCount <= masterPresses
+                  ? `Мастер! ${pressCount} нажат.`
+                  : `Нажатий: ${pressCount} · Мастер ≤ ${masterPresses}`}
+              </span>
+            )}
             {level.id === "np16" && (
               <span
                 className={cn(
@@ -652,6 +756,55 @@ export function DualWorkspace({
             </span>
           </div>
         )}
+        {replaceOpen && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-bg-elevated px-3.5 py-2">
+            <Replace className="h-4 w-4 text-text-secondary" aria-hidden="true" />
+            <input
+              ref={replaceFromRef}
+              type="text"
+              aria-label="Найти"
+              value={replaceFrom}
+              onChange={(e) => setReplaceFrom(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setReplaceOpen(false);
+                  editorRef.current?.focus();
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  replaceAll();
+                }
+              }}
+              placeholder="Найти"
+              className="h-8 w-36 rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
+            />
+            <input
+              type="text"
+              aria-label="Заменить на"
+              value={replaceTo}
+              onChange={(e) => setReplaceTo(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setReplaceOpen(false);
+                  editorRef.current?.focus();
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  replaceAll();
+                }
+              }}
+              placeholder="Заменить на"
+              className="h-8 w-36 rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
+            />
+            <button
+              type="button"
+              onClick={replaceAll}
+              className="h-8 rounded-md bg-accent px-3 text-xs font-semibold text-white hover:bg-accent-hover"
+            >
+              Заменить все (Enter)
+            </button>
+          </div>
+        )}
         {findOpen && findResult.converted && findMatchesCount > 0 && (
           <p className="border-b border-border-subtle bg-warning/10 px-3.5 py-1.5 text-xs text-warning">
             Включена русская раскладка — ищу «{ruToLatin(findQuery.trim())}». Переключить: Alt + Shift.
@@ -668,6 +821,9 @@ export function DualWorkspace({
           onKeyUp={handleEditorSelectOrKeyUp}
           onSelect={handleEditorSelectOrKeyUp}
           onMouseUp={handleEditorSelectOrKeyUp}
+          onMouseDown={() => {
+            if (masterPresses) setPressCount((n) => n + 1);
+          }}
           onCopy={() => {
             onStartTimer();
             const el = editorRef.current;

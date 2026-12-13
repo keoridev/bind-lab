@@ -31,6 +31,8 @@ export const TopicLevelSchema = z.object({
   life: z.string().min(1),
   comboLabel: z.string().min(1),
   keys: z.array(KeyTokenSchema).min(1),
+  /** Уровни правки текста: уложился в столько нажатий — получаешь значок «Мастер» */
+  masterPresses: z.number().int().min(1).optional(),
   initialCursorPos: z.number().int().min(0).optional(),
   initialSelectionStart: z.number().int().min(0).optional(),
   initialSelectionEnd: z.number().int().min(0).optional(),
