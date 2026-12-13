@@ -571,7 +571,7 @@ const RAW_LEVELS: TopicLevel[] = [
     ],
   },
 
-  // ==================== WINDOWS (10) ====================
+  // ==================== WINDOWS (14) ====================
   {
     id: "win1",
     topic: "windows",
@@ -701,6 +701,59 @@ const RAW_LEVELS: TopicLevel[] = [
     keys: [
       { id: "alt", label: "Alt" },
       { id: "F4", label: "F4" },
+    ],
+  },
+  {
+    id: "win11",
+    topic: "windows",
+    order: 11,
+    title: "Снимок части экрана",
+    desc: "Сделайте скриншот выбранной области комбинацией Win + Shift + S (или Alt + Shift + S).",
+    life: "Так быстро сохраняют задание с экрана, ошибку в игре или кадр из видеоурока, чтобы показать учителю.",
+    comboLabel: "Win + Shift + S",
+    keys: [
+      { id: "meta", label: "Win", clickable: true },
+      { id: "shift", label: "Shift" },
+      { id: "KeyS", label: "S" },
+    ],
+  },
+  {
+    id: "win12",
+    topic: "windows",
+    order: 12,
+    title: "Заблокировать компьютер",
+    desc: "Уходя от компьютера, заблокируйте его: Win + L. Здесь нажмите кейкап Win и L или Alt + L — настоящий Win + L заблокирует ваш компьютер по-настоящему.",
+    life: "Никто не прочитает вашу переписку и не испортит проект, пока вы отошли.",
+    comboLabel: "Win + L",
+    keys: [
+      { id: "meta", label: "Win", clickable: true },
+      { id: "KeyL", label: "L" },
+    ],
+  },
+  {
+    id: "win13",
+    topic: "windows",
+    order: 13,
+    title: "Окно на половину экрана",
+    desc: "Прижмите «Проводник» к левой половине экрана комбинацией Win + ← (или Alt + ←), чтобы рядом поместился доклад.",
+    life: "Два окна рядом: слева картинки, справа доклад — не нужно переключаться туда-сюда.",
+    comboLabel: "Win + ←",
+    keys: [
+      { id: "meta", label: "Win", clickable: true },
+      { id: "ArrowLeft", label: "←" },
+    ],
+  },
+  {
+    id: "win14",
+    topic: "windows",
+    order: 14,
+    title: "Панель эмодзи",
+    desc: "Откройте панель смайликов комбинацией Win + . (точка) или Alt + . (клавиша с точкой и буквой Ю).",
+    life: "Смайлики и значки в любом сообщении или презентации без поиска в интернете.",
+    comboLabel: "Win + .",
+    keys: [
+      { id: "meta", label: "Win", clickable: true },
+      { id: "Period", label: "." },
     ],
   },
 

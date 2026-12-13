@@ -23,6 +23,8 @@ interface OSWindow {
   title: string;
   minimized: boolean;
   maximized: boolean;
+  /** Окно прижато к половине экрана (Win + ← / →) */
+  snap?: "left" | "right";
   x: number;
   y: number;
   content: string[];
@@ -57,6 +59,7 @@ export function WindowsSimulator({
   const [clockText, setClockText] = useState(getCurrentClock);
   const [dateText] = useState(getCurrentDateRu);
   const [desktopLayout, setDesktopLayout] = useState<KeyboardLayout>("RU");
+  const [locked, setLocked] = useState(false);
   const runInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetaHintRef = useRef(false);
 
@@ -108,7 +111,11 @@ export function WindowsSimulator({
   }, []);
 
   const checkSolved = useCallback(
-    (nextWindows: OSWindow[], nextActiveId: string | null) => {
+    (
+      nextWindows: OSWindow[],
+      nextActiveId: string | null,
+      extra?: { locked?: boolean }
+    ) => {
       if (isSolved) return;
       let passed = false;
 
@@ -152,6 +159,22 @@ export function WindowsSimulator({
         case "win10":
           passed = !nextWindows.some((w) => w.id === "banner");
           break;
+        case "win11":
+          passed = nextWindows.some((w) => w.id === "snip" && !w.minimized);
+          break;
+        case "win12":
+          passed = Boolean(extra?.locked);
+          break;
+        case "win13":
+          passed = nextWindows.some(
+            (w) => w.id === "explorer" && w.snap === "left" && !w.minimized
+          );
+          break;
+        case "win14":
+          passed = nextWindows.some(
+            (w) => w.id === "emoji_panel" && !w.minimized
+          );
+          break;
       }
 
       if (passed) onSolved();
@@ -162,6 +185,7 @@ export function WindowsSimulator({
   // Начальное состояние окон для каждого уровня Windows
   useEffect(() => {
     setRunCommand("");
+    setLocked(false);
     setStatusLine("Рабочий стол активен");
     pendingMetaHintRef.current = false;
 
@@ -240,6 +264,29 @@ export function WindowsSimulator({
         ]);
         setActiveWinId("explorer");
         break;
+      case "win13":
+        setWindows([
+          {
+            id: "notes",
+            title: "Доклад о планетах",
+            minimized: false,
+            maximized: false,
+            x: 330,
+            y: 30,
+            content: ["Марс — четвёртая планета от Солнца..."],
+          },
+          {
+            id: "explorer",
+            title: "Проводник",
+            minimized: false,
+            maximized: false,
+            x: 110,
+            y: 16,
+            content: ["Картинки", "mars.jpg", "jupiter.jpg"],
+          },
+        ]);
+        setActiveWinId("explorer");
+        break;
       case "win10":
         setWindows([
           {
@@ -305,6 +352,12 @@ export function WindowsSimulator({
       if (e.key.length === 1 && /[а-яА-ЯёЁa-zA-Z]/.test(e.key)) {
         setDesktopLayout((prev) => detectLayoutFromChar(e.key, prev));
       }
+      if (locked) {
+        e.preventDefault();
+        setLocked(false);
+        setStatusLine("С возвращением! Компьютер разблокирован");
+        return;
+      }
       if (isSolved) return;
 
       const ctrl = e.ctrlKey || virtualModifiers.ctrl;
@@ -365,6 +418,60 @@ export function WindowsSimulator({
           "1. SYS-8492-ALPHA",
           "2. https://docs.dev",
           "3. Привет World",
+        ]);
+        return;
+      }
+
+      if (winPressed && shift && e.code === "KeyS") {
+        e.preventDefault();
+        pendingMetaHintRef.current = false;
+        onStartTimer();
+        openOSWindow("snip", "Ножницы — снимок экрана", [
+          "Выделите рамкой нужную часть экрана",
+          "Снимок уже в буфере: вставьте его в документ через Ctrl + V",
+        ]);
+        return;
+      }
+
+      if (winPressed && e.code === "KeyL") {
+        e.preventDefault();
+        pendingMetaHintRef.current = false;
+        onStartTimer();
+        setLocked(true);
+        setStatusLine("Компьютер заблокирован (Win + L)");
+        checkSolved(windows, activeWinId, { locked: true });
+        return;
+      }
+
+      if (winPressed && (e.code === "ArrowLeft" || e.code === "ArrowRight")) {
+        e.preventDefault();
+        pendingMetaHintRef.current = false;
+        onStartTimer();
+        if (!activeWinId) return;
+        const side = e.code === "ArrowLeft" ? "left" : "right";
+        setWindows((prev) => {
+          const next = prev.map((w) =>
+            w.id === activeWinId
+              ? { ...w, maximized: false, minimized: false, snap: side as OSWindow["snap"] }
+              : w
+          );
+          checkSolved(next, activeWinId);
+          return next;
+        });
+        setStatusLine(
+          side === "left" ? "Окно прижато к левой половине экрана" : "Окно прижато к правой половине экрана"
+        );
+        return;
+      }
+
+      if (winPressed && e.code === "Period") {
+        e.preventDefault();
+        pendingMetaHintRef.current = false;
+        onStartTimer();
+        openOSWindow("emoji_panel", "Эмодзи", [
+          "😀 😂 😍 🤔 😎 🥳",
+          "👍 👏 🙌 💪 ✌️ 🤝",
+          "📚 ✏️ 🧮 🔬 🎨 ⚽",
         ]);
         return;
       }
@@ -458,6 +565,7 @@ export function WindowsSimulator({
     };
   }, [
     isSolved,
+    locked,
     level.keys,
     virtualModifiers,
     activeWinId,
@@ -624,7 +732,14 @@ export function WindowsSimulator({
               style={
                 win.maximized
                   ? { left: 0, top: 0, width: "100%", height: "100%" }
-                  : { left: win.x, top: win.y, width: 290 }
+                  : win.snap
+                    ? {
+                        left: win.snap === "left" ? 0 : "50%",
+                        top: 0,
+                        width: "50%",
+                        height: "100%",
+                      }
+                    : { left: win.x, top: win.y, width: 290 }
               }
               className={cn(
                 "absolute overflow-hidden rounded-[10px] border bg-bg-card/95 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-shadow",
@@ -635,7 +750,7 @@ export function WindowsSimulator({
             >
               <div
                 onMouseDown={(e) => {
-                  if (win.maximized) return;
+                  if (win.maximized || win.snap) return;
                   dragRef.current = {
                     winId: win.id,
                     startX: e.clientX,
@@ -755,6 +870,23 @@ export function WindowsSimulator({
             </div>
           );
         })}
+
+        {locked && (
+          <button
+            type="button"
+            onClick={() => {
+              setLocked(false);
+              setStatusLine("С возвращением! Компьютер разблокирован");
+            }}
+            className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[linear-gradient(160deg,var(--bl-accent-faint),var(--bl-accent))] text-white"
+          >
+            <span className="font-mono text-5xl font-bold tracking-tight">{clockText}</span>
+            <span className="text-sm capitalize opacity-90">{dateText}</span>
+            <span className="mt-4 rounded-full bg-black/25 px-4 py-1.5 text-xs">
+              🔒 Компьютер заблокирован. Нажмите любую клавишу или кликните, чтобы войти
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Реалистичная панель задач Windows */}
