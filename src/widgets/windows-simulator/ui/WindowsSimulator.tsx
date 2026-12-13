@@ -37,7 +37,7 @@ import { getCurrentClock, getCurrentDateRu } from "../lib/clock";
 import { isUnlockKey } from "../lib/lock";
 import { searchApps } from "../lib/searchApps";
 
-/** Клавиши симуляции Win, которые браузер иначе обработал бы сам (Alt + ← — «Назад»). */
+/** Значки панели эмодзи (вместо настоящих эмодзи — иконки) */
 const EMOJI_PANEL_ICONS = [
   { Icon: Smile, label: "Улыбка" },
   { Icon: Laugh, label: "Смех" },
@@ -53,6 +53,7 @@ const EMOJI_PANEL_ICONS = [
   { Icon: Lock, label: "Замок" },
 ];
 
+/** Клавиши симуляции Win, которые браузер иначе обработал бы сам (Alt + ← — «Назад»). */
 const WIN_SIM_CODES = new Set(["ArrowLeft", "ArrowRight", "Period", "KeyL"]);
 
 interface OSWindow {
@@ -878,6 +879,11 @@ export function WindowsSimulator({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          e.preventDefault();
+                          setWindows((prev) => prev.filter((w) => w.id !== "win_search"));
+                          return;
+                        }
                         if (e.key !== "Enter") return;
                         e.preventDefault();
                         const [app] = searchApps(searchQuery);

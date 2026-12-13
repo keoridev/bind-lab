@@ -76,6 +76,8 @@ export function DualWorkspace({
   const [replaceFrom, setReplaceFrom] = useState("");
   const [replaceTo, setReplaceTo] = useState("");
   const replaceFromRef = useRef<HTMLInputElement | null>(null);
+  const replaceToRef = useRef<HTMLInputElement | null>(null);
+  const masterToastLevelRef = useRef<string | null>(null);
   const [pressCount, setPressCount] = useState(0);
   const masterPresses = level.masterPresses;
 
@@ -137,6 +139,7 @@ export function DualWorkspace({
     setReplaceFrom("");
     setReplaceTo("");
     setPressCount(0);
+    masterToastLevelRef.current = null;
     flagsRef.current.np2SelectedAll = false;
     flagsRef.current.np4CutDone = false;
     flagsRef.current.np7CtrlBackspace = 0;
@@ -408,8 +411,10 @@ export function DualWorkspace({
   useEffect(() => {
     const handleReplaceShortcut = (e: KeyboardEvent) => {
       if (!((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyH")) return;
+      // В браузере Ctrl + H — история; не даём ей открыться ни на одном уровне
       e.preventDefault();
-      if (isSolved) return;
+      // Замена — приём уровня np26: на других уровнях она решала бы задачу в обход нужного сочетания
+      if (isSolved || level.id !== "np26") return;
       onStartTimer();
       setFindOpen(false);
       setReplaceOpen(true);
@@ -420,20 +425,19 @@ export function DualWorkspace({
     };
     window.addEventListener("keydown", handleReplaceShortcut);
     return () => window.removeEventListener("keydown", handleReplaceShortcut);
-  }, [isSolved, onStartTimer]);
+  }, [isSolved, level.id, onStartTimer]);
 
   // Счётчик нажатий для уровней с целью «Мастер»
   useEffect(() => {
-    if (!masterPresses) return;
+    if (!masterPresses || isSolved) return;
     const count = (e: KeyboardEvent) => {
       if (countsAsPress(e)) setPressCount((n) => n + 1);
     };
     window.addEventListener("keydown", count, true);
     return () => window.removeEventListener("keydown", count, true);
-  }, [masterPresses]);
+  }, [masterPresses, isSolved]);
 
   // Похвала за скорость: уровень пройден не дольше цели «Мастер»
-  const masterToastLevelRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isSolved || !masterPresses || masterToastLevelRef.current === level.id) return;
     masterToastLevelRef.current = level.id;
@@ -771,8 +775,9 @@ export function DualWorkspace({
                   setReplaceOpen(false);
                   editorRef.current?.focus();
                 } else if (e.key === "Enter") {
+                  // Сначала заполняем «Заменить на», иначе Enter стёр бы все найденные слова
                   e.preventDefault();
-                  replaceAll();
+                  replaceToRef.current?.focus();
                 }
               }}
               placeholder="Найти"
@@ -780,6 +785,7 @@ export function DualWorkspace({
             />
             <input
               type="text"
+              ref={replaceToRef}
               aria-label="Заменить на"
               value={replaceTo}
               onChange={(e) => setReplaceTo(e.target.value)}
@@ -821,9 +827,7 @@ export function DualWorkspace({
           onKeyUp={handleEditorSelectOrKeyUp}
           onSelect={handleEditorSelectOrKeyUp}
           onMouseUp={handleEditorSelectOrKeyUp}
-          onMouseDown={() => {
-            if (masterPresses) setPressCount((n) => n + 1);
-          }}
+
           onCopy={() => {
             onStartTimer();
             const el = editorRef.current;

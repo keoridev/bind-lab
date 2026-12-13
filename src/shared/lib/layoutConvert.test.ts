@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesIgnoringLayout, ruToLatin } from "./layoutConvert";
+import { latinToRu, matchesIgnoringLayout, ruToLatin } from "./layoutConvert";
 
 describe("перевод раскладки", () => {
   it("русские буквы на месте латинских", () => {
@@ -11,5 +11,11 @@ describe("перевод раскладки", () => {
     expect(matchesIgnoringLayout("фзш", "API")).toBe(true);
     expect(matchesIgnoringLayout("Api", "API")).toBe(true);
     expect(matchesIgnoringLayout("АПИ", "API")).toBe(false);
+  });
+});
+
+describe("обратный перевод раскладки", () => {
+  it("латиница на месте русских букв", () => {
+    expect(latinToRu("rfkmr")).toBe("кальк");
   });
 });
