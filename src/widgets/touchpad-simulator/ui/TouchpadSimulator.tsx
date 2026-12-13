@@ -107,7 +107,7 @@ export function TouchpadSimulator({
                 className={cn(
                   "h-3.5 w-3.5 rounded-full border transition-all duration-150",
                   activeFingers >= num
-                    ? "scale-125 border-accent bg-accent shadow-[0_0_12px_rgba(99,102,241,0.6)]"
+                    ? "scale-125 border-accent bg-accent shadow-[0_0_12px_color-mix(in_oklab,var(--bl-accent)_60%,transparent)]"
                     : "border-border-strong bg-bg-card"
                 )}
               />

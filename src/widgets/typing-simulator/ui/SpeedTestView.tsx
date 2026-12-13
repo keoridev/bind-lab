@@ -586,8 +586,8 @@ export function SpeedTestView() {
             >
               <defs>
                 <linearGradient id="speedGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366F1" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#6366F1" stopOpacity="0.02" />
+                  <stop offset="0%" stopColor="var(--bl-accent)" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="var(--bl-accent)" stopOpacity="0.02" />
                 </linearGradient>
               </defs>
 
@@ -596,7 +596,7 @@ export function SpeedTestView() {
                 y1={chartSvg.height - chartSvg.padY}
                 x2={chartSvg.width - chartSvg.padX}
                 y2={chartSvg.height - chartSvg.padY}
-                stroke="#27272A"
+                stroke="var(--bl-border-subtle)"
                 strokeWidth="1"
               />
               <line
@@ -604,7 +604,7 @@ export function SpeedTestView() {
                 y1={chartSvg.padY}
                 x2={chartSvg.width - chartSvg.padX}
                 y2={chartSvg.padY}
-                stroke="#27272A"
+                stroke="var(--bl-border-subtle)"
                 strokeDasharray="4 4"
                 strokeWidth="1"
               />
@@ -612,7 +612,7 @@ export function SpeedTestView() {
               <path d={chartSvg.areaPath} fill="url(#speedGrad)" />
               <polyline
                 fill="none"
-                stroke="#818CF8"
+                stroke="var(--bl-accent-soft)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -625,8 +625,8 @@ export function SpeedTestView() {
                   cx={pt.x}
                   cy={pt.y}
                   r="3"
-                  fill="#FAFAFA"
-                  stroke="#6366F1"
+                  fill="var(--bl-text-primary)"
+                  stroke="var(--bl-accent)"
                   strokeWidth="1.5"
                 />
               ))}

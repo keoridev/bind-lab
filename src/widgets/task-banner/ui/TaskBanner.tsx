@@ -253,9 +253,9 @@ export function TaskBanner({
         "grid grid-cols-1 items-center gap-4 rounded-[14px] border bg-bg-card shadow-card px-5 py-3.5 transition-all",
         level.topic !== "typing" && "lg:grid-cols-[1fr_auto]",
         statusKind === "success" &&
-          "border-success shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_14px_36px_-14px_rgba(16,185,129,0.25)]",
+          "border-success shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-success)_35%,transparent),0_14px_36px_-14px_color-mix(in_oklab,var(--bl-success)_25%,transparent)]",
         statusKind === "error" &&
-          "border-error shadow-[0_0_0_1px_rgba(244,63,94,0.3)]",
+          "border-error shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-error)_30%,transparent)]",
         statusKind === "idle" && "border-border-subtle"
       )}
     >

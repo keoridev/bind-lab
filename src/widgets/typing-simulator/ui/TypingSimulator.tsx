@@ -682,7 +682,7 @@ export function TypingSimulator({
                             "relative flex h-10 select-none items-center justify-center rounded-lg border font-mono text-xs font-semibold transition-all duration-75",
                             keyDef.widthClass ?? "w-10",
                             isTarget
-                              ? "scale-105 border-accent-soft bg-accent text-white shadow-[0_0_18px_rgba(99,102,241,0.85)] ring-2 ring-accent-soft/60"
+                              ? "scale-105 border-accent-soft bg-accent text-white shadow-[0_0_18px_color-mix(in_oklab,var(--bl-accent)_85%,transparent)] ring-2 ring-accent-soft/60"
                               : isCapsOn
                                 ? "border-success bg-success/20 text-success"
                                 : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong hover:bg-surface-hover",

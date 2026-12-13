@@ -510,7 +510,7 @@ export function DualWorkspace({
           }}
           onContextMenu={onContextMenuBlocked}
           aria-label="Документ-источник"
-          className="min-h-[220px] flex-1 resize-y bg-[#0C0C0F] p-4 font-mono text-[13.5px] leading-[1.65] text-[#D4D4D8] outline-none focus:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.45)]"
+          className="min-h-[220px] flex-1 resize-y bg-bg-elevated p-4 font-mono text-[13.5px] leading-[1.65] text-text-primary outline-none focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]"
         />
 
         <div className="flex items-center justify-between border-t border-border-subtle bg-bg-elevated px-3.5 py-2 text-[11.5px] text-text-secondary">
@@ -526,7 +526,7 @@ export function DualWorkspace({
         className={cn(
           "flex flex-col overflow-hidden rounded-[14px] border bg-bg-card shadow-card transition-all",
           isSolved
-            ? "border-success shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_38px_-16px_rgba(16,185,129,0.25)]"
+            ? "border-success shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-success)_35%,transparent),0_16px_38px_-16px_color-mix(in_oklab,var(--bl-success)_25%,transparent)]"
             : "border-border-subtle"
         )}
       >
@@ -598,7 +598,7 @@ export function DualWorkspace({
           onContextMenu={onContextMenuBlocked}
           placeholder="Кликните сюда и работайте с клавиатуры..."
           aria-label="Рабочий Блокнот"
-          className="min-h-[220px] flex-1 resize-y bg-bg-primary p-4 font-mono text-[13.5px] leading-[1.65] text-text-primary placeholder-text-muted outline-none focus:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.45)]"
+          className="min-h-[220px] flex-1 resize-y bg-bg-primary p-4 font-mono text-[13.5px] leading-[1.65] text-text-primary placeholder-text-muted outline-none focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]"
         />
 
         {/* Телеметрия */}
@@ -611,7 +611,7 @@ export function DualWorkspace({
                   layout === "RU" &&
                     "border-accent/50 bg-accent/15 text-accent-faint",
                   layout === "EN" &&
-                    "border-success/50 bg-success/15 text-[#D1FAE5]",
+                    "border-success/50 bg-success/15 text-success",
                   !layout &&
                     "border-border-subtle bg-bg-primary text-text-secondary"
                 )}

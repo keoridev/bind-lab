@@ -207,7 +207,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
                 className={cn(
                   "inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors",
                   isFullscreenLocked
-                    ? "border-success/50 bg-success/15 text-[#D1FAE5]"
+                    ? "border-success/50 bg-success/15 text-success"
                     : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
                 )}
               >
@@ -261,7 +261,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
                     className={cn(
                       "h-7 min-w-7 rounded-lg border px-2 font-mono text-xs font-semibold transition-all",
                       isCurrent &&
-                        "border-accent bg-accent text-white shadow-[0_0_12px_rgba(99,102,241,0.45)]",
+                        "border-accent bg-accent text-white shadow-[0_0_12px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]",
                       !isCurrent &&
                         isDone &&
                         "border-success/50 bg-success/15 text-success hover:bg-success/25",

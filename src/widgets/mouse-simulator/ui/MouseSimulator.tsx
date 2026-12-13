@@ -175,26 +175,26 @@ export function MouseSimulator({
               width="70"
               height="108"
               rx="34"
-              fill="#111114"
-              stroke="#3F3F46"
+              fill="var(--bl-bg-card)"
+              stroke="var(--bl-border-strong)"
               strokeWidth="2.5"
             />
             {/* ЛКМ */}
             <path
               d="M 45 7 L 45 50 L 11 50 L 11 40 C 11 20 24 7 45 7 Z"
               fill={
-                activePart === "lmb" ? "rgba(99,102,241,0.55)" : "#1E1E24"
+                activePart === "lmb" ? "color-mix(in oklab, var(--bl-accent) 55%, transparent)" : "var(--bl-surface-hover)"
               }
-              stroke={activePart === "lmb" ? "#818CF8" : "#3F3F46"}
+              stroke={activePart === "lmb" ? "var(--bl-accent-soft)" : "var(--bl-border-strong)"}
               strokeWidth="1.5"
             />
             {/* ПКМ */}
             <path
               d="M 45 7 L 45 50 L 79 50 L 79 40 C 79 20 66 7 45 7 Z"
               fill={
-                activePart === "rmb" ? "rgba(16,185,129,0.55)" : "#1E1E24"
+                activePart === "rmb" ? "color-mix(in oklab, var(--bl-success) 55%, transparent)" : "var(--bl-surface-hover)"
               }
-              stroke={activePart === "rmb" ? "#34D399" : "#3F3F46"}
+              stroke={activePart === "rmb" ? "var(--bl-success)" : "var(--bl-border-strong)"}
               strokeWidth="1.5"
             />
             {/* Колёсико (СКМ) */}
@@ -204,15 +204,15 @@ export function MouseSimulator({
               width="12"
               height="24"
               rx="6"
-              fill={activePart === "wheel" ? "#F59E0B" : "#27272A"}
-              stroke={activePart === "wheel" ? "#FCD34D" : "#52525B"}
+              fill={activePart === "wheel" ? "var(--bl-warning)" : "var(--bl-border-subtle)"}
+              stroke={activePart === "wheel" ? "var(--bl-warning)" : "var(--bl-text-faint)"}
               strokeWidth="1.5"
             />
             <text
               x="26"
               y="39"
               textAnchor="middle"
-              fill="#FAFAFA"
+              fill="var(--bl-text-primary)"
               fontSize="8.5"
               fontFamily="JetBrains Mono, monospace"
             >
@@ -222,7 +222,7 @@ export function MouseSimulator({
               x="64"
               y="39"
               textAnchor="middle"
-              fill="#FAFAFA"
+              fill="var(--bl-text-primary)"
               fontSize="8.5"
               fontFamily="JetBrains Mono, monospace"
             >
@@ -321,7 +321,7 @@ export function MouseSimulator({
                     width: TARGET_POSITIONS[targetIdx].size,
                     height: TARGET_POSITIONS[targetIdx].size,
                   }}
-                  className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent bg-accent/25 text-text-primary shadow-[0_0_20px_rgba(99,102,241,0.45)] transition-transform hover:scale-105 active:scale-95"
+                  className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent bg-accent/25 text-text-primary shadow-[0_0_20px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)] transition-transform hover:scale-105 active:scale-95"
                 >
                   <Crosshair className="h-4 w-4" />
                 </button>
@@ -564,7 +564,7 @@ export function MouseSimulator({
                       "inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white",
                       ms6ReachedBottom
                         ? "bg-success hover:bg-success-strong"
-                        : "bg-accent hover:bg-[#4F46E5]"
+                        : "bg-accent hover:bg-accent-hover"
                     )}
                   >
                     <Check className="h-3.5 w-3.5" />

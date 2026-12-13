@@ -470,7 +470,7 @@ export function WindowsSimulator({
   ]);
 
   return (
-    <section className="flex h-[350px] flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-[#0B0D14]">
+    <section className="flex h-[350px] flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-elevated">
       {/* Верхняя строка статуса + баннер эмуляции Win */}
       <div
         className={cn(
@@ -493,7 +493,7 @@ export function WindowsSimulator({
             className={cn(
               "h-6 rounded-md border px-2 text-[11px] font-medium transition-colors",
               winStickyActive
-                ? "border-accent bg-accent text-white shadow-[0_0_12px_rgba(99,102,241,0.45)]"
+                ? "border-accent bg-accent text-white shadow-[0_0_12px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]"
                 : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
             )}
           >
@@ -510,9 +510,9 @@ export function WindowsSimulator({
         onContextMenu={onContextMenuBlocked}
         className="relative flex-1 overflow-hidden p-4"
         style={{
-          backgroundColor: "#0D101B",
+          backgroundColor: "var(--bl-bg-elevated)",
           backgroundImage:
-            "radial-gradient(ellipse 75% 70% at 25% 25%, rgba(99, 102, 241, 0.24), transparent 65%), radial-gradient(ellipse 65% 65% at 82% 80%, rgba(56, 189, 248, 0.14), transparent 60%), radial-gradient(circle at 50% 50%, rgba(30, 32, 48, 0.7), #0B0D14)",
+            "radial-gradient(ellipse 75% 70% at 25% 25%, color-mix(in oklab, var(--bl-accent) 24%, transparent), transparent 65%), radial-gradient(ellipse 65% 65% at 82% 80%, color-mix(in oklab, var(--bl-topic-windows) 14%, transparent), transparent 60%), radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--bl-bg-card) 70%, transparent), var(--bl-bg-elevated))",
         }}
       >
         {/* Иконки рабочего стола в стиле Windows 11 */}
@@ -629,7 +629,7 @@ export function WindowsSimulator({
               className={cn(
                 "absolute overflow-hidden rounded-[10px] border bg-bg-card/95 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-sm transition-shadow",
                 isFocused
-                  ? "z-20 border-accent shadow-[0_0_0_1px_rgba(99,102,241,0.35),0_20px_44px_rgba(0,0,0,0.75)]"
+                  ? "z-20 border-accent shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_35%,transparent),0_20px_44px_rgba(0,0,0,0.75)]"
                   : "z-10 border-border-subtle"
               )}
             >
@@ -768,7 +768,7 @@ export function WindowsSimulator({
             className={cn(
               "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-all",
               winStickyActive
-                ? "border-accent bg-accent text-white shadow-[0_0_12px_rgba(99,102,241,0.55)]"
+                ? "border-accent bg-accent text-white shadow-[0_0_12px_color-mix(in_oklab,var(--bl-accent)_55%,transparent)]"
                 : "border-border-subtle bg-bg-card text-text-primary hover:border-border-strong"
             )}
           >

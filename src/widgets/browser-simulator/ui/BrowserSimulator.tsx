@@ -943,10 +943,10 @@ export function BrowserSimulator({
       {/* Содержимое страницы */}
       <div
         onContextMenu={onContextMenuBlocked}
-        className="min-h-[280px] bg-[#0B0C12] p-5 text-sm leading-relaxed text-text-primary"
+        className="min-h-[280px] bg-bg-elevated p-5 text-sm leading-relaxed text-text-primary"
         style={{
           backgroundImage:
-            "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(99, 102, 241, 0.12), transparent 70%)",
+            "radial-gradient(ellipse 70% 50% at 50% 0%, color-mix(in oklab, var(--bl-accent) 12%, transparent), transparent 70%)",
         }}
       >
         {activeTab ? (
