@@ -15,9 +15,15 @@ import {
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
-import { cn, detectLayoutFromChar, type KeyboardLayout } from "@/shared/lib";
+import {
+  cn,
+  detectLayoutFromChar,
+  matchesIgnoringLayout,
+  type KeyboardLayout,
+} from "@/shared/lib";
 import { getCurrentClock, getCurrentDateRu } from "../lib/clock";
 import { isUnlockKey } from "../lib/lock";
+import { searchApps } from "../lib/searchApps";
 
 /** Клавиши симуляции Win, которые браузер иначе обработал бы сам (Alt + ← — «Назад»). */
 const WIN_SIM_CODES = new Set(["ArrowLeft", "ArrowRight", "Period", "KeyL"]);
@@ -65,6 +71,8 @@ export function WindowsSimulator({
   const [desktopLayout, setDesktopLayout] = useState<KeyboardLayout>("RU");
   const [locked, setLocked] = useState(false);
   const runInputRef = useRef<HTMLInputElement | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetaHintRef = useRef(false);
 
   const dragRef = useRef<{
@@ -151,9 +159,7 @@ export function WindowsSimulator({
           );
           break;
         case "win8":
-          passed = nextWindows.some(
-            (w) => w.id === "win_search" && !w.minimized
-          );
+          passed = nextWindows.some((w) => w.id === "calc" && !w.minimized);
           break;
         case "win9":
           passed = nextWindows.some(
@@ -189,6 +195,7 @@ export function WindowsSimulator({
   // Начальное состояние окон для каждого уровня Windows
   useEffect(() => {
     setRunCommand("");
+    setSearchQuery("");
     setLocked(false);
     setStatusLine("Рабочий стол активен");
     pendingMetaHintRef.current = false;
@@ -486,10 +493,9 @@ export function WindowsSimulator({
         e.preventDefault();
         pendingMetaHintRef.current = false;
         onStartTimer();
-        openOSWindow("win_search", "Поиск Windows", [
-          "Приложения: Блокнот, Проводник, Терминал",
-          "Документы: Отчет.txt",
-        ]);
+        setSearchQuery("");
+        openOSWindow("win_search", "Поиск Windows", []);
+        requestAnimationFrame(() => searchInputRef.current?.focus());
         return;
       }
 
@@ -829,7 +835,46 @@ export function WindowsSimulator({
               </div>
 
               <div className="flex flex-col gap-1.5 p-2.5 text-xs text-text-secondary">
-                {win.id === "run_dialog" ? (
+                {win.id === "win_search" ? (
+                  <>
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter") return;
+                        e.preventDefault();
+                        const [app] = searchApps(searchQuery);
+                        if (!searchQuery.trim() || !app) {
+                          onMistake("Напечатайте начало названия программы, например «кальк»");
+                          return;
+                        }
+                        onStartTimer();
+                        setWindows((prev) => prev.filter((w) => w.id !== "win_search"));
+                        openOSWindow(app.id, app.title, app.content);
+                      }}
+                      placeholder="Начните печатать название программы…"
+                      className="h-8 w-full rounded-md border border-border-strong bg-bg-primary px-2.5 text-xs text-text-primary outline-none focus:border-accent"
+                    />
+                    <span className="text-[11px] text-text-muted">
+                      {searchQuery.trim() ? "Лучшее совпадение — Enter, чтобы открыть:" : "Программы:"}
+                    </span>
+                    {searchApps(searchQuery).map((app, idx) => (
+                      <div
+                        key={app.id}
+                        className={cn(
+                          "rounded-md border px-2.5 py-1.5 text-[11px]",
+                          idx === 0 && searchQuery.trim()
+                            ? "border-accent bg-accent/10 font-semibold text-text-primary"
+                            : "border-border-subtle bg-bg-primary text-text-primary"
+                        )}
+                      >
+                        {app.title}
+                      </div>
+                    ))}
+                  </>
+                ) : win.id === "run_dialog" ? (
                   <>
                     <span>Введите имя программы (notepad) и нажмите Enter:</span>
                     <input
@@ -840,7 +885,7 @@ export function WindowsSimulator({
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
-                          if (runCommand.trim().toLowerCase() === "notepad") {
+                          if (matchesIgnoringLayout(runCommand, "notepad")) {
                             setWindows((prev) =>
                               prev.map((w) =>
                                 w.id === "run_dialog"

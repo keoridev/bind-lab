@@ -8,7 +8,13 @@ import {
 import { FileText, PenLine, Save, Search } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import { PresetToolbar } from "@/features/preset-loader";
-import { cn, detectLayoutFromChar, type KeyboardLayout } from "@/shared/lib";
+import {
+  cn,
+  detectLayoutFromChar,
+  hasCyrillic,
+  ruToLatin,
+  type KeyboardLayout,
+} from "@/shared/lib";
 
 interface NotepadWorkspaceProps {
   level: TopicLevel;
@@ -194,7 +200,7 @@ export function DualWorkspace({
         const secret = generateCode();
         flagsRef.current.np8SecretWord = secret;
         src =
-          "Нажмите Ctrl + F, найдите строку «СЕКРЕТ: ...» и оставьте в Блокноте только сам код.";
+          "Код начинается с SYS. Найдите его поиском (Ctrl + F, SYS, Enter), выделите до конца строки (Shift + End), скопируйте и оставьте в Блокноте только код.";
         ed = `Журнал Блокнота #101: запуск модуля.\nЖурнал Блокнота #102: проверка памяти.\nЖурнал Блокнота #103: СЕКРЕТ: ${secret}\nЖурнал Блокнота #104: завершение.`;
         break;
       }
@@ -488,13 +494,42 @@ export function DualWorkspace({
     setSourceSelLen(Math.abs(el.selectionEnd - el.selectionStart));
   };
 
-  const findMatchesCount = (() => {
-    const q = findQuery.trim();
-    if (!q) return 0;
-    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const matches = editorText.match(new RegExp(escaped, "gi"));
-    return matches ? matches.length : 0;
-  })();
+  // Ищем без учёта регистра; если ничего нет, а запрос набран русскими буквами — пробуем «как на английской»
+  const findPositions = (query: string = findQuery): { positions: number[]; length: number; converted: boolean } => {
+    const search = (q: string) => {
+      const out: number[] = [];
+      if (!q) return out;
+      const hay = editorText.toLowerCase();
+      const needle = q.toLowerCase();
+      let i = hay.indexOf(needle);
+      while (i !== -1) {
+        out.push(i);
+        i = hay.indexOf(needle, i + needle.length);
+      }
+      return out;
+    };
+    const q = query.trim();
+    const direct = search(q);
+    if (direct.length > 0 || !hasCyrillic(q)) return { positions: direct, length: q.length, converted: false };
+    const latin = ruToLatin(q);
+    return { positions: search(latin), length: latin.length, converted: true };
+  };
+  const findResult = findPositions(findQuery);
+  const findMatchesCount = findResult.positions.length;
+
+  const goToNextMatch = () => {
+    const { positions, length } = findResult;
+    if (positions.length === 0) return;
+    const from = editorRef.current?.selectionEnd ?? 0;
+    const next = positions.find((p) => p >= from) ?? positions[0];
+    applyEditorSelection(editorText, next, next + length);
+    addLog(`Найдено: «${editorText.slice(next, next + length)}» (Enter)`);
+  };
+
+  const closeFind = () => {
+    setFindOpen(false);
+    requestAnimationFrame(() => editorRef.current?.focus());
+  };
 
   const lineCount = editorText === "" ? 1 : editorText.split(/\r?\n/).length;
 
@@ -600,13 +635,27 @@ export function DualWorkspace({
               type="text"
               value={findQuery}
               onChange={(e) => setFindQuery(e.target.value)}
-              placeholder="Поиск в Блокноте (введите слово)..."
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  goToNextMatch();
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  closeFind();
+                }
+              }}
+              placeholder="Что найти? Enter — перейти, Esc — закрыть"
               className="h-8 flex-1 rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
             />
             <span className="font-mono text-[11.5px] text-text-secondary">
               {findMatchesCount} совп.
             </span>
           </div>
+        )}
+        {findOpen && findResult.converted && findMatchesCount > 0 && (
+          <p className="border-b border-border-subtle bg-warning/10 px-3.5 py-1.5 text-xs text-warning">
+            Включена русская раскладка — ищу «{ruToLatin(findQuery.trim())}». Переключить: Alt + Shift.
+          </p>
         )}
 
         <textarea

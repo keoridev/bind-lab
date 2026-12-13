@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
-import { cn } from "@/shared/lib";
+import { cn, hasCyrillic, matchesIgnoringLayout, ruToLatin } from "@/shared/lib";
 import { applyZoom, zoomStepForCode } from "../lib/zoom";
 import { BrowserStartPage } from "./BrowserStartPage";
 import { HighlightText } from "./HighlightText";
@@ -87,8 +87,7 @@ export function BrowserSimulator({
         }
         case "br3":
           passed =
-            snapshot.findOpen &&
-            snapshot.findQuery.trim().toUpperCase() === "API";
+            snapshot.findOpen && matchesIgnoringLayout(snapshot.findQuery, "API");
           break;
         case "br4":
           passed = snapshot.bookmarks.length >= 1;
@@ -767,9 +766,17 @@ export function BrowserSimulator({
     });
   };
 
+  // Забыли переключить раскладку: «ФЗШ» ищем как «API»
+  const effectiveFindQuery =
+    hasCyrillic(findQuery) && activeTab &&
+    ![activeTab.heading, ...activeTab.paragraphs].join(" ").toLowerCase().includes(findQuery.trim().toLowerCase())
+      ? ruToLatin(findQuery)
+      : findQuery;
+  const findConverted = effectiveFindQuery !== findQuery;
+
   const findMatchesCount = (() => {
-    if (!findOpen || !findQuery.trim() || !activeTab) return 0;
-    const escaped = findQuery
+    if (!findOpen || !effectiveFindQuery.trim() || !activeTab) return 0;
+    const escaped = effectiveFindQuery
       .trim()
       .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const fullText = [activeTab.heading, ...activeTab.paragraphs].join(" ");
@@ -1054,13 +1061,24 @@ export function BrowserSimulator({
                 incognitoOpen,
               });
             }}
-            placeholder="Поиск по странице (Ctrl + F)..."
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                setFindOpen(false);
+              }
+            }}
+            placeholder="Что найти на странице? Esc — закрыть"
             className="h-8 flex-1 rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
           />
           <span className="font-mono text-[11.5px] text-text-secondary">
             {findMatchesCount} совп.
           </span>
         </div>
+      )}
+      {findOpen && findConverted && (
+        <p className="border-b border-border-subtle bg-warning/10 px-3.5 py-1.5 text-xs text-warning">
+          Включена русская раскладка — ищу «{ruToLatin(findQuery.trim())}». Переключить: Alt + Shift.
+        </p>
       )}
 
       {/* Содержимое страницы */}
@@ -1077,7 +1095,7 @@ export function BrowserSimulator({
             <div style={{ zoom: zoom / 100 }}>
             <BrowserStartPage
               searchQuery={startSearchQuery}
-              highlightQuery={findOpen ? findQuery : ""}
+              highlightQuery={findOpen ? effectiveFindQuery : ""}
               onSearchQueryChange={setStartSearchQuery}
               onSearchSubmit={handleStartSearch}
               onOpenTile={handleOpenTile}
@@ -1094,12 +1112,12 @@ export function BrowserSimulator({
               <h3 className="text-base font-semibold text-text-primary">
                 <HighlightText
                   text={activeTab.heading}
-                  query={findOpen ? findQuery : ""}
+                  query={findOpen ? effectiveFindQuery : ""}
                 />
               </h3>
               {activeTab.paragraphs.map((p, idx) => (
                 <p key={idx} className="text-sm text-text-secondary">
-                  <HighlightText text={p} query={findOpen ? findQuery : ""} />
+                  <HighlightText text={p} query={findOpen ? effectiveFindQuery : ""} />
                 </p>
               ))}
               {activeTab.link && (
