@@ -202,8 +202,9 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                title="Полный перехват клавиш (Fullscreen)"
-                aria-label="Fullscreen"
+                title={isFullscreenLocked ? "Выйти из режима тренажёра (или зажми Esc)" : "Режим тренажёра: все клавиши работают здесь"}
+                aria-label="Режим тренажёра"
+                aria-pressed={isFullscreenLocked}
                 className={cn(
                   "inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors",
                   isFullscreenLocked

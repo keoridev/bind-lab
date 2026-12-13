@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  ArrowDown,
   Gauge,
   GraduationCap,
   Info,
@@ -793,11 +792,6 @@ export function TypingSimulator({
                               "translate-y-[2px] brightness-90"
                           )}
                         >
-                          {isTarget && (
-                            <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 animate-bounce text-text-primary">
-                              <ArrowDown className="h-3.5 w-3.5" />
-                            </span>
-                          )}
                           <span>{upperLabel}</span>
                           {keyDef.hasBump && (
                             <span

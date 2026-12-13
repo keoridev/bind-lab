@@ -9,7 +9,11 @@ import {
 import { useNavigate } from "react-router-dom";
 import { LEVELS_BY_TOPIC } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
-import { useKeyboardEngine } from "@/features/keyboard-engine";
+import {
+  CaptureModeBanner,
+  needsCaptureMode,
+  useKeyboardEngine,
+} from "@/features/keyboard-engine";
 import { ROUTES } from "@/shared/config";
 import { PageLoader } from "@/shared/ui";
 import { TaskBanner } from "@/widgets/task-banner";
@@ -141,7 +145,7 @@ export function SandboxPage() {
     [currentLevel, registerMistake]
   );
 
-  const { pressedCodes, blockContextMenu, toggleFullIntercept } =
+  const { pressedCodes, blockContextMenu, toggleFullIntercept, keysCaptured } =
     useKeyboardEngine({
       currentLevel,
       virtualModifiers,
@@ -183,6 +187,10 @@ export function SandboxPage() {
           statusKind={statusKind}
           statusText={statusText}
         />
+
+        {!keysCaptured && needsCaptureMode(currentLevel) && (
+          <CaptureModeBanner onEnable={toggleFullIntercept} />
+        )}
 
         <Suspense fallback={<PageLoader label="Загружаем модуль…" />}>
         {activeTopic === "typing" && (

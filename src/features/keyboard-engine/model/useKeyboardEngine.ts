@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { enterCaptureMode, exitCaptureMode } from "./captureMode";
 import type { TopicLevel } from "@/entities/level";
 import { useSessionStore, type VirtualModifiers } from "@/entities/session";
 import { soundSynth } from "@/shared/lib";
@@ -243,44 +244,41 @@ export function useKeyboardEngine({
     [onContextMenuBlocked]
   );
 
-  const toggleFullIntercept = useCallback(async () => {
-    const nav = navigator as Navigator & {
-      keyboard?: {
-        lock?: (keyCodes?: string[]) => Promise<void>;
-        unlock?: () => void;
-      };
-    };
+  // Режим тренажёра: весь экран + захват ВСЕХ клавиш (Win, Alt + Tab, Ctrl + W…)
+  const [keysCaptured, setKeysCaptured] = useState(false);
 
-    if (!document.fullscreenElement) {
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) setKeysCaptured(false);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const toggleFullIntercept = useCallback(async () => {
+    if (document.fullscreenElement) {
       try {
-        await document.documentElement.requestFullscreen();
-        if (nav.keyboard && typeof nav.keyboard.lock === "function") {
-          try {
-            await nav.keyboard.lock([
-              "Escape",
-              "Tab",
-              "KeyT",
-              "KeyW",
-              "KeyN",
-              "KeyR",
-              "KeyL",
-            ]);
-          } catch {
-            // Игнорируем, если браузер не поддерживает Keyboard Lock API
-          }
-        }
-      } catch {
-        toast.error("Браузер не разрешил полноэкранный режим");
-      }
-    } else {
-      try {
-        if (nav.keyboard && typeof nav.keyboard.unlock === "function") {
-          nav.keyboard.unlock();
-        }
-        await document.exitFullscreen();
+        await exitCaptureMode();
       } catch {
         // Игнорируем ошибку выхода
       }
+      setKeysCaptured(false);
+      return;
+    }
+    try {
+      const captured = await enterCaptureMode();
+      setKeysCaptured(captured);
+      if (captured) {
+        toast.success("Режим тренажёра включён", {
+          description: "Все сочетания теперь работают здесь. Выйти — зажми Esc.",
+        });
+      } else {
+        toast.warning("Браузер не отдаёт системные клавиши", {
+          description: "Откройте тренажёр в Google Chrome или Microsoft Edge, или используйте варианты с Alt.",
+        });
+      }
+    } catch {
+      toast.error("Браузер не разрешил полноэкранный режим");
     }
   }, []);
 
@@ -288,5 +286,6 @@ export function useKeyboardEngine({
     pressedCodes,
     blockContextMenu,
     toggleFullIntercept,
+    keysCaptured,
   };
 }
