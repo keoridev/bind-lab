@@ -49,11 +49,14 @@
   --color-topic-mouse-ink: var(--bl-topic-mouse-ink);
   --color-topic-touchpad-ink: var(--bl-topic-touchpad-ink);
 
-  --color-finger-pinky: var(--bl-finger-pinky);
-  --color-finger-ring: var(--bl-finger-ring);
-  --color-finger-middle: var(--bl-finger-middle);
-  --color-finger-index-left: var(--bl-finger-index-left);
-  --color-finger-index-right: var(--bl-finger-index-right);
+  --color-finger-lp: var(--bl-finger-lp);
+  --color-finger-lr: var(--bl-finger-lr);
+  --color-finger-lm: var(--bl-finger-lm);
+  --color-finger-li: var(--bl-finger-li);
+  --color-finger-ri: var(--bl-finger-ri);
+  --color-finger-rm: var(--bl-finger-rm);
+  --color-finger-rr: var(--bl-finger-rr);
+  --color-finger-rp: var(--bl-finger-rp);
   --color-finger-thumb: var(--bl-finger-thumb);
 
   --shadow-card: var(--bl-shadow-card);
@@ -99,12 +102,15 @@
   --bl-topic-mouse-ink: #c2470f;
   --bl-topic-touchpad-ink: #7440e0;
 
-  --bl-finger-pinky: #ec4899;
-  --bl-finger-ring: #f59e0b;
-  --bl-finger-middle: #10b981;
-  --bl-finger-index-left: #0ea5e9;
-  --bl-finger-index-right: #8b5cf6;
-  --bl-finger-thumb: #64748b;
+  --bl-finger-lp: #e5484d;
+  --bl-finger-lr: #f76b15;
+  --bl-finger-lm: #e2a100;
+  --bl-finger-li: #2f9e44;
+  --bl-finger-ri: #0b9fbf;
+  --bl-finger-rm: #3b6fe8;
+  --bl-finger-rr: #8b5cf6;
+  --bl-finger-rp: #d6409f;
+  --bl-finger-thumb: #7c8597;
 
   --bl-shadow-card: 0 1px 2px rgb(120 90 40 / 0.06), 0 4px 14px rgb(120 90 40 / 0.08);
 }
@@ -148,12 +154,15 @@
   --bl-topic-mouse-ink: #fb923c;
   --bl-topic-touchpad-ink: #a78bfa;
 
-  --bl-finger-pinky: #f472b6;
-  --bl-finger-ring: #fbbf24;
-  --bl-finger-middle: #34d399;
-  --bl-finger-index-left: #38bdf8;
-  --bl-finger-index-right: #a78bfa;
-  --bl-finger-thumb: #94a3b8;
+  --bl-finger-lp: #ff6b6f;
+  --bl-finger-lr: #ff8a3d;
+  --bl-finger-lm: #f5c542;
+  --bl-finger-li: #4cc46a;
+  --bl-finger-ri: #2fc6e4;
+  --bl-finger-rm: #6b93ff;
+  --bl-finger-rr: #a78bfa;
+  --bl-finger-rp: #f06ab8;
+  --bl-finger-thumb: #9aa3b5;
 
   --bl-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px rgb(0 0 0 / 0.25);
 }

@@ -13,7 +13,11 @@ export type FingerId =
 
 export interface FingerMeta {
   label: string;
+  /** «левым указательным» — для фраз «нажми … » */
+  instrumental: string;
   hand: "left" | "right" | "thumb";
+  /** CSS-переменная цвета пальца (рисунок рук) */
+  colorVar: string;
   zoneClass: string;
   dotClass: string;
   /** Следующая клавиша: насыщенный цвет пальца */
@@ -23,66 +27,84 @@ export interface FingerMeta {
 export const FINGER_META: Record<FingerId, FingerMeta> = {
   lp: {
     label: "Левый мизинец",
+    instrumental: "левым мизинцем",
     hand: "left",
-    zoneClass: "border-finger-pinky/50 bg-finger-pinky/15 text-text-primary",
-    dotClass: "bg-finger-pinky",
-    targetClass: "border-finger-pinky bg-finger-pinky/45 ring-finger-pinky/50",
+    colorVar: "--bl-finger-lp",
+    zoneClass: "border-finger-lp/70 bg-finger-lp/25 text-text-primary",
+    dotClass: "bg-finger-lp",
+    targetClass: "border-finger-lp bg-finger-lp/60 ring-finger-lp/60",
   },
   lr: {
     label: "Левый безымянный",
+    instrumental: "левым безымянным",
     hand: "left",
-    zoneClass: "border-finger-ring/50 bg-finger-ring/15 text-text-primary",
-    dotClass: "bg-finger-ring",
-    targetClass: "border-finger-ring bg-finger-ring/45 ring-finger-ring/50",
+    colorVar: "--bl-finger-lr",
+    zoneClass: "border-finger-lr/70 bg-finger-lr/25 text-text-primary",
+    dotClass: "bg-finger-lr",
+    targetClass: "border-finger-lr bg-finger-lr/60 ring-finger-lr/60",
   },
   lm: {
     label: "Левый средний",
+    instrumental: "левым средним",
     hand: "left",
-    zoneClass: "border-finger-middle/50 bg-finger-middle/15 text-text-primary",
-    dotClass: "bg-finger-middle",
-    targetClass: "border-finger-middle bg-finger-middle/45 ring-finger-middle/50",
+    colorVar: "--bl-finger-lm",
+    zoneClass: "border-finger-lm/70 bg-finger-lm/25 text-text-primary",
+    dotClass: "bg-finger-lm",
+    targetClass: "border-finger-lm bg-finger-lm/60 ring-finger-lm/60",
   },
   li: {
     label: "Левый указательный",
+    instrumental: "левым указательным",
     hand: "left",
-    zoneClass: "border-finger-index-left/50 bg-finger-index-left/15 text-text-primary",
-    dotClass: "bg-finger-index-left",
-    targetClass: "border-finger-index-left bg-finger-index-left/45 ring-finger-index-left/50",
+    colorVar: "--bl-finger-li",
+    zoneClass: "border-finger-li/70 bg-finger-li/25 text-text-primary",
+    dotClass: "bg-finger-li",
+    targetClass: "border-finger-li bg-finger-li/60 ring-finger-li/60",
   },
   thumb: {
     label: "Большой палец",
+    instrumental: "большим пальцем",
     hand: "thumb",
-    zoneClass: "border-finger-thumb/50 bg-finger-thumb/15 text-text-primary",
+    colorVar: "--bl-finger-thumb",
+    zoneClass: "border-finger-thumb/70 bg-finger-thumb/25 text-text-primary",
     dotClass: "bg-finger-thumb",
-    targetClass: "border-finger-thumb bg-finger-thumb/45 ring-finger-thumb/50",
+    targetClass: "border-finger-thumb bg-finger-thumb/60 ring-finger-thumb/60",
   },
   ri: {
     label: "Правый указательный",
+    instrumental: "правым указательным",
     hand: "right",
-    zoneClass: "border-finger-index-right/50 bg-finger-index-right/15 text-text-primary",
-    dotClass: "bg-finger-index-right",
-    targetClass: "border-finger-index-right bg-finger-index-right/45 ring-finger-index-right/50",
+    colorVar: "--bl-finger-ri",
+    zoneClass: "border-finger-ri/70 bg-finger-ri/25 text-text-primary",
+    dotClass: "bg-finger-ri",
+    targetClass: "border-finger-ri bg-finger-ri/60 ring-finger-ri/60",
   },
   rm: {
     label: "Правый средний",
+    instrumental: "правым средним",
     hand: "right",
-    zoneClass: "border-finger-middle/50 bg-finger-middle/15 text-text-primary",
-    dotClass: "bg-finger-middle",
-    targetClass: "border-finger-middle bg-finger-middle/45 ring-finger-middle/50",
+    colorVar: "--bl-finger-rm",
+    zoneClass: "border-finger-rm/70 bg-finger-rm/25 text-text-primary",
+    dotClass: "bg-finger-rm",
+    targetClass: "border-finger-rm bg-finger-rm/60 ring-finger-rm/60",
   },
   rr: {
     label: "Правый безымянный",
+    instrumental: "правым безымянным",
     hand: "right",
-    zoneClass: "border-finger-ring/50 bg-finger-ring/15 text-text-primary",
-    dotClass: "bg-finger-ring",
-    targetClass: "border-finger-ring bg-finger-ring/45 ring-finger-ring/50",
+    colorVar: "--bl-finger-rr",
+    zoneClass: "border-finger-rr/70 bg-finger-rr/25 text-text-primary",
+    dotClass: "bg-finger-rr",
+    targetClass: "border-finger-rr bg-finger-rr/60 ring-finger-rr/60",
   },
   rp: {
     label: "Правый мизинец",
+    instrumental: "правым мизинцем",
     hand: "right",
-    zoneClass: "border-finger-pinky/50 bg-finger-pinky/15 text-text-primary",
-    dotClass: "bg-finger-pinky",
-    targetClass: "border-finger-pinky bg-finger-pinky/45 ring-finger-pinky/50",
+    colorVar: "--bl-finger-rp",
+    zoneClass: "border-finger-rp/70 bg-finger-rp/25 text-text-primary",
+    dotClass: "bg-finger-rp",
+    targetClass: "border-finger-rp bg-finger-rp/60 ring-finger-rp/60",
   },
 };
 

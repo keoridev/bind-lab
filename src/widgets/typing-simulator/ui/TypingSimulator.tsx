@@ -5,6 +5,7 @@ import {
   Gauge,
   GraduationCap,
   Info,
+  Palette,
   RotateCcw,
   Target,
   Timer,
@@ -12,7 +13,9 @@ import {
 import { LEVELS_BY_TOPIC, type TopicLevel } from "@/entities/level";
 import { cn, soundSynth } from "@/shared/lib";
 import {
+  type ExpectedKeyHint,
   FINGER_META,
+  type FingerId,
   findKeyForChar,
   KEY_GUIDE_DESCRIPTIONS,
   KEYBOARD_ROWS,
@@ -23,6 +26,77 @@ import {
 import { FINGER_ZONE_STORAGE_KEY, getActiveFingers } from "../model/fingers";
 import { HandsGuide } from "./HandsGuide";
 import { SpeedTestView } from "./SpeedTestView";
+
+const KEY_NAMES: Record<string, string> = {
+  Space: "Пробел",
+  Enter: "Enter",
+  Backspace: "Backspace",
+  CapsLock: "Caps Lock",
+  Tab: "Tab",
+  ShiftLeft: "Shift",
+  ShiftRight: "Shift",
+};
+
+function keyLabel(code: string, layout: TypingLayout): string {
+  if (KEY_NAMES[code]) return KEY_NAMES[code];
+  const def = KEYBOARD_ROWS.flat().find((k) => k.code === code);
+  if (!def) return code;
+  const label = layout === "RU" ? def.ru : def.en;
+  return label.length === 1 ? label.toUpperCase() : label;
+}
+
+const SHIFT_FINGER: Record<"ShiftLeft" | "ShiftRight", FingerId> = {
+  ShiftLeft: "lp",
+  ShiftRight: "rp",
+};
+
+/** Подписи над поднятыми пальцами на рисунке рук. */
+function fingerKeyLabels(
+  hint: ExpectedKeyHint | null,
+  layout: TypingLayout
+): Partial<Record<FingerId, string>> {
+  if (!hint) return {};
+  const labels: Partial<Record<FingerId, string>> = {
+    [hint.finger]: keyLabel(hint.code, layout),
+  };
+  if (hint.needsShift && hint.shiftCode) labels[SHIFT_FINGER[hint.shiftCode]] = "Shift";
+  return labels;
+}
+
+function KeyChip({ finger, children }: { finger: FingerId; children: React.ReactNode }) {
+  return (
+    <kbd
+      className="inline-flex min-w-9 items-center justify-center rounded-lg border-2 px-2.5 py-0.5 font-mono text-base font-bold text-text-primary shadow-sm"
+      style={{
+        borderColor: `var(${FINGER_META[finger].colorVar})`,
+        backgroundColor: `color-mix(in oklab, var(${FINGER_META[finger].colorVar}) 22%, var(--bl-bg-card))`,
+      }}
+    >
+      {children}
+    </kbd>
+  );
+}
+
+/** Крупная подсказка прямо над клавиатурой: какую клавишу и каким пальцем. */
+function FingerCallout({ hint, layout }: { hint: ExpectedKeyHint; layout: TypingLayout }) {
+  const meta = FINGER_META[hint.finger];
+  const shiftFinger = hint.needsShift && hint.shiftCode ? SHIFT_FINGER[hint.shiftCode] : null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2 text-base text-text-primary">
+      {shiftFinger && (
+        <>
+          <span>Зажми</span>
+          <KeyChip finger={shiftFinger}>Shift</KeyChip>
+          <strong>{FINGER_META[shiftFinger].instrumental}</strong>
+          <span>и</span>
+        </>
+      )}
+      <span>{shiftFinger ? "нажми" : "Нажми"}</span>
+      <KeyChip finger={hint.finger}>{keyLabel(hint.code, layout)}</KeyChip>
+      <strong>{meta.instrumental}</strong>
+    </span>
+  );
+}
 
 function readFingerZonesPref(): boolean {
   try {
@@ -635,27 +709,7 @@ export function TypingSimulator({
                       <span>{inspectedGuideText}</span>
                     </span>
                   ) : targetKeyHighlight && !isSolved ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        className={cn(
-                          "h-2.5 w-2.5 rounded-full",
-                          FINGER_META[targetKeyHighlight.finger].dotClass
-                        )}
-                      />
-                      <span className="text-text-secondary">Палец:</span>
-                      <strong className="text-text-primary">
-                        {FINGER_META[targetKeyHighlight.finger].label}
-                      </strong>
-                      {targetKeyHighlight.needsShift &&
-                        targetKeyHighlight.shiftCode && (
-                          <span className="rounded bg-accent/20 px-2 py-0.5 font-mono text-[11px] text-accent-pale">
-                            +{" "}
-                            {targetKeyHighlight.shiftCode === "ShiftLeft"
-                              ? "Левый Shift"
-                              : "Правый Shift"}
-                          </span>
-                        )}
-                    </span>
+                    <FingerCallout hint={targetKeyHighlight} layout={activeLayout} />
                   ) : (
                     <span className="text-text-muted">
                       Наведи или кликни по любой клавише, чтобы узнать её роль
@@ -677,7 +731,8 @@ export function TypingSimulator({
                       : "border-border-subtle text-text-secondary hover:text-text-primary"
                   )}
                 >
-                  🎨 Зоны пальцев: {showFingerZones ? "вкл" : "выкл"}
+                  <Palette className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
+                  Зоны пальцев: {showFingerZones ? "вкл" : "выкл"}
                 </button>
 
                 {/* Визуальный дебаг-индикатор последней нажатой клавиши */}
@@ -759,7 +814,8 @@ export function TypingSimulator({
 
               <HandsGuide
                 activeFingers={isSolved ? [] : getActiveFingers(targetKeyHighlight)}
-                className="pt-2"
+                fingerKeys={isSolved ? {} : fingerKeyLabels(targetKeyHighlight, activeLayout)}
+                className="-mt-1"
               />
             </div>
           )}
