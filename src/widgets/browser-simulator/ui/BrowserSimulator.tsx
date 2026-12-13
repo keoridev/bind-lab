@@ -13,6 +13,7 @@ import {
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
 import { cn } from "@/shared/lib";
+import { applyZoom, zoomStepForCode } from "../lib/zoom";
 import { BrowserStartPage } from "./BrowserStartPage";
 import { HighlightText } from "./HighlightText";
 import {
@@ -70,6 +71,7 @@ export function BrowserSimulator({
       historyOpen: boolean;
       incognitoOpen: boolean;
       zoom?: number;
+      zoomReset?: boolean;
     }) => {
       if (isSolved) return;
       let passed = false;
@@ -114,7 +116,7 @@ export function BrowserSimulator({
           passed = (snapshot.zoom ?? 100) > 100;
           break;
         case "br12":
-          passed = snapshot.zoom === 100;
+          passed = snapshot.zoomReset === true && snapshot.zoom === 100;
           break;
         case "br13":
           passed =
@@ -568,13 +570,16 @@ export function BrowserSimulator({
   // Горячие клавиши браузера (физические + виртуальные модификаторы)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isSolved) return;
-
       const ctrl = e.ctrlKey || virtualModifiers.ctrl;
       const shift = e.shiftKey || virtualModifiers.shift;
       const alt = e.altKey || virtualModifiers.alt;
       const meta = e.metaKey || virtualModifiers.meta;
       const mod = ctrl || meta;
+      const zoomKey = zoomStepForCode(e.code);
+
+      // Масштаб настоящей страницы не трогаем никогда — даже после прохождения уровня
+      if ((mod || alt) && zoomKey !== null) e.preventDefault();
+      if (isSolved) return;
 
       if ((mod || alt) && !shift && e.code === "KeyT") {
         e.preventDefault();
@@ -661,19 +666,9 @@ export function BrowserSimulator({
         return;
       }
 
-      const zoomKey =
-        e.code === "Equal" || e.code === "NumpadAdd"
-          ? 10
-          : e.code === "Minus" || e.code === "NumpadSubtract"
-            ? -10
-            : e.code === "Digit0" || e.code === "Numpad0"
-              ? 0
-              : null;
       if ((mod || alt) && zoomKey !== null) {
-        e.preventDefault();
         onStartTimer();
-        const nextZoom =
-          zoomKey === 0 ? 100 : Math.min(200, Math.max(50, zoom + zoomKey));
+        const { zoom: nextZoom, reset } = applyZoom(zoom, zoomKey);
         setZoom(nextZoom);
         checkSolved({
           tabs,
@@ -685,6 +680,7 @@ export function BrowserSimulator({
           historyOpen,
           incognitoOpen,
           zoom: nextZoom,
+          zoomReset: reset,
         });
         return;
       }
@@ -1111,6 +1107,7 @@ export function BrowserSimulator({
                   <a
                     href={activeTab.link.url}
                     onClick={(e) => handleArticleLinkClick(e, activeTab.link!)}
+                    onAuxClick={(e) => e.preventDefault()}
                     className="text-sm font-medium text-accent-soft underline underline-offset-2 hover:text-accent"
                   >
                     🔗 {activeTab.link.label}

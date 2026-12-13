@@ -17,6 +17,10 @@ import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
 import { cn, detectLayoutFromChar, type KeyboardLayout } from "@/shared/lib";
 import { getCurrentClock, getCurrentDateRu } from "../lib/clock";
+import { isUnlockKey } from "../lib/lock";
+
+/** Клавиши симуляции Win, которые браузер иначе обработал бы сам (Alt + ← — «Назад»). */
+const WIN_SIM_CODES = new Set(["ArrowLeft", "ArrowRight", "Period", "KeyL"]);
 
 interface OSWindow {
   id: string;
@@ -354,17 +358,19 @@ export function WindowsSimulator({
       }
       if (locked) {
         e.preventDefault();
+        if (!isUnlockKey(e)) return;
         setLocked(false);
         setStatusLine("С возвращением! Компьютер разблокирован");
         return;
       }
-      if (isSolved) return;
-
       const ctrl = e.ctrlKey || virtualModifiers.ctrl;
       const shift = e.shiftKey || virtualModifiers.shift;
       const alt = e.altKey || virtualModifiers.alt;
       const meta = e.metaKey || virtualModifiers.meta;
       const winPressed = meta || alt;
+
+      if (winPressed && WIN_SIM_CODES.has(e.code)) e.preventDefault();
+      if (isSolved) return;
 
       if (e.code === "MetaLeft" || e.code === "MetaRight") {
         pendingMetaHintRef.current = true;
@@ -878,7 +884,7 @@ export function WindowsSimulator({
               setLocked(false);
               setStatusLine("С возвращением! Компьютер разблокирован");
             }}
-            className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[linear-gradient(160deg,var(--bl-accent-faint),var(--bl-accent))] text-white"
+            className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[linear-gradient(160deg,color-mix(in_oklab,var(--bl-accent)_55%,black),var(--bl-accent))] text-white"
           >
             <span className="font-mono text-5xl font-bold tracking-tight">{clockText}</span>
             <span className="text-sm capitalize opacity-90">{dateText}</span>
