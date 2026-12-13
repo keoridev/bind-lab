@@ -6,3 +6,11 @@ export {
   type KeyboardLayout,
 } from "./layoutDetector";
 
+export {
+  applyTheme,
+  getInitialTheme,
+  readStoredTheme,
+  THEME_STORAGE_KEY,
+  useTheme,
+  type Theme,
+} from "./theme";

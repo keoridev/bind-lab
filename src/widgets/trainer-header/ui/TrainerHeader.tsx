@@ -9,8 +9,10 @@ import {
   LayoutGrid,
   Maximize2,
   Minimize2,
+  Moon,
   Mouse,
   RotateCcw,
+  Sun,
   Timer,
   Touchpad,
   Type,
@@ -25,7 +27,7 @@ import {
   type TopicKey,
 } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
-import { cn } from "@/shared/lib";
+import { cn, useTheme } from "@/shared/lib";
 
 interface TrainerHeaderProps {
   onToggleFullscreen?: () => void;
@@ -65,6 +67,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
   const toggleExamMode = useSessionStore((s) => s.toggleExamMode);
   const toggleSound = useSessionStore((s) => s.toggleSound);
   const resetAllProgress = useSessionStore((s) => s.resetAllProgress);
+  const { theme, toggleTheme } = useTheme();
 
   const currentLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
   const currentIdx = topicIndices[activeTopic] ?? 0;
@@ -124,7 +127,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
                 className={cn(
                   "h-1.5 w-1.5 rounded-full",
                   timerRunning
-                    ? "bg-success shadow-[0_0_8px_#10B981]"
+                    ? "bg-success shadow-[0_0_8px_var(--bl-success)]"
                     : "bg-text-muted"
                 )}
               />
@@ -153,6 +156,21 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
                 <Volume2 className="h-3.5 w-3.5 text-success" />
               ) : (
                 <VolumeX className="h-3.5 w-3.5 text-text-secondary" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
+              aria-label="Тёмная тема"
+              aria-pressed={theme === "dark"}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border-subtle bg-surface-hover text-text-primary transition-colors hover:border-border-strong"
+            >
+              {theme === "dark" ? (
+                <Moon className="h-3.5 w-3.5 text-accent-soft" />
+              ) : (
+                <Sun className="h-3.5 w-3.5 text-warning" />
               )}
             </button>
 

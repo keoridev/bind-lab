@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { SESSION_STORAGE_KEY } from "@/entities/session";
 import { SandboxPage } from "@/pages/sandbox";
 import { ROUTES } from "@/shared/config";
+import { useTheme } from "@/shared/lib";
 import { PageLoader } from "@/shared/ui";
 
 const ResultsPage = lazy(() =>
@@ -72,17 +73,20 @@ const router = createBrowserRouter([
 ]);
 
 export function AppProviders() {
+  const { theme } = useTheme();
+
   return (
     <>
       <RouterProvider router={router} />
       <Toaster
-        theme="dark"
+        theme={theme}
         position="bottom-right"
         toastOptions={{
           style: {
-            background: "#18181B",
-            border: "1px solid #27272A",
-            color: "#FAFAFA",
+            background: "var(--bl-bg-card)",
+            border: "1px solid var(--bl-border-subtle)",
+            color: "var(--bl-text-primary)",
+            boxShadow: "var(--bl-shadow-card)",
           },
         }}
       />
