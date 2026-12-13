@@ -15,6 +15,8 @@ export interface BrowserTab {
   url: string;
   heading: string;
   paragraphs: string[];
+  /** Ссылка внутри статьи (уровень «Ctrl + клик») */
+  link?: { label: string; title: string; url: string };
 }
 
 export interface QuickAccessTile {

@@ -20,6 +20,9 @@ import {
   type QuickAccessTile,
 } from "../model/startPage";
 
+/** id вкладки, которую открывает Ctrl + клик в уровне br13 */
+const BACKGROUND_TAB_ID = 77;
+
 interface BrowserSimulatorProps {
   level: TopicLevel;
   isSolved: boolean;
@@ -50,6 +53,8 @@ export function BrowserSimulator({
   const [incognitoOpen, setIncognitoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [startSearchQuery, setStartSearchQuery] = useState("");
+  const [zoom, setZoom] = useState(100);
+  const [linkHint, setLinkHint] = useState(false);
 
   const urlRef = useRef<HTMLInputElement | null>(null);
   const findRef = useRef<HTMLInputElement | null>(null);
@@ -64,6 +69,7 @@ export function BrowserSimulator({
       reloadCount: number;
       historyOpen: boolean;
       incognitoOpen: boolean;
+      zoom?: number;
     }) => {
       if (isSolved) return;
       let passed = false;
@@ -104,6 +110,17 @@ export function BrowserSimulator({
         case "br10":
           passed = snapshot.incognitoOpen;
           break;
+        case "br11":
+          passed = (snapshot.zoom ?? 100) > 100;
+          break;
+        case "br12":
+          passed = snapshot.zoom === 100;
+          break;
+        case "br13":
+          passed =
+            snapshot.tabs.some((t) => t.id === BACKGROUND_TAB_ID) &&
+            snapshot.activeTabId === 1;
+          break;
       }
 
       if (passed) onSolved();
@@ -121,6 +138,8 @@ export function BrowserSimulator({
     setHistoryOpen(false);
     setIncognitoOpen(false);
     setMenuOpen(false);
+    setZoom(level.id === "br12" ? 150 : 100);
+    setLinkHint(false);
 
     let initTabs: BrowserTab[] = [];
     let initActive = 1;
@@ -271,6 +290,40 @@ export function BrowserSimulator({
             paragraphs: [
               "Нажмите Ctrl + Shift + N или выберите «Новое окно инкогнито» в меню.",
             ],
+          },
+        ];
+        break;
+      case "br11":
+      case "br12":
+        initTabs = [
+          {
+            id: 1,
+            title: "Солнечная система",
+            url: "https://school.local/planets",
+            heading: "Планеты Солнечной системы",
+            paragraphs: [
+              "Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран и Нептун вращаются вокруг Солнца.",
+              "Юпитер — самая большая планета: внутри него поместилось бы больше тысячи Земель.",
+            ],
+          },
+        ];
+        break;
+      case "br13":
+        initTabs = [
+          {
+            id: 1,
+            title: "Доклад: динозавры",
+            url: "https://school.local/dinos",
+            heading: "Динозавры: материалы для доклада",
+            paragraphs: [
+              "Динозавры жили на Земле более 160 миллионов лет.",
+              "Подробнее о самом крупном хищнике читайте по ссылке ниже — но не закрывайте эту статью!",
+            ],
+            link: {
+              label: "Тираннозавр: факты и картинки",
+              title: "Тираннозавр",
+              url: "https://school.local/dinos/t-rex",
+            },
           },
         ];
         break;
@@ -608,6 +661,34 @@ export function BrowserSimulator({
         return;
       }
 
+      const zoomKey =
+        e.code === "Equal" || e.code === "NumpadAdd"
+          ? 10
+          : e.code === "Minus" || e.code === "NumpadSubtract"
+            ? -10
+            : e.code === "Digit0" || e.code === "Numpad0"
+              ? 0
+              : null;
+      if ((mod || alt) && zoomKey !== null) {
+        e.preventDefault();
+        onStartTimer();
+        const nextZoom =
+          zoomKey === 0 ? 100 : Math.min(200, Math.max(50, zoom + zoomKey));
+        setZoom(nextZoom);
+        checkSolved({
+          tabs,
+          activeTabId,
+          bookmarks,
+          findOpen,
+          findQuery,
+          reloadCount,
+          historyOpen,
+          incognitoOpen,
+          zoom: nextZoom,
+        });
+        return;
+      }
+
       if ((mod && e.code === "KeyR") || e.code === "F5") {
         e.preventDefault();
         reloadActiveTab();
@@ -640,6 +721,7 @@ export function BrowserSimulator({
     reloadCount,
     historyOpen,
     incognitoOpen,
+    zoom,
     onStartTimer,
     openNewTab,
     closeTabById,
@@ -651,6 +733,43 @@ export function BrowserSimulator({
   ]);
 
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0] ?? null;
+
+  const handleArticleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    link: NonNullable<BrowserTab["link"]>
+  ) => {
+    e.preventDefault();
+    if (isSolved) return;
+    onStartTimer();
+    const withCtrl = e.ctrlKey || e.metaKey || virtualModifiers.ctrl;
+    if (!withCtrl) {
+      setLinkHint(true);
+      return;
+    }
+    setLinkHint(false);
+    if (tabs.some((t) => t.id === BACKGROUND_TAB_ID)) return;
+    const nextTabs: BrowserTab[] = [
+      ...tabs,
+      {
+        id: BACKGROUND_TAB_ID,
+        title: link.title,
+        url: link.url,
+        heading: link.label,
+        paragraphs: ["Тираннозавр жил около 66 миллионов лет назад и был длиной с автобус."],
+      },
+    ];
+    setTabs(nextTabs);
+    checkSolved({
+      tabs: nextTabs,
+      activeTabId,
+      bookmarks,
+      findOpen,
+      findQuery,
+      reloadCount,
+      historyOpen,
+      incognitoOpen,
+    });
+  };
 
   const findMatchesCount = (() => {
     if (!findOpen || !findQuery.trim() || !activeTab) return 0;
@@ -836,6 +955,14 @@ export function BrowserSimulator({
             placeholder="Введите адрес сайта..."
             className="h-8 w-full rounded-md border border-border-subtle bg-bg-primary pl-3 pr-8 font-mono text-xs text-text-primary outline-none focus:border-accent"
           />
+          {zoom !== 100 && (
+            <span
+              title="Масштаб страницы (Ctrl + 0 — вернуть 100%)"
+              className="absolute right-8 top-1/2 -translate-y-1/2 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-accent-soft"
+            >
+              {zoom}%
+            </span>
+          )}
           <button
             type="button"
             onClick={addBookmark}
@@ -951,6 +1078,7 @@ export function BrowserSimulator({
       >
         {activeTab ? (
           activeTab.url === "https://start.local" || activeTab.url === "" ? (
+            <div style={{ zoom: zoom / 100 }}>
             <BrowserStartPage
               searchQuery={startSearchQuery}
               highlightQuery={findOpen ? findQuery : ""}
@@ -958,8 +1086,12 @@ export function BrowserSimulator({
               onSearchSubmit={handleStartSearch}
               onOpenTile={handleOpenTile}
             />
+            </div>
           ) : (
-            <div className="mx-auto max-w-3xl space-y-3 rounded-xl bg-bg-elevated/90 p-5">
+            <div
+              style={{ zoom: zoom / 100 }}
+              className="mx-auto max-w-3xl space-y-3 rounded-xl bg-bg-elevated/90 p-5"
+            >
               <div className="font-mono text-[11px] text-accent-soft">
                 {activeTab.url}
               </div>
@@ -974,6 +1106,22 @@ export function BrowserSimulator({
                   <HighlightText text={p} query={findOpen ? findQuery : ""} />
                 </p>
               ))}
+              {activeTab.link && (
+                <div className="space-y-1.5">
+                  <a
+                    href={activeTab.link.url}
+                    onClick={(e) => handleArticleLinkClick(e, activeTab.link!)}
+                    className="text-sm font-medium text-accent-soft underline underline-offset-2 hover:text-accent"
+                  >
+                    🔗 {activeTab.link.label}
+                  </a>
+                  {linkHint && (
+                    <p className="rounded-md bg-warning/15 px-2.5 py-1.5 text-xs text-warning">
+                      Обычный клик открыл бы ссылку вместо статьи. Зажмите Ctrl и кликните по ссылке.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )
         ) : (
