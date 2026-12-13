@@ -19,7 +19,7 @@ export const TOPIC_ORDER: TopicKey[] = [
 ];
 
 const RAW_LEVELS: TopicLevel[] = [
-  // ==================== СЛЕПАЯ ПЕЧАТЬ (17) ====================
+  // ==================== СЛЕПАЯ ПЕЧАТЬ (23) ====================
   {
     id: "typ_space",
     topic: "typing",

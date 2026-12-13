@@ -9,7 +9,7 @@ import {
   Target,
   Timer,
 } from "lucide-react";
-import type { TopicLevel } from "@/entities/level";
+import { LEVELS_BY_TOPIC, type TopicLevel } from "@/entities/level";
 import { cn, soundSynth } from "@/shared/lib";
 import {
   FINGER_META,
@@ -431,7 +431,7 @@ export function TypingSimulator({
             )}
           >
             <GraduationCap className="h-3.5 w-3.5" />
-            <span>Курс (17 уроков)</span>
+            <span>Курс ({LEVELS_BY_TOPIC.typing.length} уроков)</span>
           </button>
 
           <button
