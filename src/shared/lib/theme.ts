@@ -59,7 +59,11 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useTheme(): { theme: Theme; toggleTheme: () => void } {
-  const theme = useSyncExternalStore(subscribe, getCurrentTheme, () => "light");
+  const theme = useSyncExternalStore<Theme>(
+    subscribe,
+    getCurrentTheme,
+    () => "light"
+  );
   const toggleTheme = useCallback(() => {
     applyTheme(getCurrentTheme() === "dark" ? "light" : "dark");
   }, []);
