@@ -4,45 +4,145 @@
 @import "tw-animate-css";
 
 /*
- * Дизайн-токены. В компонентах используйте классы вида bg-bg-card,
- * text-text-secondary, border-border-subtle, bg-accent/10 вместо hex-значений.
+ * Дизайн-токены. Значения меняются по теме (атрибут data-theme на <html>),
+ * поэтому в компонентах используйте только классы токенов:
+ * bg-bg-card, text-text-secondary, border-border-subtle, bg-accent/10,
+ * bg-topic-typing, bg-finger-li и т. п. — без hex-значений.
  */
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+}
 
-  --color-bg-primary: #09090b;
-  --color-bg-elevated: #111114;
-  --color-bg-card: #18181b;
-  --color-surface-hover: #202025;
-  --color-border-subtle: #27272a;
-  --color-border-strong: #3f3f46;
-  --color-text-primary: #fafafa;
-  --color-text-secondary: #a1a1aa;
-  --color-text-muted: #71717a;
-  --color-text-faint: #52525b;
-  --color-accent: #6366f1;
-  --color-accent-hover: #5558e6;
-  --color-accent-soft: #818cf8;
-  --color-accent-pale: #c7d2fe;
-  --color-accent-faint: #e0e7ff;
-  --color-success: #10b981;
-  --color-success-strong: #059669;
-  --color-error: #f43f5e;
+@theme inline {
+  --color-bg-primary: var(--bl-bg-primary);
+  --color-bg-elevated: var(--bl-bg-elevated);
+  --color-bg-card: var(--bl-bg-card);
+  --color-surface-hover: var(--bl-surface-hover);
+  --color-border-subtle: var(--bl-border-subtle);
+  --color-border-strong: var(--bl-border-strong);
+  --color-text-primary: var(--bl-text-primary);
+  --color-text-secondary: var(--bl-text-secondary);
+  --color-text-muted: var(--bl-text-muted);
+  --color-text-faint: var(--bl-text-faint);
+  --color-accent: var(--bl-accent);
+  --color-accent-hover: var(--bl-accent-hover);
+  --color-accent-soft: var(--bl-accent-soft);
+  --color-accent-pale: var(--bl-accent-pale);
+  --color-accent-faint: var(--bl-accent-faint);
+  --color-success: var(--bl-success);
+  --color-success-strong: var(--bl-success-strong);
+  --color-error: var(--bl-error);
+  --color-warning: var(--bl-warning);
+
+  --color-topic-typing: var(--bl-topic-typing);
+  --color-topic-notepad: var(--bl-topic-notepad);
+  --color-topic-windows: var(--bl-topic-windows);
+  --color-topic-browser: var(--bl-topic-browser);
+  --color-topic-mouse: var(--bl-topic-mouse);
+  --color-topic-touchpad: var(--bl-topic-touchpad);
+
+  --color-finger-pinky: var(--bl-finger-pinky);
+  --color-finger-ring: var(--bl-finger-ring);
+  --color-finger-middle: var(--bl-finger-middle);
+  --color-finger-index-left: var(--bl-finger-index-left);
+  --color-finger-index-right: var(--bl-finger-index-right);
+  --color-finger-thumb: var(--bl-finger-thumb);
+
+  --shadow-card: var(--bl-shadow-card);
+}
+
+/* Светлая детская тема (по умолчанию) */
+:root {
+  color-scheme: light;
+  --bl-bg-primary: #fff7ea;
+  --bl-bg-elevated: #fffaf2;
+  --bl-bg-card: #ffffff;
+  --bl-surface-hover: #f5ecdd;
+  --bl-border-subtle: #eadcc6;
+  --bl-border-strong: #d4c0a1;
+  --bl-text-primary: #1e2235;
+  --bl-text-secondary: #4b5268;
+  --bl-text-muted: #6a7088;
+  --bl-text-faint: #9aa0b4;
+  --bl-accent: #2459e0;
+  --bl-accent-hover: #1c48bd;
+  --bl-accent-soft: #1f52cf;
+  --bl-accent-pale: #1e3a8a;
+  --bl-accent-faint: #172e6e;
+  --bl-success: #147a3c;
+  --bl-success-strong: #0f5f2e;
+  --bl-error: #c2402f;
+  --bl-warning: #a14a06;
+
+  --bl-topic-typing: #2f6bf0;
+  --bl-topic-notepad: #e0a800;
+  --bl-topic-windows: #0ea5c6;
+  --bl-topic-browser: #22a95a;
+  --bl-topic-mouse: #f06a1d;
+  --bl-topic-touchpad: #8b5cf6;
+
+  --bl-finger-pinky: #ec4899;
+  --bl-finger-ring: #f59e0b;
+  --bl-finger-middle: #10b981;
+  --bl-finger-index-left: #0ea5e9;
+  --bl-finger-index-right: #8b5cf6;
+  --bl-finger-thumb: #64748b;
+
+  --bl-shadow-card: 0 1px 2px rgb(120 90 40 / 0.06), 0 4px 14px rgb(120 90 40 / 0.08);
+}
+
+/* Мягкая тёмная тема */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bl-bg-primary: #10121b;
+  --bl-bg-elevated: #151925;
+  --bl-bg-card: #1a1f2e;
+  --bl-surface-hover: #232a3c;
+  --bl-border-subtle: #2b3247;
+  --bl-border-strong: #3c4560;
+  --bl-text-primary: #f4f6ff;
+  --bl-text-secondary: #aab1c8;
+  --bl-text-muted: #7f87a2;
+  --bl-text-faint: #5b6280;
+  --bl-accent: #4a68e8;
+  --bl-accent-hover: #3d5bd9;
+  --bl-accent-soft: #9db2ff;
+  --bl-accent-pale: #c9d5ff;
+  --bl-accent-faint: #e3e9ff;
+  --bl-success: #3fd49b;
+  --bl-success-strong: #16b981;
+  --bl-error: #ff8a7a;
+  --bl-warning: #fbbf3c;
+
+  --bl-topic-typing: #60a5fa;
+  --bl-topic-notepad: #facc15;
+  --bl-topic-windows: #22d3ee;
+  --bl-topic-browser: #4ade80;
+  --bl-topic-mouse: #fb923c;
+  --bl-topic-touchpad: #a78bfa;
+
+  --bl-finger-pinky: #f472b6;
+  --bl-finger-ring: #fbbf24;
+  --bl-finger-middle: #34d399;
+  --bl-finger-index-left: #38bdf8;
+  --bl-finger-index-right: #a78bfa;
+  --bl-finger-thumb: #94a3b8;
+
+  --bl-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px rgb(0 0 0 / 0.25);
 }
 
 :root {
-  color-scheme: dark;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  background-color: var(--bl-bg-primary);
+  color: var(--bl-text-primary);
   font-family: var(--font-sans);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  background-color: var(--bl-bg-primary);
+  color: var(--bl-text-primary);
 }
 
 /* Кастомные скроллбары */
@@ -52,17 +152,17 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-bg-primary);
+  background: var(--bl-bg-primary);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border-subtle);
+  background: var(--bl-border-subtle);
   border-radius: 9999px;
-  border: 2px solid var(--color-bg-primary);
+  border: 2px solid var(--bl-bg-primary);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-border-strong);
+  background: var(--bl-border-strong);
 }
 
 /* Дополнительный эффект нажатия механического кейкапа */
