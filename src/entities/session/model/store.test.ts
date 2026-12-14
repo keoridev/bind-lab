@@ -94,6 +94,34 @@ describe("completeLevel", () => {
   });
 });
 
+describe("таймер", () => {
+  it("останавливается после прохождения уровня", () => {
+    useSessionStore.getState().ensureTimer();
+    expect(useSessionStore.getState().timerRunning).toBe(true);
+    useSessionStore.getState().completeLevel(typing[0]);
+    expect(useSessionStore.getState().timerRunning).toBe(false);
+  });
+
+  it("останавливается при смене уровня и темы", () => {
+    const store = useSessionStore.getState();
+    store.ensureTimer();
+    store.goToLevel(2);
+    expect(useSessionStore.getState().timerRunning).toBe(false);
+    useSessionStore.getState().ensureTimer();
+    useSessionStore.getState().switchTopic("browser");
+    expect(useSessionStore.getState().timerRunning).toBe(false);
+  });
+
+  it("не считает время, пока стоит на паузе", () => {
+    const store = useSessionStore.getState();
+    store.ensureTimer();
+    store.addElapsedMs(1000);
+    store.stopTimer();
+    useSessionStore.getState().addElapsedMs(5000);
+    expect(useSessionStore.getState().elapsedMs).toBe(1000);
+  });
+});
+
 describe("registerMistake", () => {
   it("копит ошибки по уровню и сбрасывает комбо", () => {
     const store = useSessionStore.getState();

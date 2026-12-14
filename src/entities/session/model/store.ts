@@ -191,6 +191,7 @@ export const useSessionStore = create<SessionState>()(
       switchTopic: (topic) => {
         set({
           activeTopic: topic,
+          timerRunning: false,
           levelHadMistake: false,
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
@@ -204,6 +205,7 @@ export const useSessionStore = create<SessionState>()(
         if (index < 0 || index >= max) return;
         set({
           topicIndices: { ...topicIndices, [activeTopic]: index },
+          timerRunning: false,
           levelHadMistake: false,
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
@@ -253,6 +255,7 @@ export const useSessionStore = create<SessionState>()(
             maxCombo: nextMaxCombo,
             levelHadMistake: false,
             winStickyActive: false,
+            timerRunning: false,
             topicIndices: { ...topicIndices, [activeTopic]: curIdx + 1 },
           });
           return { allCompleted: false };
@@ -283,6 +286,7 @@ export const useSessionStore = create<SessionState>()(
             maxCombo: nextMaxCombo,
             levelHadMistake: false,
             winStickyActive: false,
+            timerRunning: false,
             activeTopic: nextTopic,
             topicIndices: {
               ...topicIndices,

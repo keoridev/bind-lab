@@ -10,6 +10,7 @@ import {
   Maximize2,
   Minimize2,
   Moon,
+  Pause,
   Mouse,
   RotateCcw,
   Sun,
@@ -68,6 +69,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
   const toggleExamMode = useSessionStore((s) => s.toggleExamMode);
   const toggleSound = useSessionStore((s) => s.toggleSound);
   const resetAllProgress = useSessionStore((s) => s.resetAllProgress);
+  const stopTimer = useSessionStore((s) => s.stopTimer);
   const { theme, toggleTheme } = useTheme();
 
   const currentLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
@@ -83,7 +85,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
   const isLast = currentIdx >= currentLevels.length - 1;
 
   return (
-    <header className="overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
+    <header data-timer-ignore className="overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
       <div className="flex flex-col gap-2.5 px-3.5 py-2.5">
         {/* Строка 1: Логотип + Табы модулей + Таймер/Комбо + Иконки действий */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -126,20 +128,35 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-primary px-2.5 text-xs">
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  timerRunning
-                    ? "bg-success shadow-[0_0_8px_var(--bl-success)]"
-                    : "bg-text-muted"
-                )}
-              />
-              <Timer className="h-3.5 w-3.5 text-text-secondary" />
+            <button
+              type="button"
+              onClick={timerRunning ? stopTimer : undefined}
+              disabled={!timerRunning}
+              title={
+                timerRunning
+                  ? "Поставить на паузу"
+                  : "Пауза. Таймер пойдёт, когда продолжите задание"
+              }
+              aria-label={timerRunning ? "Пауза таймера" : "Таймер на паузе"}
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-primary px-2.5 text-xs transition-colors",
+                timerRunning
+                  ? "hover:border-border-strong"
+                  : "cursor-default"
+              )}
+            >
+              {timerRunning ? (
+                <Pause className="h-3.5 w-3.5 text-success" />
+              ) : (
+                <Timer className="h-3.5 w-3.5 text-text-secondary" />
+              )}
               <strong className="font-mono text-xs font-semibold text-text-primary">
                 {formatTimeMs(elapsedMs)}
               </strong>
-            </div>
+              {!timerRunning && elapsedMs > 0 && (
+                <span className="text-[11px] text-text-muted">пауза</span>
+              )}
+            </button>
 
             <div className="inline-flex h-7 items-center gap-1 rounded-lg border border-border-subtle bg-bg-primary px-2 text-xs">
               <Zap className="h-3.5 w-3.5 text-success" />

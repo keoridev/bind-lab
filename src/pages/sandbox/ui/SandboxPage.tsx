@@ -51,6 +51,9 @@ const TouchpadSimulator = lazy(() =>
   }))
 );
 
+
+/** Через сколько секунд бездействия секундомер встаёт на паузу. */
+const IDLE_PAUSE_MS = 15_000;
 export function SandboxPage() {
   const navigate = useNavigate();
 
@@ -63,6 +66,7 @@ export function SandboxPage() {
   const summaryVisible = useSessionStore((s) => s.summaryVisible);
 
   const ensureTimer = useSessionStore((s) => s.ensureTimer);
+  const stopTimer = useSessionStore((s) => s.stopTimer);
   const addElapsedMs = useSessionStore((s) => s.addElapsedMs);
   const completeLevel = useSessionStore((s) => s.completeLevel);
   const registerMistake = useSessionStore((s) => s.registerMistake);
@@ -106,17 +110,58 @@ export function SandboxPage() {
     );
   }
 
-  // Секундомер 100ms
+  // Любое действие в тренажёре запускает секундомер (или снимает с паузы).
+  // Клики по шапке и по самому таймеру не считаются.
+  const lastActivityRef = useRef(0);
+  useEffect(() => {
+    const onActivity = (e: Event) => {
+      const target = e.target;
+      if (
+        e.type !== "keydown" &&
+        target instanceof Element &&
+        target.closest("[data-timer-ignore]")
+      ) {
+        return;
+      }
+      lastActivityRef.current = performance.now();
+      ensureTimer();
+    };
+    window.addEventListener("keydown", onActivity, true);
+    window.addEventListener("pointerdown", onActivity, true);
+    window.addEventListener("wheel", onActivity, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("keydown", onActivity, true);
+      window.removeEventListener("pointerdown", onActivity, true);
+      window.removeEventListener("wheel", onActivity, true);
+    };
+  }, [ensureTimer]);
+
+  // Ушли со вкладки — пауза
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) stopTimer();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibility);
+  }, [stopTimer]);
+
+  // Секундомер 100ms; пауза, если ничего не нажимали IDLE_PAUSE_MS
   useEffect(() => {
     if (!timerRunning) return;
     let last = performance.now();
+    lastActivityRef.current = last;
     const id = window.setInterval(() => {
       const now = performance.now();
+      if (now - lastActivityRef.current > IDLE_PAUSE_MS) {
+        stopTimer();
+        return;
+      }
       addElapsedMs(now - last);
       last = now;
     }, 100);
     return () => window.clearInterval(id);
-  }, [timerRunning, addElapsedMs]);
+  }, [timerRunning, addElapsedMs, stopTimer]);
 
   useEffect(() => {
     return () => {
