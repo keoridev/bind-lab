@@ -246,7 +246,7 @@ export function SandboxPage() {
     [currentLevel, registerMistake]
   );
 
-  const { pressedCodes, blockContextMenu, toggleFullIntercept, keysCaptured } =
+  const { pressedCodes, blockContextMenu, toggleFullIntercept } =
     useKeyboardEngine({
       currentLevel,
       virtualModifiers,
