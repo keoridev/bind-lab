@@ -1,18 +1,25 @@
-export type LevelTier = "beginner" | "confident" | "pro";
+import type { Difficulty } from "./schema";
 
-export const TIER_LABELS: Record<LevelTier, string> = {
+export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   beginner: "Новичок",
-  confident: "Уверенный",
-  pro: "Профи",
+  intermediate: "Уверенный",
+  advanced: "Профи",
 };
 
+const RANK: Record<Difficulty, number> = { beginner: 0, intermediate: 1, advanced: 2 };
+
+/** Подходит ли уровень под потолок сложности трека. */
+export function isWithinDifficulty(level: Difficulty, max: Difficulty): boolean {
+  return RANK[level] <= RANK[max];
+}
+
 /**
- * Ступень сложности: модуль делится на три равные части по порядку уровней.
- * Уровни внутри модуля идут от простого к сложному, так что порядок и есть сложность.
+ * Сложность по умолчанию: модуль делится на три равные части по порядку уровней.
+ * Явное поле `difficulty` в данных уровня важнее.
  */
-export function getLevelTier(order: number, totalInTopic: number): LevelTier {
+export function deriveDifficulty(order: number, totalInTopic: number): Difficulty {
   const share = (order - 1) / Math.max(totalInTopic, 1);
   if (share < 1 / 3) return "beginner";
-  if (share < 2 / 3) return "confident";
-  return "pro";
+  if (share < 2 / 3) return "intermediate";
+  return "advanced";
 }

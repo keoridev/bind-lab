@@ -1,5 +1,6 @@
-export { TopicKeySchema } from "./model/schema";
+export { DifficultySchema, TopicKeySchema } from "./model/schema";
 export type {
+  Difficulty,
   TopicKey,
   KeyToken,
   TopicLevel,
@@ -12,4 +13,8 @@ export {
   TOTAL_ALL_LEVELS,
 } from "./model/levels";
 export { TOPIC_COLOR_CLASSES } from "./model/topicColors";
-export { getLevelTier, TIER_LABELS, type LevelTier } from "./model/levelTier";
+export {
+  deriveDifficulty,
+  DIFFICULTY_LABELS,
+  isWithinDifficulty,
+} from "./model/levelTier";

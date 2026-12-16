@@ -29,6 +29,19 @@ describe("уровни", () => {
   });
 });
 
+describe("сложность", () => {
+  it("у каждого уровня есть difficulty", () => {
+    for (const level of ALL_LEVELS) expect(level.difficulty, level.id).toBeDefined();
+  });
+
+  it("базовые уровни Блокнота идут подряд с начала модуля", () => {
+    const notepad = LEVELS_BY_TOPIC.notepad;
+    const beginner = notepad.filter((l) => l.difficulty === "beginner");
+    expect(beginner.length).toBeGreaterThan(0);
+    expect(notepad.slice(0, beginner.length)).toEqual(beginner);
+  });
+});
+
 describe("задания по шагам", () => {
   it("у каждого уровня 1–5 шагов", () => {
     for (const level of ALL_LEVELS) {

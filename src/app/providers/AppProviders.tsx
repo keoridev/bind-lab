@@ -11,6 +11,11 @@ import { PageLoader } from "@/shared/ui";
 const TeacherPage = lazy(() =>
   import("@/pages/teacher").then((m) => ({ default: m.TeacherPage }))
 );
+const TrackCompletePage = lazy(() =>
+  import("@/pages/track-complete").then((m) => ({
+    default: m.TrackCompletePage,
+  }))
+);
 const ResultsPage = lazy(() =>
   import("@/pages/results").then((m) => ({ default: m.ResultsPage }))
 );
@@ -67,6 +72,11 @@ const router = createBrowserRouter([
   {
     path: ROUTES.RESULTS,
     element: withSuspense(<ResultsPage />),
+    errorElement: <RouteErrorFallback />,
+  },
+  {
+    path: ROUTES.TRACK_DONE,
+    element: withSuspense(<TrackCompletePage />),
     errorElement: <RouteErrorFallback />,
   },
   {

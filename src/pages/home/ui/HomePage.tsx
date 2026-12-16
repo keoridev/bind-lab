@@ -14,9 +14,12 @@ import {
   LEVELS_BY_TOPIC,
   TOPIC_META,
   TOPIC_ORDER,
-  type TopicKey,
 } from "@/entities/level";
-import { parseLaunchParams, useSessionStore } from "@/entities/session";
+import {
+  parseLaunchParams,
+  trackLevels,
+  useSessionStore,
+} from "@/entities/session";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import { Button } from "@/shared/ui";
@@ -28,8 +31,8 @@ const SCENARIO_ICONS = {
   check: Gauge,
 } as const;
 
-function scenarioProgress(topics: TopicKey[], completed: string[]) {
-  const levels = topics.flatMap((t) => LEVELS_BY_TOPIC[t]);
+function scenarioProgress(scenario: Scenario, completed: string[]) {
+  const levels = scenario.topics.flatMap((t) => trackLevels(scenario, t));
   return {
     done: levels.filter((l) => completed.includes(l.id)).length,
     total: levels.length,
@@ -163,10 +166,7 @@ export function HomePage() {
         <section className="grid gap-3 md:grid-cols-3">
           {SCENARIOS.map((scenario) => {
             const Icon = SCENARIO_ICONS[scenario.id];
-            const { done, total } = scenarioProgress(
-              scenario.topics,
-              completedLevelIds
-            );
+            const { done, total } = scenarioProgress(scenario, completedLevelIds);
             return (
               <article
                 key={scenario.id}

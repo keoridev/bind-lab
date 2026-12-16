@@ -1,19 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { getLevelTier } from "./levelTier";
+import { deriveDifficulty, isWithinDifficulty } from "./levelTier";
 
-describe("getLevelTier", () => {
+describe("deriveDifficulty", () => {
   it("делит модуль на три ступени", () => {
-    const tiers = Array.from({ length: 9 }, (_, i) => getLevelTier(i + 1, 9));
+    const tiers = Array.from({ length: 9 }, (_, i) => deriveDifficulty(i + 1, 9));
     expect(tiers).toEqual([
       "beginner", "beginner", "beginner",
-      "confident", "confident", "confident",
-      "pro", "pro", "pro",
+      "intermediate", "intermediate", "intermediate",
+      "advanced", "advanced", "advanced",
     ]);
   });
 
   it("первый уровень всегда «Новичок», последний — «Профи»", () => {
-    expect(getLevelTier(1, 34)).toBe("beginner");
-    expect(getLevelTier(34, 34)).toBe("pro");
-    expect(getLevelTier(1, 1)).toBe("beginner");
+    expect(deriveDifficulty(1, 34)).toBe("beginner");
+    expect(deriveDifficulty(34, 34)).toBe("advanced");
+    expect(deriveDifficulty(1, 1)).toBe("beginner");
+  });
+});
+
+describe("isWithinDifficulty", () => {
+  it("сравнивает ступени", () => {
+    expect(isWithinDifficulty("beginner", "beginner")).toBe(true);
+    expect(isWithinDifficulty("intermediate", "beginner")).toBe(false);
+    expect(isWithinDifficulty("beginner", "advanced")).toBe(true);
   });
 });

@@ -8,11 +8,8 @@ import {
   type TopicLevel,
 } from "@/entities/level";
 import { soundSynth } from "@/shared/lib";
+import { isTrackFinished, TRACK_IDS, TRACKS, trackLevels, type TrackId } from "./tracks";
 import { sanitizeGroupCode, sanitizeStudentName } from "./launchParams";
-
-/** Стартовый трек, выбранный на главной */
-export type TrackId = "from-scratch" | "speed-up" | "check";
-const TRACK_IDS: TrackId[] = ["from-scratch", "speed-up", "check"];
 
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
 
@@ -76,7 +73,11 @@ export interface SessionState {
   completeLevel: (level: TopicLevel) => {
     allCompleted: boolean;
     nextTopic?: TopicKey;
+    /** Пройден весь объём трека с потолком сложности: показать экран завершения */
+    trackCompleted?: boolean;
   };
+  /** После завершения трека: снять потолок и перейти к первому непройденному уровню модуля */
+  continueFullModule: (topic: TopicKey) => void;
   registerMistake: (level: TopicLevel) => void;
   recordTypingResult: (chars: number, errors: number, timeMs: number) => void;
   saveSpeedTestRecord: (modeKey: string, record: SpeedTestRecord) => boolean;
@@ -294,6 +295,48 @@ export const useSessionStore = create<SessionState>()(
         const topicLevels = LEVELS_BY_TOPIC[activeTopic];
         const curIdx = topicIndices[activeTopic];
 
+        // Трек с потолком сложности (например, «С нуля за ПК»): идём только по его уровням
+        const trackId = get().trackId;
+        const track = trackId ? TRACKS[trackId] : null;
+        if (track?.limits && track.topics.includes(activeTopic)) {
+          const scope = trackLevels(track, activeTopic);
+          if (scope.some((l) => l.id === level.id)) {
+            const progress = {
+              completedLevelIds: nextCompleted,
+              combo: nextCombo,
+              maxCombo: nextMaxCombo,
+              levelHadMistake: false,
+              winStickyActive: false,
+              timerRunning: false,
+            };
+            if (isTrackFinished(track, nextCompleted)) {
+              set(progress);
+              return { allCompleted: false, trackCompleted: true };
+            }
+            const lastScopedIdx = topicLevels.indexOf(scope[scope.length - 1]);
+            const scopeDone = scope.every((l) => nextCompleted.includes(l.id));
+            if (scopeDone && curIdx >= lastScopedIdx) {
+              const next = track.topics.find((t) =>
+                trackLevels(track, t).some((l) => !nextCompleted.includes(l.id))
+              );
+              if (next) {
+                const nextLevel = trackLevels(track, next).find(
+                  (l) => !nextCompleted.includes(l.id)
+                );
+                const nextIdx = nextLevel
+                  ? LEVELS_BY_TOPIC[next].indexOf(nextLevel)
+                  : 0;
+                set({
+                  ...progress,
+                  activeTopic: next,
+                  topicIndices: { ...topicIndices, [next]: Math.max(nextIdx, 0) },
+                });
+                return { allCompleted: false, nextTopic: next };
+              }
+            }
+          }
+        }
+
         if (curIdx < topicLevels.length - 1) {
           set({
             completedLevelIds: nextCompleted,
@@ -406,6 +449,22 @@ export const useSessionStore = create<SessionState>()(
       },
 
       setExamMode: (val) => set({ examMode: val }),
+
+      continueFullModule: (topic) => {
+        const { topicIndices, completedLevelIds } = get();
+        const idx = LEVELS_BY_TOPIC[topic].findIndex(
+          (l) => !completedLevelIds.includes(l.id)
+        );
+        set({
+          trackId: null,
+          scenario: [],
+          activeTopic: topic,
+          topicIndices: { ...topicIndices, [topic]: idx >= 0 ? idx : 0 },
+          timerRunning: false,
+          levelHadMistake: false,
+          summaryVisible: false,
+        });
+      },
 
       skipOnboarding: () => set({ onboardingSkipped: true, trackId: null, scenario: [] }),
 

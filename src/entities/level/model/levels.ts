@@ -1,4 +1,5 @@
 import { LEVEL_STEPS } from "./levelSteps";
+import { deriveDifficulty } from "./levelTier";
 import type { TopicKey, TopicLevel } from "./schema";
 
 export const TOPIC_META: Record<TopicKey, { title: string }> = {
@@ -19,7 +20,11 @@ export const TOPIC_ORDER: TopicKey[] = [
   "touchpad",
 ];
 
-const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
+type RawLevel = Omit<TopicLevel, "steps" | "difficulty"> & {
+  difficulty?: TopicLevel["difficulty"];
+};
+
+const RAW_LEVELS: RawLevel[] = [
   // ==================== СЛЕПАЯ ПЕЧАТЬ (23) ====================
   {
     id: "typ_space",
@@ -327,6 +332,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np_layout",
     topic: "notepad",
     order: 1,
+    difficulty: "beginner",
     title: "Переключение раскладки",
     desc: "В Блокноте уже набрано «Привет». Переключите раскладку на английскую и допишите «World».",
     life: "Нужно, чтобы писать команды, пароли и код, не стирая и не перепечатывая слова.",
@@ -343,6 +349,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np1",
     topic: "notepad",
     order: 2,
+    difficulty: "beginner",
     title: "Битва раскладок",
     desc: "Напечатайте в Блокноте слово «Привет» на русском, переключите раскладку и через пробел допишите «World» на английском.",
     life: "Быстрое переключение языков при вводе команд, кода и паролей.",
@@ -359,6 +366,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np2",
     topic: "notepad",
     order: 3,
+    difficulty: "beginner",
     title: "Тотальное выделение",
     desc: "Выделите весь текст в правом Блокноте одной комбинацией Ctrl + A без использования мыши.",
     life: "Выделение всего документа или письма за одно нажатие.",
@@ -372,6 +380,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np3",
     topic: "notepad",
     order: 4,
+    difficulty: "beginner",
     title: "Копирование из источника",
     desc: "Выделите сгенерированный код в левой панели, скопируйте (Ctrl + C) и вставьте (Ctrl + V) в правый Блокнот.",
     life: "Точный перенос паролей, токенов и длинных ссылок без опечаток.",
@@ -388,6 +397,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np4",
     topic: "notepad",
     order: 5,
+    difficulty: "beginner",
     title: "Вырезание и перестановка строк",
     desc: "В Блокноте перепутаны строки: «Строка 2» над «Строка 1». Вырежьте «Строка 1» (Ctrl + X) и вставьте её первой строкой.",
     life: "Перестановка абзацев и строк кода без повторного набора.",
@@ -404,6 +414,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np5",
     topic: "notepad",
     order: 6,
+    difficulty: "beginner",
     title: "Отмена повреждения (Ctrl + Z)",
     desc: "Текст в Блокноте был случайно поврежден. Нажмите Ctrl + Z, чтобы мгновенно вернуть оригинал.",
     life: "Спасает работу, если вы случайно удалили важный абзац.",
@@ -417,6 +428,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np6",
     topic: "notepad",
     order: 7,
+    difficulty: "beginner",
     title: "Возврат действия (Ctrl + Y)",
     desc: "Вы отменили правку до версии 1.0. Верните финальную версию 2.0 обратно комбинацией Ctrl + Y или Ctrl + Shift + Z.",
     life: "Если нажали отмену лишний раз, возвращает изменение в один клик.",
@@ -434,6 +446,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np7",
     topic: "notepad",
     order: 8,
+    difficulty: "beginner",
     title: "Телепортация курсора (Home / End)",
     desc: "Курсор в середине строки. Нажмите Home, допишите «>>> » в начале, затем End и допишите « <<<» в конце.",
     life: "Мгновенный переход к началу или концу длинной строки без стрелок и мыши.",
@@ -451,6 +464,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np8",
     topic: "notepad",
     order: 9,
+    difficulty: "intermediate",
     title: "Выделение целыми словами",
     desc: "Курсор стоит перед «скучный». Зажмите Ctrl + Shift и стрелкой вправо выделите «скучный старый», заменив их на «быстрый».",
     life: "Точное выделение отдельных слов при редактировании кода и текста.",
@@ -468,6 +482,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np9",
     topic: "notepad",
     order: 10,
+    difficulty: "intermediate",
     title: "Удаление целыми словами",
     desc: "Сотрите последние три лишних слова «баг ошибка сбой» нажатиями Ctrl + Backspace, оставив «Код работает идеально».",
     life: "Очистка опечаток целыми словами в несколько раз быстрее обычного Backspace.",
@@ -484,6 +499,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np10",
     topic: "notepad",
     order: 11,
+    difficulty: "intermediate",
     title: "Поиск в Блокноте",
     desc: "Нажмите Ctrl + F, чтобы открыть строку поиска по Блокноту, найдите секретный код и оставьте в Блокноте только его.",
     life: "Мгновенный поиск нужной строки в длинных логах и заметках.",
@@ -497,6 +513,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np11",
     topic: "notepad",
     order: 12,
+    difficulty: "intermediate",
     title: "Прыжок курсора по словам (Ctrl + Вправо)",
     desc: "Курсор в самом начале. Перепрыгните через два слова комбинацией Ctrl + Вправо (дважды) и вставьте слово «быстро » перед словом «работает».",
     life: "Перемещение по тексту целыми словами в 5 раз быстрее обычных стрелок.",
@@ -513,6 +530,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np12",
     topic: "notepad",
     order: 13,
+    difficulty: "intermediate",
     title: "Выделение по одной букве (Shift + Вправо)",
     desc: "Курсор стоит перед лишними символами «XXX». Зажмите Shift и нажмите Вправо 3 раза, чтобы выделить ровно «XXX», затем удалите их.",
     life: "Точное посимвольное выделение опечаток без мыши.",
@@ -529,6 +547,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np13",
     topic: "notepad",
     order: 14,
+    difficulty: "intermediate",
     title: "Выделение слова влево (Ctrl + Shift + Влево)",
     desc: "Курсор стоит в самом конце строки. Нажмите Ctrl + Shift + Влево, чтобы выделить последнее слово «плохо», и замените его на «отлично».",
     life: "Быстрая замена только что напечатанного неверного слова.",
@@ -546,6 +565,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np14",
     topic: "notepad",
     order: 15,
+    difficulty: "intermediate",
     title: "Удаление слова справа (Ctrl + Delete)",
     desc: "Курсор стоит перед лишними словами «мусор сбой». Удалите их справа от курсора двумя нажатиями Ctrl + Delete.",
     life: "Удаляет целые слова впереди курсора (в отличие от Ctrl + Backspace, который удаляет назад).",
@@ -562,6 +582,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np15",
     topic: "notepad",
     order: 16,
+    difficulty: "intermediate",
     title: "Выделение до конца строки (Shift + End)",
     desc: "Курсор стоит после слова «Готово». Нажмите Shift + End, чтобы выделить весь лишний хвост до конца строки, и удалите его.",
     life: "Мгновенно очищает остаток длинной строки или комментария.",
@@ -578,6 +599,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np16",
     topic: "notepad",
     order: 17,
+    difficulty: "intermediate",
     title: "Сохранить работу (Ctrl + S)",
     desc: "Допишите номер упражнения 245 в конце текста и сохраните файл комбинацией Ctrl + S. Звёздочка у имени файла исчезнет.",
     life: "Привычка жать Ctrl + S каждые пару минут спасает домашку и проект, если компьютер вдруг выключится.",
@@ -591,6 +613,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np17",
     topic: "notepad",
     order: 18,
+    difficulty: "intermediate",
     title: "В самый конец текста (Ctrl + End)",
     desc: "Курсор в начале длинного сочинения. Прыгните в самый конец одним нажатием Ctrl + End и допишите « Конец.».",
     life: "Не нужно листать длинный реферат стрелкой — Ctrl + End сразу в конце.",
@@ -605,6 +628,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np18",
     topic: "notepad",
     order: 19,
+    difficulty: "intermediate",
     title: "В самое начало текста (Ctrl + Home)",
     desc: "Курсор в конце. Прыгните в начало Ctrl + Home и подпишите работу первой строкой.",
     life: "Подписать работу или добавить заголовок, не листая весь документ.",
@@ -619,6 +643,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np19",
     topic: "notepad",
     order: 20,
+    difficulty: "intermediate",
     title: "Прыжок на слово назад (Ctrl + Влево)",
     desc: "Курсор в конце строки. Прыгните на одно слово назад и вставьте «интересные ».",
     life: "Исправить слово в конце предложения, не стирая всё подряд.",
@@ -633,6 +658,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np20",
     topic: "notepad",
     order: 21,
+    difficulty: "intermediate",
     title: "Вверх по строкам (↑ и End)",
     desc: "Курсор в конце списка. Поднимитесь стрелкой вверх к строке «Сделать уроки» и допишите в её конце « (срочно)».",
     life: "Быстро перейти к нужному пункту списка без мыши.",
@@ -648,6 +674,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np21",
     topic: "notepad",
     order: 22,
+    difficulty: "intermediate",
     title: "Выделить до начала строки (Shift + Home)",
     desc: "Курсор стоит перед «Важный». Выделите весь мусор слева одним нажатием Shift + Home и удалите.",
     life: "Мгновенно очистить начало строки от лишнего.",
@@ -662,6 +689,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np22",
     topic: "notepad",
     order: 23,
+    difficulty: "intermediate",
     title: "Выделить строки вниз (Shift + ↓)",
     desc: "Курсор в начале первой строки «Черновик». Выделите две строки вниз и удалите их.",
     life: "Удалять сразу несколько строк из списка или кода.",
@@ -676,6 +704,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np23",
     topic: "notepad",
     order: 24,
+    difficulty: "intermediate",
     title: "Выделить до конца текста (Ctrl + Shift + End)",
     desc: "Курсор после «Итог: всё готово.». Выделите всё до конца документа и удалите.",
     life: "Убрать все черновики в конце работы за два нажатия.",
@@ -691,6 +720,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np24",
     topic: "notepad",
     order: 25,
+    difficulty: "intermediate",
     title: "Выделить до начала текста (Ctrl + Shift + Home)",
     desc: "Курсор в начале строки «Главное:». Выделите всё, что выше, и удалите.",
     life: "Удалить старые заметки над важным, не выделяя мышью.",
@@ -706,6 +736,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np25",
     topic: "notepad",
     order: 26,
+    difficulty: "intermediate",
     title: "Выделить строки вверх (Shift + ↑)",
     desc: "Курсор в начале строки «Ответ». Выделите две строки «мусор» над ним и удалите.",
     life: "Удалять лишнее над курсором так же быстро, как под ним.",
@@ -720,6 +751,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np26",
     topic: "notepad",
     order: 27,
+    difficulty: "advanced",
     title: "Заменить слово во всём тексте (Ctrl + H)",
     desc: "Откройте замену Ctrl + H и замените все «кот» на «пёс» одним действием.",
     life: "Исправить одну и ту же ошибку во всём тексте разом.",
@@ -734,6 +766,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np27",
     topic: "notepad",
     order: 28,
+    difficulty: "advanced",
     title: "Удалить строку целиком",
     desc: "Удалите строку «Лишняя строка» вместе с переносом: Home, Shift + ↓, Delete.",
     life: "Самый быстрый способ убрать строку из списка или кода.",
@@ -750,6 +783,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np28",
     topic: "notepad",
     order: 29,
+    difficulty: "advanced",
     title: "Переставить строку выше",
     desc: "Вырежьте строку «Шаг 1» и вставьте её над «Шаг 2».",
     life: "Менять порядок пунктов плана без набора заново.",
@@ -767,6 +801,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np29",
     topic: "notepad",
     order: 30,
+    difficulty: "advanced",
     title: "Поменять слова местами",
     desc: "Вырежьте первое слово и вставьте его в конец строки.",
     life: "Переставлять слова в предложении за секунду.",
@@ -785,6 +820,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np30",
     topic: "notepad",
     order: 31,
+    difficulty: "advanced",
     title: "Повторить строку",
     desc: "Скопируйте строку и вставьте её копию на новой строке.",
     life: "Повторять одинаковые строки в списках и таблицах без набора.",
@@ -802,6 +838,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np31",
     topic: "notepad",
     order: 32,
+    difficulty: "advanced",
     title: "Исправить опечатку в середине",
     desc: "Курсор в конце. Доберитесь до слова «музэй» прыжками по словам и исправьте «э» на «е».",
     life: "Исправлять ошибки в длинном тексте, не стирая половину предложения.",
@@ -818,6 +855,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np32",
     topic: "notepad",
     order: 33,
+    difficulty: "advanced",
     title: "Марафон: список покупок",
     desc: "Исправьте список: заглавная буква и двоеточие в заголовке, «хлеп» → «хлеб», удалите повтор «молоко».",
     life: "Все приёмы вместе — так правят настоящие тексты.",
@@ -834,6 +872,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     id: "np33",
     topic: "notepad",
     order: 34,
+    difficulty: "advanced",
     title: "Марафон: сообщение другу",
     desc: "Исправьте сообщение: заглавные буквы, удалите повторы «завтра» и «по».",
     life: "Отправлять друзьям и учителям сообщения без ошибок.",
@@ -1447,8 +1486,15 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
 
 // Данные уровней проверяются схемой zod в тестах (levels.test.ts),
 // чтобы не тянуть zod в бандл.
+const TOPIC_SIZES = RAW_LEVELS.reduce<Record<string, number>>((acc, l) => {
+  acc[l.topic] = (acc[l.topic] ?? 0) + 1;
+  return acc;
+}, {});
+
 export const ALL_LEVELS: TopicLevel[] = RAW_LEVELS.map((level) => ({
   ...level,
+  difficulty:
+    level.difficulty ?? deriveDifficulty(level.order, TOPIC_SIZES[level.topic]),
   steps: LEVEL_STEPS[level.id] ?? [level.desc],
 }));
 

@@ -1,8 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, CheckCircle2, Info, XCircle } from "lucide-react";
 import {
-  getLevelTier,
-  TIER_LABELS,
+  DIFFICULTY_LABELS,
   TOPIC_COLOR_CLASSES,
   TOPIC_META,
   type TopicLevel,
@@ -258,7 +257,7 @@ export function TaskBanner({
     }),
     statusKind === "success"
   );
-  const tier = getLevelTier(level.order, totalInTopic);
+  const tier = level.difficulty;
   const isPointerTopic = level.topic === "mouse" || level.topic === "touchpad";
 
   return (
@@ -294,11 +293,11 @@ export function TaskBanner({
             className={cn(
               "rounded-md border px-2 py-0.5 text-[11px] font-medium",
               tier === "beginner" && "border-success/40 bg-success/10 text-success",
-              tier === "confident" && "border-warning/40 bg-warning/10 text-warning",
-              tier === "pro" && "border-error/40 bg-error/10 text-error"
+              tier === "intermediate" && "border-warning/40 bg-warning/10 text-warning",
+              tier === "advanced" && "border-error/40 bg-error/10 text-error"
             )}
           >
-            {TIER_LABELS[tier]}
+            {DIFFICULTY_LABELS[tier]}
           </span>
 
           <span

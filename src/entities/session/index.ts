@@ -5,7 +5,6 @@ export {
   SESSION_STORAGE_VERSION,
   type PersistedSession,
   type SessionState,
-  type TrackId,
   type MistakeEntry,
   type TypingStats,
   type SpeedTestRecord,
@@ -25,3 +24,12 @@ export {
   type ModuleStats,
   type ResultReport,
 } from "./model/report";
+export {
+  isTrackFinished,
+  TRACK_IDS,
+  type TrackId,
+  TRACKS,
+  trackLevels,
+  trackScope,
+  type TrackDef,
+} from "./model/tracks";

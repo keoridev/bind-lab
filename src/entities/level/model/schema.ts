@@ -11,6 +11,9 @@ export const TopicKeySchema = z.enum([
 
 export type TopicKey = z.infer<typeof TopicKeySchema>;
 
+export const DifficultySchema = z.enum(["beginner", "intermediate", "advanced"]);
+export type Difficulty = z.infer<typeof DifficultySchema>;
+
 export const KeyTokenSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
@@ -25,6 +28,8 @@ export const TopicLevelSchema = z.object({
   topic: TopicKeySchema,
   order: z.number().int().min(1),
   title: z.string().min(1),
+  /** Ступень сложности: Новичок / Уверенный / Профи */
+  difficulty: DifficultySchema,
   desc: z.string().min(1),
   /** Задание по шагам — показывается в баннере нумерованным списком */
   steps: z.array(z.string().min(1)).min(1).max(5),

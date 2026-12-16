@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { LEVELS_BY_TOPIC, TOPIC_ORDER } from "@/entities/level";
+import { trackLevels, trackScope, TRACKS } from "./tracks";
 import {
   sanitizePersistedSession,
   SESSION_STORAGE_KEY,
@@ -287,5 +288,64 @@ describe("онбординг и трек", () => {
   it("sanitizePersistedSession отбрасывает неизвестный трек", () => {
     expect(sanitizePersistedSession({ trackId: "hack" }).trackId).toBeNull();
     expect(sanitizePersistedSession({ trackId: "check" }).trackId).toBe("check");
+  });
+});
+
+describe("завершение трека «С нуля за ПК»", () => {
+  const scratch = TRACKS["from-scratch"];
+
+  const finishAllBut = (last: (typeof typing)[number]) => {
+    const ids = trackScope(scratch).map((l) => l.id).filter((id) => id !== last.id);
+    useSessionStore.getState().startScenario(scratch.topics, { trackId: "from-scratch" });
+    useSessionStore.setState({ completedLevelIds: ids });
+  };
+
+  it("последний beginner-уровень Блокнота завершает трек", () => {
+    const beginner = trackLevels(scratch, "notepad");
+    const last = beginner[beginner.length - 1];
+    finishAllBut(last);
+    useSessionStore.setState({
+      activeTopic: "notepad",
+      topicIndices: {
+        ...useSessionStore.getState().topicIndices,
+        notepad: LEVELS_BY_TOPIC.notepad.indexOf(last),
+      },
+    });
+    const result = useSessionStore.getState().completeLevel(last);
+    expect(result.trackCompleted).toBe(true);
+    // на следующий (не beginner) уровень не переходим
+    expect(useSessionStore.getState().topicIndices.notepad).toBe(
+      LEVELS_BY_TOPIC.notepad.indexOf(last)
+    );
+  });
+
+  it("после mouse трек ведёт в следующий модуль, а не в весь Блокнот", () => {
+    const mouse = LEVELS_BY_TOPIC.mouse;
+    useSessionStore.getState().startScenario(scratch.topics, { trackId: "from-scratch" });
+    useSessionStore.setState({ completedLevelIds: mouse.slice(0, -1).map((l) => l.id) });
+    useSessionStore.setState((s) => ({
+      topicIndices: { ...s.topicIndices, mouse: mouse.length - 1 },
+    }));
+    const result = useSessionStore.getState().completeLevel(mouse[mouse.length - 1]);
+    expect(result.trackCompleted).toBeUndefined();
+    expect(result.nextTopic).toBe("touchpad");
+  });
+
+  it("внутри Блокнота после beginner-уровня идёт следующий beginner", () => {
+    const beginner = trackLevels(scratch, "notepad");
+    useSessionStore.getState().startScenario(["notepad"], { trackId: "from-scratch" });
+    useSessionStore.getState().completeLevel(beginner[0]);
+    expect(useSessionStore.getState().topicIndices.notepad).toBe(1);
+  });
+
+  it("continueFullModule снимает потолок и открывает первый непройденный уровень", () => {
+    const beginner = trackLevels(scratch, "notepad");
+    useSessionStore.getState().startScenario(scratch.topics, { trackId: "from-scratch" });
+    useSessionStore.setState({ completedLevelIds: beginner.map((l) => l.id) });
+    useSessionStore.getState().continueFullModule("notepad");
+    const s = useSessionStore.getState();
+    expect(s.trackId).toBeNull();
+    expect(s.activeTopic).toBe("notepad");
+    expect(s.topicIndices.notepad).toBe(beginner.length);
   });
 });

@@ -233,8 +233,12 @@ export function SandboxPage() {
     }
     transitionTimerRef.current = window.setTimeout(() => {
       transitionTimerRef.current = null;
-      const { allCompleted } = completeLevel(currentLevel);
+      const { allCompleted, trackCompleted } = completeLevel(currentLevel);
       syncModuleResult(currentLevel.topic);
+      if (trackCompleted) {
+        navigate(ROUTES.TRACK_DONE);
+        return;
+      }
       if (allCompleted) {
         navigate(ROUTES.RESULTS);
       }
