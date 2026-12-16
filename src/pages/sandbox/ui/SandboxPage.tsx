@@ -14,6 +14,7 @@ import {
   needsCaptureMode,
   useKeyboardEngine,
 } from "@/features/keyboard-engine";
+import { syncModuleResult } from "@/features/group-sync";
 import { ROUTES } from "@/shared/config";
 import { PageLoader } from "@/shared/ui";
 import { TaskBanner } from "@/widgets/task-banner";
@@ -211,6 +212,7 @@ export function SandboxPage() {
     transitionTimerRef.current = window.setTimeout(() => {
       transitionTimerRef.current = null;
       const { allCompleted } = completeLevel(currentLevel);
+      syncModuleResult(currentLevel.topic);
       if (allCompleted) {
         navigate(ROUTES.RESULTS);
       }

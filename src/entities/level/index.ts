@@ -1,3 +1,4 @@
+export { TopicKeySchema } from "./model/schema";
 export type {
   TopicKey,
   KeyToken,

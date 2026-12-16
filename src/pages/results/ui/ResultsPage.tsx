@@ -7,6 +7,7 @@ import {
   TOTAL_ALL_LEVELS,
 } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
+import { ShareResultPanel } from "@/features/share-result";
 import { ROUTES } from "@/shared/config";
 import { Button } from "@/shared/ui";
 import { TrainerHeader } from "@/widgets/trainer-header";
@@ -64,14 +65,19 @@ export function ResultsPage() {
         <section className="flex flex-col gap-5 rounded-[14px] border border-border-subtle bg-bg-card shadow-card p-6">
           <div>
             <span className="inline-block rounded-md border border-accent/30 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent-pale">
-              Курс полностью пройден
+              {completedLevelIds.length >= TOTAL_ALL_LEVELS
+                ? "Курс полностью пройден"
+                : `Пройдено ${completedLevelIds.length}/${TOTAL_ALL_LEVELS}`}
             </span>
             <h2 className="mt-2.5 text-xl font-semibold tracking-tight text-text-primary">
-              Итоговая статистика по {TOPIC_ORDER.length} модулям
+              {completedLevelIds.length >= TOTAL_ALL_LEVELS
+                ? `Итоговая статистика по ${TOPIC_ORDER.length} модулям`
+                : "Промежуточный результат"}
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              Вы освоили все {TOTAL_ALL_LEVELS} сценариев: Печать, Блокнот,
-              Windows, Браузер, Мышь и Тачпад.
+              {completedLevelIds.length >= TOTAL_ALL_LEVELS
+                ? `Вы освоили все ${TOTAL_ALL_LEVELS} сценариев: Печать, Блокнот, Windows, Браузер, Мышь и Тачпад.`
+                : "Поделитесь результатом с группой или продолжайте обучение."}
             </p>
           </div>
 
@@ -146,7 +152,9 @@ export function ResultsPage() {
             <div className="flex items-center gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
-                Ошибок нет. Все {TOTAL_ALL_LEVELS} уровней пройдены идеально.
+                {completedLevelIds.length >= TOTAL_ALL_LEVELS
+                  ? `Ошибок нет. Все ${TOTAL_ALL_LEVELS} уровней пройдены идеально.`
+                  : "Ошибок пока нет."}
               </span>
             </div>
           ) : (
@@ -170,6 +178,8 @@ export function ResultsPage() {
             </div>
           )}
 
+          <ShareResultPanel />
+
           <div>
             <Button
               size="md"
@@ -180,6 +190,15 @@ export function ResultsPage() {
             >
               Запустить новый раунд
             </Button>
+            {completedLevelIds.length < TOTAL_ALL_LEVELS && (
+              <Button
+                size="md"
+                className="ml-2"
+                onClick={() => navigate(ROUTES.SANDBOX)}
+              >
+                Продолжить обучение
+              </Button>
+            )}
           </div>
         </section>
       </div>

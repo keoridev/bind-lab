@@ -10,6 +10,7 @@ import {
   Timer,
 } from "lucide-react";
 import { LEVELS_BY_TOPIC, type TopicLevel } from "@/entities/level";
+import { useSessionStore } from "@/entities/session";
 import { cn, soundSynth } from "@/shared/lib";
 import {
   type ExpectedKeyHint,
@@ -131,7 +132,9 @@ export function TypingSimulator({
   onStartTimer,
   onSolved,
 }: TypingSimulatorProps) {
-  const [mode, setMode] = useState<TypingMode>("course");
+  const [mode, setMode] = useState<TypingMode>(
+    () => useSessionStore.getState().launchTypingMode ?? "course"
+  );
 
   const exercise = TYPING_EXERCISES[level.id] ?? TYPING_EXERCISES.typ_space;
   const [selectedLayout, setSelectedLayout] = useState<TypingLayout>("RU");

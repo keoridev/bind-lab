@@ -217,3 +217,45 @@ describe("sanitizePersistedSession", () => {
     expect(sanitizePersistedSession("oops")).toEqual({});
   });
 });
+
+describe("сценарии и группа", () => {
+  it("startScenario открывает первый модуль и задаёт порядок следующих", () => {
+    const mouse = LEVELS_BY_TOPIC.mouse;
+    useSessionStore.getState().startScenario(["mouse", "touchpad", "typing"], {
+      exam: true,
+    });
+    let state = useSessionStore.getState();
+    expect(state.activeTopic).toBe("mouse");
+    expect(state.examMode).toBe(true);
+
+    useSessionStore.setState({
+      completedLevelIds: mouse.slice(0, -1).map((l) => l.id),
+      topicIndices: { ...state.topicIndices, mouse: mouse.length - 1 },
+    });
+    const result = useSessionStore.getState().completeLevel(mouse[mouse.length - 1]);
+    state = useSessionStore.getState();
+    expect(result.nextTopic).toBe("touchpad");
+    expect(state.activeTopic).toBe("touchpad");
+  });
+
+  it("setGroup и setStudentName очищают ввод", () => {
+    const store = useSessionStore.getState();
+    store.setGroup("FE-24");
+    store.setStudentName("  Аня   П. ");
+    expect(useSessionStore.getState().groupCode).toBe("FE-24");
+    expect(useSessionStore.getState().studentName).toBe("Аня П.");
+    store.setGroup("плохой код!");
+    expect(useSessionStore.getState().groupCode).toBeNull();
+  });
+
+  it("sanitizePersistedSession чинит мусор в группе и сценарии", () => {
+    const clean = sanitizePersistedSession({
+      groupCode: "<x>",
+      studentName: 5,
+      scenario: ["mouse", "nope"],
+    });
+    expect(clean.groupCode).toBeNull();
+    expect(clean.studentName).toBe("");
+    expect(clean.scenario).toEqual(["mouse"]);
+  });
+});

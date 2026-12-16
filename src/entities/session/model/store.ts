@@ -8,6 +8,7 @@ import {
   type TopicLevel,
 } from "@/entities/level";
 import { soundSynth } from "@/shared/lib";
+import { sanitizeGroupCode, sanitizeStudentName } from "./launchParams";
 
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
 
@@ -48,6 +49,13 @@ export interface SessionState {
   speedTestRecords: Record<string, SpeedTestRecord>;
   examMode: boolean;
   soundEnabled: boolean;
+  /** Код группы из ссылки ментора (`?group=FE-24`) */
+  groupCode: string | null;
+  studentName: string;
+  /** Порядок модулей выбранного сценария: идём по нему, затем по общему порядку */
+  scenario: TopicKey[];
+  /** Разовая просьба открыть модуль «Печать» сразу в тесте скорости (не сохраняется) */
+  launchTypingMode: "speed-test" | null;
   winStickyActive: boolean;
   virtualModifiers: VirtualModifiers;
   isFullscreenLocked: boolean;
@@ -66,6 +74,13 @@ export interface SessionState {
   recordTypingResult: (chars: number, errors: number, timeMs: number) => void;
   saveSpeedTestRecord: (modeKey: string, record: SpeedTestRecord) => boolean;
   toggleExamMode: () => void;
+  setExamMode: (val: boolean) => void;
+  setGroup: (code: string | null) => void;
+  setStudentName: (name: string) => void;
+  startScenario: (
+    topics: TopicKey[],
+    options?: { exam?: boolean; typingMode?: "speed-test" }
+  ) => void;
   toggleSound: () => void;
   toggleWinSticky: () => void;
   setWinSticky: (val: boolean) => void;
@@ -122,6 +137,9 @@ export type PersistedSession = Partial<
     | "speedTestRecords"
     | "examMode"
     | "soundEnabled"
+    | "groupCode"
+    | "studentName"
+    | "scenario"
   >
 >;
 
@@ -150,6 +168,12 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
         : 0;
   }
   state.topicIndices = indices;
+
+  state.groupCode = sanitizeGroupCode(state.groupCode);
+  state.studentName = sanitizeStudentName(state.studentName);
+  state.scenario = Array.isArray(state.scenario)
+    ? state.scenario.filter((t) => TOPIC_ORDER.includes(t))
+    : [];
 
   state.completedLevelIds = Array.isArray(state.completedLevelIds)
     ? [...new Set(state.completedLevelIds.filter((id) => KNOWN_LEVEL_IDS.has(id)))]
@@ -183,6 +207,10 @@ export const useSessionStore = create<SessionState>()(
       speedTestRecords: {},
       examMode: false,
       soundEnabled: true,
+      groupCode: null,
+      studentName: "",
+      scenario: [],
+      launchTypingMode: null,
       winStickyActive: false,
       virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
       isFullscreenLocked: false,
@@ -191,6 +219,7 @@ export const useSessionStore = create<SessionState>()(
       switchTopic: (topic) => {
         set({
           activeTopic: topic,
+          launchTypingMode: null,
           timerRunning: false,
           levelHadMistake: false,
           winStickyActive: false,
@@ -205,6 +234,7 @@ export const useSessionStore = create<SessionState>()(
         if (index < 0 || index >= max) return;
         set({
           topicIndices: { ...topicIndices, [activeTopic]: index },
+          launchTypingMode: null,
           timerRunning: false,
           levelHadMistake: false,
           winStickyActive: false,
@@ -272,7 +302,7 @@ export const useSessionStore = create<SessionState>()(
           return { allCompleted: true };
         }
 
-        const nextTopic = TOPIC_ORDER.find((t) =>
+        const nextTopic = [...get().scenario, ...TOPIC_ORDER].find((t) =>
           LEVELS_BY_TOPIC[t].some((l) => !nextCompleted.includes(l.id))
         );
 
@@ -359,6 +389,36 @@ export const useSessionStore = create<SessionState>()(
         set((s) => ({ examMode: !s.examMode }));
       },
 
+      setExamMode: (val) => set({ examMode: val }),
+
+      setGroup: (code) => set({ groupCode: sanitizeGroupCode(code) }),
+
+      setStudentName: (name) => set({ studentName: sanitizeStudentName(name) }),
+
+      startScenario: (topics, options) => {
+        const first = topics[0];
+        if (!first) return;
+        const { topicIndices, completedLevelIds } = get();
+        const firstOpen = LEVELS_BY_TOPIC[first].findIndex(
+          (l) => !completedLevelIds.includes(l.id)
+        );
+        set({
+          scenario: topics,
+          activeTopic: first,
+          topicIndices: {
+            ...topicIndices,
+            [first]: firstOpen >= 0 ? firstOpen : 0,
+          },
+          ...(options?.exam !== undefined ? { examMode: options.exam } : {}),
+          launchTypingMode: options?.typingMode ?? null,
+          timerRunning: false,
+          levelHadMistake: false,
+          winStickyActive: false,
+          virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
+          summaryVisible: false,
+        });
+      },
+
       toggleSound: () => {
         set((s) => {
           const next = !s.soundEnabled;
@@ -416,6 +476,8 @@ export const useSessionStore = create<SessionState>()(
           mistakesMap: {},
           typingStats: { ...INITIAL_TYPING_STATS },
           speedTestRecords: {},
+          scenario: [],
+          launchTypingMode: null,
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
@@ -444,6 +506,9 @@ export const useSessionStore = create<SessionState>()(
         speedTestRecords: state.speedTestRecords,
         examMode: state.examMode,
         soundEnabled: state.soundEnabled,
+        groupCode: state.groupCode,
+        studentName: state.studentName,
+        scenario: state.scenario,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {

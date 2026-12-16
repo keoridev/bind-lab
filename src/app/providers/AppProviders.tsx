@@ -2,11 +2,15 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
 import { SESSION_STORAGE_KEY } from "@/entities/session";
+import { HomePage } from "@/pages/home";
 import { SandboxPage } from "@/pages/sandbox";
 import { ROUTES } from "@/shared/config";
 import { useTheme } from "@/shared/lib";
 import { PageLoader } from "@/shared/ui";
 
+const TeacherPage = lazy(() =>
+  import("@/pages/teacher").then((m) => ({ default: m.TeacherPage }))
+);
 const ResultsPage = lazy(() =>
   import("@/pages/results").then((m) => ({ default: m.ResultsPage }))
 );
@@ -52,7 +56,7 @@ function RouteErrorFallback() {
 const router = createBrowserRouter([
   {
     path: ROUTES.HOME,
-    element: <SandboxPage />,
+    element: <HomePage />,
     errorElement: <RouteErrorFallback />,
   },
   {
@@ -63,6 +67,11 @@ const router = createBrowserRouter([
   {
     path: ROUTES.RESULTS,
     element: withSuspense(<ResultsPage />),
+    errorElement: <RouteErrorFallback />,
+  },
+  {
+    path: ROUTES.TEACHER,
+    element: withSuspense(<TeacherPage />),
     errorElement: <RouteErrorFallback />,
   },
   {
