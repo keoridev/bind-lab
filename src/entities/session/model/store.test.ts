@@ -259,3 +259,33 @@ describe("сценарии и группа", () => {
     expect(clean.scenario).toEqual(["mouse"]);
   });
 });
+
+describe("онбординг и трек", () => {
+  it("startScenario запоминает трек и отмечает онбординг пройденным", () => {
+    useSessionStore.getState().startScenario(["mouse", "typing"], { trackId: "from-scratch" });
+    const s = useSessionStore.getState();
+    expect(s.trackId).toBe("from-scratch");
+    expect(s.onboardingSkipped).toBe(true);
+    expect(s.activeTopic).toBe("mouse");
+  });
+
+  it("skipOnboarding снимает трек и порядок модулей", () => {
+    useSessionStore.getState().startScenario(["mouse"], { trackId: "speed-up" });
+    useSessionStore.getState().skipOnboarding();
+    const s = useSessionStore.getState();
+    expect(s.trackId).toBeNull();
+    expect(s.scenario).toEqual([]);
+    expect(s.onboardingSkipped).toBe(true);
+  });
+
+  it("сброс прогресса возвращает онбординг", () => {
+    useSessionStore.getState().skipOnboarding();
+    useSessionStore.getState().resetAllProgress();
+    expect(useSessionStore.getState().onboardingSkipped).toBe(false);
+  });
+
+  it("sanitizePersistedSession отбрасывает неизвестный трек", () => {
+    expect(sanitizePersistedSession({ trackId: "hack" }).trackId).toBeNull();
+    expect(sanitizePersistedSession({ trackId: "check" }).trackId).toBe("check");
+  });
+});

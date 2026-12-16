@@ -10,6 +10,10 @@ import {
 import { soundSynth } from "@/shared/lib";
 import { sanitizeGroupCode, sanitizeStudentName } from "./launchParams";
 
+/** Стартовый трек, выбранный на главной */
+export type TrackId = "from-scratch" | "speed-up" | "check";
+const TRACK_IDS: TrackId[] = ["from-scratch", "speed-up", "check"];
+
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
 
 export type VirtualModifiers = Record<VirtualModifierKey, boolean>;
@@ -54,6 +58,9 @@ export interface SessionState {
   studentName: string;
   /** Порядок модулей выбранного сценария: идём по нему, затем по общему порядку */
   scenario: TopicKey[];
+  trackId: TrackId | null;
+  /** Ученик сам закрыл выбор пути: на /sandbox его больше не возвращаем */
+  onboardingSkipped: boolean;
   /** Разовая просьба открыть модуль «Печать» сразу в тесте скорости (не сохраняется) */
   launchTypingMode: "speed-test" | null;
   winStickyActive: boolean;
@@ -79,8 +86,9 @@ export interface SessionState {
   setStudentName: (name: string) => void;
   startScenario: (
     topics: TopicKey[],
-    options?: { exam?: boolean; typingMode?: "speed-test" }
+    options?: { exam?: boolean; typingMode?: "speed-test"; trackId?: TrackId }
   ) => void;
+  skipOnboarding: () => void;
   toggleSound: () => void;
   toggleWinSticky: () => void;
   setWinSticky: (val: boolean) => void;
@@ -140,6 +148,8 @@ export type PersistedSession = Partial<
     | "groupCode"
     | "studentName"
     | "scenario"
+    | "trackId"
+    | "onboardingSkipped"
   >
 >;
 
@@ -171,6 +181,10 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
 
   state.groupCode = sanitizeGroupCode(state.groupCode);
   state.studentName = sanitizeStudentName(state.studentName);
+  state.trackId = TRACK_IDS.includes(state.trackId as TrackId)
+    ? (state.trackId as TrackId)
+    : null;
+  state.onboardingSkipped = state.onboardingSkipped === true;
   state.scenario = Array.isArray(state.scenario)
     ? state.scenario.filter((t) => TOPIC_ORDER.includes(t))
     : [];
@@ -210,6 +224,8 @@ export const useSessionStore = create<SessionState>()(
       groupCode: null,
       studentName: "",
       scenario: [],
+      trackId: null,
+      onboardingSkipped: false,
       launchTypingMode: null,
       winStickyActive: false,
       virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
@@ -391,6 +407,8 @@ export const useSessionStore = create<SessionState>()(
 
       setExamMode: (val) => set({ examMode: val }),
 
+      skipOnboarding: () => set({ onboardingSkipped: true, trackId: null, scenario: [] }),
+
       setGroup: (code) => set({ groupCode: sanitizeGroupCode(code) }),
 
       setStudentName: (name) => set({ studentName: sanitizeStudentName(name) }),
@@ -404,6 +422,8 @@ export const useSessionStore = create<SessionState>()(
         );
         set({
           scenario: topics,
+          trackId: options?.trackId ?? null,
+          onboardingSkipped: true,
           activeTopic: first,
           topicIndices: {
             ...topicIndices,
@@ -477,6 +497,8 @@ export const useSessionStore = create<SessionState>()(
           typingStats: { ...INITIAL_TYPING_STATS },
           speedTestRecords: {},
           scenario: [],
+          trackId: null,
+          onboardingSkipped: false,
           launchTypingMode: null,
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
@@ -509,6 +531,8 @@ export const useSessionStore = create<SessionState>()(
         groupCode: state.groupCode,
         studentName: state.studentName,
         scenario: state.scenario,
+        trackId: state.trackId,
+        onboardingSkipped: state.onboardingSkipped,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {

@@ -4,12 +4,15 @@ import {
   EyeOff,
   Maximize2,
   Minimize2,
+  Compass,
   Moon,
   RotateCcw,
   Settings,
   Sun,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useSessionStore } from "@/entities/session";
+import { ROUTES } from "@/shared/config";
 import { cn, useTheme } from "@/shared/lib";
 import { useDismiss } from "../lib/useDismiss";
 
@@ -62,6 +65,8 @@ export function SettingsMenu({ onToggleFullscreen }: SettingsMenuProps) {
   const isFullscreenLocked = useSessionStore((s) => s.isFullscreenLocked);
   const toggleExamMode = useSessionStore((s) => s.toggleExamMode);
   const resetAllProgress = useSessionStore((s) => s.resetAllProgress);
+  const trackId = useSessionStore((s) => s.trackId);
+  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
 
   const [open, setOpen] = useState(false);
@@ -98,6 +103,15 @@ export function SettingsMenu({ onToggleFullscreen }: SettingsMenuProps) {
           role="menu"
           className="absolute right-0 top-9 z-30 w-64 rounded-xl border border-border-subtle bg-bg-card p-1.5 shadow-card"
         >
+          <MenuItem
+            icon={<Compass className="h-4 w-4 text-accent-soft" />}
+            label="Выбрать путь"
+            hint={trackId ? "Сменить сценарий обучения" : "Подобрать модули под ваш уровень"}
+            onClick={() => {
+              close();
+              navigate(ROUTES.HOME);
+            }}
+          />
           <MenuItem
             icon={
               theme === "dark" ? (

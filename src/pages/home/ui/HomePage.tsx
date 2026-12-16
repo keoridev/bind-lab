@@ -18,6 +18,7 @@ import {
 } from "@/entities/level";
 import { parseLaunchParams, useSessionStore } from "@/entities/session";
 import { ROUTES } from "@/shared/config";
+import { cn } from "@/shared/lib";
 import { Button } from "@/shared/ui";
 import { SCENARIOS, type Scenario } from "../model";
 
@@ -47,6 +48,8 @@ export function HomePage() {
   const setStudentName = useSessionStore((s) => s.setStudentName);
   const setExamMode = useSessionStore((s) => s.setExamMode);
   const switchTopic = useSessionStore((s) => s.switchTopic);
+  const trackId = useSessionStore((s) => s.trackId);
+  const skipOnboarding = useSessionStore((s) => s.skipOnboarding);
   const startScenario = useSessionStore((s) => s.startScenario);
 
   const [nameDraft, setNameDraft] = useState(studentName);
@@ -58,6 +61,7 @@ export function HomePage() {
     if (launch.group) setGroup(launch.group);
     if (launch.exam) setExamMode(true);
     if (linkedModule && !needsName) {
+      skipOnboarding();
       switchTopic(linkedModule);
       navigate(ROUTES.SANDBOX, { replace: true });
     }
@@ -69,6 +73,7 @@ export function HomePage() {
     setGroup,
     setExamMode,
     switchTopic,
+    skipOnboarding,
     navigate,
   ]);
 
@@ -81,7 +86,7 @@ export function HomePage() {
     scenario: Scenario,
     options?: Parameters<typeof startScenario>[1]
   ) => {
-    startScenario(scenario.topics, options);
+    startScenario(scenario.topics, { ...options, trackId: scenario.id });
     navigate(ROUTES.SANDBOX);
   };
 
@@ -165,15 +170,27 @@ export function HomePage() {
             return (
               <article
                 key={scenario.id}
-                className="flex flex-col gap-3 rounded-[14px] border border-border-subtle bg-bg-card p-5 shadow-card"
+                className={cn(
+                  "flex flex-col gap-3 rounded-[14px] border bg-bg-card p-5 shadow-card",
+                  trackId === scenario.id
+                    ? "border-accent/60"
+                    : "border-border-subtle"
+                )}
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-accent/30 bg-accent/15 text-accent">
                   <Icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold">{scenario.title}</h2>
+                  <h2 className="flex items-center gap-2 text-base font-semibold">
+                    {scenario.title}
+                    {trackId === scenario.id && (
+                      <span className="rounded border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent-pale">
+                        Ваш путь
+                      </span>
+                    )}
+                  </h2>
                   <p className="mt-1 text-sm text-text-secondary">
-                    {scenario.subtitle}
+                    {scenario.audience}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -191,7 +208,10 @@ export function HomePage() {
                           key={t}
                           className="rounded border border-border-subtle bg-bg-primary px-2 py-0.5 text-xs text-text-secondary"
                         >
-                          {i + 1}. {TOPIC_META[t].title}
+                          {i + 1}.{" "}
+                          {scenario.id === "from-scratch" && t === "notepad"
+                            ? "Простые комбинации"
+                            : TOPIC_META[t].title}
                         </span>
                       ))}
                 </div>
@@ -243,6 +263,16 @@ export function HomePage() {
         </section>
 
         <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-text-secondary">
+          <button
+            type="button"
+            onClick={() => {
+              skipOnboarding();
+              navigate(ROUTES.SANDBOX);
+            }}
+            className="hover:text-text-primary hover:underline"
+          >
+            Пропустить, выбрать модуль вручную
+          </button>
           {hasProgress && (
             <>
               <Link

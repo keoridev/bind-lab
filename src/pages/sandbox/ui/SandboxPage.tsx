@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { LEVELS_BY_TOPIC } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import {
@@ -67,6 +67,13 @@ export function SandboxPage() {
   const virtualModifiers = useSessionStore((s) => s.virtualModifiers);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const summaryVisible = useSessionStore((s) => s.summaryVisible);
+  const needsOnboarding = useSessionStore(
+    (s) =>
+      s.trackId === null &&
+      !s.onboardingSkipped &&
+      s.groupCode === null &&
+      s.completedLevelIds.length === 0
+  );
 
   const ensureTimer = useSessionStore((s) => s.ensureTimer);
   const stopTimer = useSessionStore((s) => s.stopTimer);
@@ -233,6 +240,9 @@ export function SandboxPage() {
       }
     }, 500);
   }, [statusKind, completeLevel, currentLevel, navigate]);
+
+  // Первый визит без выбора: сначала стартовый экран (его можно пропустить)
+  if (needsOnboarding) return <Navigate to={ROUTES.HOME} replace />;
 
   return (
     <div className="min-h-screen bg-bg-primary px-4 py-3 text-text-primary sm:px-5 sm:pb-10">
