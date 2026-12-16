@@ -152,6 +152,9 @@ export function TypingSimulator({
   );
   const [capsLockActive, setCapsLockActive] = useState(false);
   const [inspectedCode, setInspectedCode] = useState<string>("Space");
+  const [selectedShortcutIdx, setSelectedShortcutIdx] = useState<number | null>(
+    null
+  );
 
   const startTimeRef = useRef<number | null>(null);
   const flashTimerRef = useRef<number | null>(null);
@@ -306,6 +309,7 @@ export function TypingSimulator({
           e.preventDefault();
         }
         setInspectedCode(e.code);
+        setSelectedShortcutIdx(null);
         soundSynth.playKeyClick();
         return;
       }
@@ -542,6 +546,11 @@ export function TypingSimulator({
     [inspectedCode, selectedLayout]
   );
 
+  const activeShortcut =
+    typingMode === "inspector" && selectedShortcutIdx !== null
+      ? (encyclopediaEntry.shortcuts[selectedShortcutIdx] ?? null)
+      : null;
+
   // Какие пальцы подсвечивать на SVG-руках
   const activeFingers: FingerId[] = useMemo(() => {
     if (typingMode === "inspector") {
@@ -582,7 +591,11 @@ export function TypingSimulator({
 
   const isTargetKey = (key: VirtualKeyDef): boolean => {
     if (typingMode === "inspector") {
-      return key.code === inspectedCode;
+      if (key.code === inspectedCode) return true;
+      if (activeShortcut && activeShortcut.codes.includes(key.code)) {
+        return true;
+      }
+      return false;
     }
     if (hideHints || !expectedHint) return false;
     if (key.code === expectedHint.code) return true;
@@ -736,50 +749,98 @@ export function TypingSimulator({
           {/* ===== ЦЕНТРАЛЬНАЯ ОБЛАСТЬ ===== */}
           {typingMode === "inspector" ? (
             /* РЕЖИМ 3: Интерактивный справочник «Что за клавиша?» */
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-bg-card p-4 lg:grid-cols-[1.2fr_1fr]">
+            <div className="grid grid-cols-1 gap-3.5 rounded-xl border border-border-subtle bg-bg-card p-4 lg:grid-cols-[1.25fr_1fr]">
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md border border-border-subtle bg-bg-elevated px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
+                  <h2 className="text-base font-bold tracking-tight text-text-primary sm:text-lg">
+                    {encyclopediaEntry.title}
+                  </h2>
+                  <span className="rounded-md border border-border-subtle bg-bg-elevated px-2 py-0.5 text-[11px] font-medium text-text-secondary">
                     {encyclopediaEntry.category}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold text-text-primary"
-                    style={{
-                      borderColor: `var(${FINGER_META[encyclopediaEntry.finger].colorVar})`,
-                      backgroundColor: `color-mix(in oklab, var(${FINGER_META[encyclopediaEntry.finger].colorVar}) 16%, var(--bl-bg-card))`,
-                    }}
-                  >
-                    {encyclopediaEntry.handLabel} · {encyclopediaEntry.fingerLabel}
                   </span>
                 </div>
 
-                <h2 className="text-lg font-bold tracking-tight text-text-primary">
-                  {encyclopediaEntry.title}
-                </h2>
-                <p className="text-sm leading-relaxed text-text-secondary">
-                  {encyclopediaEntry.summary}
-                </p>
+                <dl className="grid grid-cols-1 gap-2 text-xs leading-relaxed">
+                  <div className="rounded-lg border border-border-subtle bg-bg-elevated/70 px-3 py-2">
+                    <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">
+                      Что делает
+                    </dt>
+                    <dd className="mt-0.5 text-[13px] text-text-primary">
+                      {encyclopediaEntry.whatItDoes}
+                    </dd>
+                  </div>
+
+                  <div className="rounded-lg border border-border-subtle bg-bg-elevated/70 px-3 py-2">
+                    <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">
+                      Пример в жизни
+                    </dt>
+                    <dd className="mt-0.5 text-[13px] text-text-secondary">
+                      {encyclopediaEntry.lifeExample}
+                    </dd>
+                  </div>
+
+                  <div className="rounded-lg border border-border-subtle bg-bg-elevated/70 px-3 py-2">
+                    <dt className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">
+                      <span>Как нажимать</span>
+                      <span className="normal-case font-medium text-text-secondary">
+                        {encyclopediaEntry.handLabel} ·{" "}
+                        {encyclopediaEntry.fingerLabel}
+                      </span>
+                    </dt>
+                    <dd className="mt-0.5 text-[13px] text-text-secondary">
+                      {encyclopediaEntry.howToPress}
+                    </dd>
+                  </div>
+                </dl>
               </div>
 
-              <div className="flex flex-col gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated p-3">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                  Полезные сочетания
-                </span>
-                <ul className="mt-1 flex flex-col gap-1.5">
-                  {encyclopediaEntry.shortcuts.map((sc) => (
-                    <li
-                      key={sc.combo}
-                      className="flex items-start justify-between gap-2 text-xs"
-                    >
-                      <kbd className="shrink-0 rounded border border-border-strong bg-bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
-                        {sc.combo}
-                      </kbd>
-                      <span className="text-right text-text-secondary">
-                        {sc.desc}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+              {/* Полезные сочетания (кликабельные — подсвечивают клавиши на схеме) */}
+              <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-bg-elevated p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                    Полезные сочетания
+                  </span>
+                  <span className="text-[10.5px] text-text-faint">
+                    нажми, чтобы подсветить
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  {encyclopediaEntry.shortcuts.map((sc, idx) => {
+                    const isSelected = selectedShortcutIdx === idx;
+                    return (
+                      <button
+                        key={sc.combo}
+                        type="button"
+                        onClick={() =>
+                          setSelectedShortcutIdx((cur) =>
+                            cur === idx ? null : idx
+                          )
+                        }
+                        className={cn(
+                          "flex w-full cursor-pointer flex-col gap-1 rounded-lg border px-2.5 py-2 text-left transition-colors",
+                          isSelected
+                            ? "border-accent bg-bg-card text-text-primary"
+                            : "border-border-subtle bg-bg-card/70 text-text-secondary hover:border-border-strong hover:text-text-primary"
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <kbd className="rounded border border-border-strong bg-bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
+                            {sc.combo}
+                          </kbd>
+                          {isSelected && (
+                            <span className="text-[10px] font-semibold text-accent-soft">
+                              Показано на схеме
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs leading-snug text-text-secondary">
+                          {sc.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           ) : examOutcome ? (
@@ -990,8 +1051,13 @@ export function TypingSimulator({
                     const pressed = localPressedCodes.has(key.code);
                     const target = isTargetKey(key);
                     const fingerMeta = FINGER_META[key.finger];
+                    // В режиме «Что за клавиша?» убираем радугу зон — спокойная однотонная клавиатура
                     const showZone =
-                      showFingerZones && !hideHints && !target && !pressed;
+                      typingMode !== "inspector" &&
+                      showFingerZones &&
+                      !hideHints &&
+                      !target &&
+                      !pressed;
 
                     return (
                       <button
@@ -1000,6 +1066,7 @@ export function TypingSimulator({
                         onClick={() => {
                           if (typingMode === "inspector") {
                             setInspectedCode(key.code);
+                            setSelectedShortcutIdx(null);
                             soundSynth.playKeyClick();
                           }
                         }}
@@ -1011,6 +1078,11 @@ export function TypingSimulator({
                             "translate-y-[1px] border-text-primary bg-text-primary text-bg-card",
                           !pressed &&
                             target &&
+                            typingMode === "inspector" &&
+                            "border-accent bg-accent text-white shadow-card",
+                          !pressed &&
+                            target &&
+                            typingMode !== "inspector" &&
                             cn(
                               "ring-2 text-text-primary",
                               fingerMeta.targetClass
@@ -1022,7 +1094,7 @@ export function TypingSimulator({
                           !pressed &&
                             !target &&
                             !showZone &&
-                            "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong"
+                            "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
                         )}
                       >
                         <span>

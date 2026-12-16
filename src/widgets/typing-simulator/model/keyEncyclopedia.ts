@@ -16,13 +16,17 @@ export type KeyCategory =
 export interface KeyShortcutTip {
   combo: string;
   desc: string;
+  /** Коды клавиш на виртуальной клавиатуре для подсветки при клике на сочетание */
+  codes: string[];
 }
 
 export interface KeyEncyclopediaEntry {
   code: string;
   title: string;
   category: KeyCategory;
-  summary: string;
+  whatItDoes: string;
+  lifeExample: string;
+  howToPress: string;
   finger: FingerId;
   handLabel: string;
   fingerLabel: string;
@@ -32,7 +36,9 @@ export interface KeyEncyclopediaEntry {
 interface SpecialKeyInfo {
   title: string;
   category: KeyCategory;
-  summary: string;
+  whatItDoes: string;
+  lifeExample: string;
+  howToPress: string;
   finger: FingerId;
   shortcuts: KeyShortcutTip[];
 }
@@ -41,190 +47,206 @@ const SPECIAL_KEYS: Record<string, SpecialKeyInfo> = {
   Space: {
     title: "Пробел (Space)",
     category: "Управляющая",
-    summary:
-      "Самая длинная клавиша внизу. Ставит отступ между словами, а в видеоплеерах и играх часто ставит паузу или делает прыжок.",
+    whatItDoes: "Ставит пустой отступ между словами, чтобы текст не склеивался.",
+    lifeExample: "После каждого слова в чате или сочинении; ещё ставит видео на YouTube на паузу.",
+    howToPress: "Нажимай большим пальцем любой руки, не отрывая остальные пальцы от букв.",
     finger: "thumb",
     shortcuts: [
-      { combo: "Win + Пробел", desc: "Переключить язык раскладки RU / EN" },
-      { combo: "Пробел (в видео)", desc: "Пауза или воспроизведение ролика" },
-      { combo: "Shift + Пробел", desc: "Прокрутить страницу браузера вверх" },
+      { combo: "Win + Пробел", desc: "Быстро переключить язык клавиатуры RU / EN.", codes: ["Space"] },
+      { combo: "Shift + Пробел", desc: "Прокрутить страницу в браузере вверх на один экран.", codes: ["ShiftLeft", "Space"] },
     ],
   },
   Backspace: {
     title: "Backspace",
     category: "Управляющая",
-    summary:
-      "Стирает один символ слева от курсора. Главная клавиша для быстрого исправления опечаток во время набора.",
+    whatItDoes: "Стирает один символ слева от курсора.",
+    lifeExample: "Написал «приветт» с лишней буквой — одно нажатие сразу исправляет опечатку.",
+    howToPress: "Тянись правым мизинцем в правый верхний угол букв и возвращай палец назад.",
     finger: "rp",
     shortcuts: [
-      { combo: "Ctrl + Backspace", desc: "Удалить целое слово слева сразу" },
-      { combo: "Ctrl + Z", desc: "Вернуть удалённый текст обратно" },
+      { combo: "Ctrl + Backspace", desc: "Удаляет сразу целое слово слева, не по одной букве.", codes: ["ControlLeft", "Backspace"] },
+      { combo: "Ctrl + Z", desc: "Отменяет случайное удаление и возвращает текст обратно.", codes: ["ControlLeft", "KeyZ"] },
     ],
   },
   Delete: {
     title: "Delete (Del)",
     category: "Управляющая",
-    summary:
-      "Удаляет символ справа от курсора, а в Проводнике отправляет выделенный файл или папку в Корзину.",
+    whatItDoes: "Удаляет символ справа от курсора или выбранный файл.",
+    lifeExample: "Курсор стоит перед лишним словом, или нужно отправить ненужную картинку в Корзину.",
+    howToPress: "Нажимай правым мизинцем — не путай с Backspace, который стирает влево.",
     finger: "rp",
     shortcuts: [
-      { combo: "Ctrl + Delete", desc: "Удалить целое слово справа от курсора" },
-      { combo: "Shift + Delete", desc: "Удалить файл навсегда минуя Корзину" },
+      { combo: "Ctrl + Delete", desc: "Удаляет целое слово справа от курсора.", codes: ["ControlLeft", "Delete"] },
+      { combo: "Shift + Delete", desc: "Удаляет файл навсегда, минуя Корзину.", codes: ["ShiftLeft", "Delete"] },
     ],
   },
   Enter: {
     title: "Enter (Ввод)",
     category: "Управляющая",
-    summary:
-      "Переносит курсор на новую строку в тексте, отправляет сообщение в чате или подтверждает выбранное действие.",
+    whatItDoes: "Переносит курсор на новую строку или подтверждает действие.",
+    lifeExample: "Начать новый абзац в документе, отправить сообщение другу или запустить поиск.",
+    howToPress: "Нажимай правым мизинцем с края домашнего ряда.",
     finger: "rp",
     shortcuts: [
-      { combo: "Shift + Enter", desc: "Новая строка в чате без отправки сообщения" },
-      { combo: "Ctrl + Enter", desc: "Быстро отправить форму или письмо" },
+      { combo: "Shift + Enter", desc: "Переносит строку в мессенджере без отправки сообщения.", codes: ["ShiftLeft", "Enter"] },
+      { combo: "Ctrl + Enter", desc: "Быстро отправляет письмо или заполненную форму.", codes: ["ControlLeft", "Enter"] },
     ],
   },
   Escape: {
     title: "Escape (Esc)",
     category: "Управляющая",
-    summary:
-      "Клавиша «отмена и выход». Закрывает всплывающие окна, меню, полноэкранный режим видео и отменяет текущее действие.",
+    whatItDoes: "Отменяет текущее действие и закрывает всплывающие окна.",
+    lifeExample: "Выйти из полноэкранного видео, закрыть случайно открытое меню или поставить игру на паузу.",
+    howToPress: "Нажимай левым мизинцем в самом верхнем левом углу клавиатуры.",
     finger: "lp",
     shortcuts: [
-      { combo: "Ctrl + Shift + Esc", desc: "Открыть Диспетчер задач Windows" },
-      { combo: "Esc", desc: "Выйти из полноэкранного режима" },
+      { combo: "Ctrl + Shift + Esc", desc: "Открывает Диспетчер задач Windows, если программа зависла.", codes: ["ControlLeft", "ShiftLeft", "Escape"] },
     ],
   },
   Tab: {
     title: "Tab (Табуляция)",
     category: "Навигация",
-    summary:
-      "Делает аккуратный отступ в тексте и коде, а в формах и анкетах мгновенно переводит курсор в следующее поле без мыши.",
+    whatItDoes: "Делает ровный отступ или переводит курсор в следующее поле.",
+    lifeExample: "Ввел логин на сайте → нажал Tab → сразу печатаешь пароль без клика мышкой.",
+    howToPress: "Нажимай левым мизинцем слева от буквы «Й» («Q»).",
     finger: "lp",
     shortcuts: [
-      { combo: "Alt + Tab", desc: "Быстро переключиться между открытыми окнами" },
-      { combo: "Ctrl + Tab", desc: "Перейти к следующей вкладке браузера" },
-      { combo: "Shift + Tab", desc: "Вернуться к предыдущему полю формы" },
+      { combo: "Alt + Tab", desc: "Мгновенно переключает между открытыми окнами.", codes: ["AltLeft", "Tab"] },
+      { combo: "Ctrl + Tab", desc: "Переходит на следующую вкладку браузера.", codes: ["ControlLeft", "Tab"] },
+      { combo: "Shift + Tab", desc: "Возвращает курсор на предыдущее поле формы.", codes: ["ShiftLeft", "Tab"] },
     ],
   },
   CapsLock: {
     title: "Caps Lock",
     category: "Модификатор",
-    summary:
-      "Переключает все буквы в ЗАГЛАВНЫЙ режим до повторного нажатия. Удобно для аббревиатур, но важно не забыть выключить.",
+    whatItDoes: "Включает и выключает режим ВСЕХ ЗАГЛАВНЫХ БУКВ.",
+    lifeExample: "Нужно написать аббревиатуру вроде «СССР» или заголовок «ВАЖНО».",
+    howToPress: "Нажимай левым мизинцем. Не забывай выключить после слова — для одной заглавной лучше Shift.",
     finger: "lp",
     shortcuts: [
-      { combo: "Shift + буква", desc: "Одна заглавная буква без включения Caps Lock" },
+      { combo: "Shift + буква", desc: "Ставит одну заглавную букву и не оставляет заглавный режим включённым.", codes: ["ShiftLeft", "KeyF"] },
     ],
   },
   ShiftLeft: {
     title: "Левый Shift",
     category: "Модификатор",
-    summary:
-      "Удерживай левым мизинцем, чтобы напечатать заглавную букву правой рукой или ввести верхние знаки на клавишах.",
+    whatItDoes: "Делает следующую букву заглавной или вводит верхний знак на клавише.",
+    lifeExample: "Написать имя «Олег» с большой буквы или поставить знак вопроса «?».",
+    howToPress: "Удерживай левым мизинцем, пока нажимаешь букву правой рукой. Не путай с Caps Lock.",
     finger: "lp",
     shortcuts: [
-      { combo: "Shift + Стрелки", desc: "Точно выделить текст по символам" },
-      { combo: "Alt + Shift", desc: "Переключить раскладку RU / EN" },
-      { combo: "Ctrl + Shift + T", desc: "Вернуть случайно закрытую вкладку" },
+      { combo: "Alt + Shift", desc: "Переключает раскладку клавиатуры между RU и EN.", codes: ["AltLeft", "ShiftLeft"] },
+      { combo: "Shift + ← / →", desc: "Выделяет текст по одному символу без мыши.", codes: ["ShiftLeft", "ArrowRight"] },
+      { combo: "Ctrl + Shift + T", desc: "Возвращает случайно закрытую вкладку в браузере.", codes: ["ControlLeft", "ShiftLeft", "KeyT"] },
     ],
   },
   ShiftRight: {
     title: "Правый Shift",
     category: "Модификатор",
-    summary:
-      "Удерживай правым мизинцем, чтобы напечатать заглавную букву левой рукой — так руки остаются в правильной позиции.",
+    whatItDoes: "Делает заглавную букву или верхний знак для клавиш левой руки.",
+    lifeExample: "Написать имя «Анна» или «Саша» с большой буквы, не ломая постановку левой руки.",
+    howToPress: "Удерживай правым мизинцем, пока левой рукой нажимаешь нужную букву.",
     finger: "rp",
     shortcuts: [
-      { combo: "Shift + Home / End", desc: "Выделить текст до начала или конца строки" },
-      { combo: "Shift + Enter", desc: "Перенести строку в мессенджере без отправки" },
+      { combo: "Shift + Enter", desc: "Переносит строку в чате, не отправляя сообщение.", codes: ["ShiftRight", "Enter"] },
+      { combo: "Shift + ← / →", desc: "Аккуратно выделяет нужные буквы в строке.", codes: ["ShiftRight", "ArrowLeft"] },
     ],
   },
   ControlLeft: {
     title: "Левый Ctrl",
     category: "Модификатор",
-    summary:
-      "Главный модификатор команд. Сам по себе ничего не печатает, но в паре с буквами копирует, вставляет, отменяет и сохраняет.",
+    whatItDoes: "Запускает быстрые команды в паре с другими клавишами.",
+    lifeExample: "Скопировать абзац для доклада (Ctrl + C), вставить его (Ctrl + V) или отменить ошибку (Ctrl + Z).",
+    howToPress: "Удерживай левым мизинцем и не отпускай, пока нажимаешь вторую клавишу.",
     finger: "lp",
     shortcuts: [
-      { combo: "Ctrl + C / Ctrl + V", desc: "Скопировать и вставить текст или файл" },
-      { combo: "Ctrl + Z", desc: "Отменить последнее действие" },
-      { combo: "Ctrl + F", desc: "Найти слово на странице или в документе" },
+      { combo: "Ctrl + C / Ctrl + V", desc: "Скопировать и вставить текст, картинку или файл.", codes: ["ControlLeft", "KeyC", "KeyV"] },
+      { combo: "Ctrl + Z", desc: "Отменить последнее действие или вернуть удалённое.", codes: ["ControlLeft", "KeyZ"] },
+      { combo: "Ctrl + F", desc: "Найти нужное слово на странице или в документе.", codes: ["ControlLeft", "KeyF"] },
     ],
   },
   ControlRight: {
     title: "Правый Ctrl",
     category: "Модификатор",
-    summary:
-      "Дублирует левый Ctrl под правую руку — удобно нажимать сочетания со стрелками (например, прыгать по словам).",
+    whatItDoes: "Работает так же, как левый Ctrl, но удобно расположен под правую руку.",
+    lifeExample: "Быстро прыгать по словам в тексте с помощью стрелок, не тянувшись через всю клавиатуру.",
+    howToPress: "Удерживай правым мизинцем вместе со стрелками или Backspace.",
     finger: "rp",
     shortcuts: [
-      { combo: "Ctrl + ← / →", desc: "Прыгать курсором через целые слова" },
-      { combo: "Ctrl + Backspace", desc: "Удалить слово целиком" },
+      { combo: "Ctrl + ← / →", desc: "Перепрыгивает курсором через целые слова.", codes: ["ControlRight", "ArrowRight"] },
+      { combo: "Ctrl + Backspace", desc: "Стирает всё слово слева одним нажатием.", codes: ["ControlRight", "Backspace"] },
     ],
   },
   AltLeft: {
     title: "Левый Alt",
     category: "Модификатор",
-    summary:
-      "Модификатор переключения и системных команд. Помогает мгновенно менять окна, язык ввода и управлять браузером.",
+    whatItDoes: "Переключает окна, язык ввода и запускает системные команды.",
+    lifeExample: "Перепрыгнуть из браузера в Блокнот за долю секунды или поменять раскладку RU/EN.",
+    howToPress: "Удерживай большим пальцем левой руки, не отпуская при нажатии второй клавиши.",
     finger: "thumb",
     shortcuts: [
-      { combo: "Alt + Tab", desc: "Переключиться между приложениями" },
-      { combo: "Alt + Shift", desc: "Переключить язык клавиатуры" },
-      { combo: "Alt + F4", desc: "Закрыть активное окно программы" },
+      { combo: "Alt + Tab", desc: "Переключает между открытыми программами.", codes: ["AltLeft", "Tab"] },
+      { combo: "Alt + Shift", desc: "Меняет язык клавиатуры RU / EN.", codes: ["AltLeft", "ShiftLeft"] },
+      { combo: "Alt + ←", desc: "Возвращает на прошлую страницу в браузере.", codes: ["AltLeft", "ArrowLeft"] },
     ],
   },
   AltRight: {
-    title: "Правый Alt (AltGr)",
+    title: "Правый Alt",
     category: "Модификатор",
-    summary:
-      "Правый Alt работает как модификатор и на некоторых раскладках открывает дополнительные символы.",
+    whatItDoes: "Модификатор под правую руку для переключения истории и системных сочетаний.",
+    lifeExample: "Листать историю браузера назад и вперёд прямо с клавиатуры.",
+    howToPress: "Удерживай правым большим пальцем при нажатии стрелки или другой клавиши.",
     finger: "thumb",
     shortcuts: [
-      { combo: "Alt + ← / →", desc: "Назад и вперёд по истории в браузере" },
-      { combo: "Alt + Tab", desc: "Переключение между окнами" },
+      { combo: "Alt + ← / →", desc: "Назад и вперёд по страницам в браузере.", codes: ["AltRight", "ArrowLeft"] },
+      { combo: "Alt + Tab", desc: "Переключение между открытыми окнами.", codes: ["AltRight", "Tab"] },
     ],
   },
   ArrowLeft: {
     title: "Стрелка влево (←)",
     category: "Навигация",
-    summary: "Сдвигает текстовый курсор на один символ влево без удаления текста.",
+    whatItDoes: "Двигает курсор на один символ влево без удаления текста.",
+    lifeExample: "Заметил опечатку в середине слова — дойди туда стрелкой и поправь только одну букву.",
+    howToPress: "Нажимай правым средним или указательным пальцем в блоке стрелок.",
     finger: "rm",
     shortcuts: [
-      { combo: "Ctrl + ←", desc: "Прыгнуть на одно слово влево" },
-      { combo: "Shift + ←", desc: "Выделить один символ влево" },
-      { combo: "Alt + ←", desc: "Вернуться на предыдущую страницу в браузере" },
+      { combo: "Ctrl + ←", desc: "Прыгает на целое слово влево.", codes: ["ControlLeft", "ArrowLeft"] },
+      { combo: "Shift + ←", desc: "Выделяет символы влево для копирования или удаления.", codes: ["ShiftLeft", "ArrowLeft"] },
+      { combo: "Alt + ←", desc: "Возвращает на предыдущую страницу в браузере.", codes: ["AltLeft", "ArrowLeft"] },
     ],
   },
   ArrowRight: {
     title: "Стрелка вправо (→)",
     category: "Навигация",
-    summary: "Сдвигает текстовый курсор на один символ вправо без удаления текста.",
+    whatItDoes: "Двигает курсор на один символ вправо без удаления текста.",
+    lifeExample: "Перейти в конец слова после исправления опечатки или перемотать видео вперёд на 5 секунд.",
+    howToPress: "Нажимай правым мизинцем или безымянным в блоке стрелок.",
     finger: "rp",
     shortcuts: [
-      { combo: "Ctrl + →", desc: "Прыгнуть на одно слово вправо" },
-      { combo: "Shift + →", desc: "Выделить один символ вправо" },
-      { combo: "Alt + →", desc: "Перейти вперёд по истории в браузере" },
+      { combo: "Ctrl + →", desc: "Прыгает на целое слово вправо.", codes: ["ControlLeft", "ArrowRight"] },
+      { combo: "Shift + →", desc: "Выделяет символы вправо.", codes: ["ShiftLeft", "ArrowRight"] },
     ],
   },
   ArrowUp: {
     title: "Стрелка вверх (↑)",
     category: "Навигация",
-    summary: "Переводит курсор на строку выше, а в терминале и поиске возвращает предыдущую команду.",
+    whatItDoes: "Переносит курсор на строку выше или листает список вверх.",
+    lifeExample: "Подняться к прошлому абзацу в редакторе или вернуть прошлую команду в терминале.",
+    howToPress: "Нажимай правым безымянным пальцем.",
     finger: "rr",
     shortcuts: [
-      { combo: "Shift + ↑", desc: "Выделить строку выше" },
-      { combo: "↑ (в терминале)", desc: "Подставить прошлую команду" },
+      { combo: "Shift + ↑", desc: "Выделяет текст на строку выше.", codes: ["ShiftLeft", "ArrowUp"] },
     ],
   },
   ArrowDown: {
     title: "Стрелка вниз (↓)",
     category: "Навигация",
-    summary: "Переводит курсор на строку ниже или листает списки и подсказки вниз.",
+    whatItDoes: "Переносит курсор на строку ниже или листает подсказки поиска вниз.",
+    lifeExample: "Выбрать нужный вариант из выпадающей подсказки Google без мышки.",
+    howToPress: "Нажимай правым безымянным пальцем.",
     finger: "rr",
     shortcuts: [
-      { combo: "Shift + ↓", desc: "Выделить строку ниже" },
-      { combo: "Ctrl + ↓", desc: "Перейти к следующему абзацу" },
+      { combo: "Shift + ↓", desc: "Выделяет текст на строку ниже.", codes: ["ShiftLeft", "ArrowDown"] },
     ],
   },
 };
@@ -248,7 +270,9 @@ export function lookupKeyEncyclopedia(
       code,
       title: special.title,
       category: special.category,
-      summary: special.summary,
+      whatItDoes: special.whatItDoes,
+      lifeExample: special.lifeExample,
+      howToPress: special.howToPress,
       finger: special.finger,
       handLabel: HAND_LABELS[meta.hand],
       fingerLabel: meta.label,
@@ -262,6 +286,8 @@ export function lookupKeyEncyclopedia(
     const mainChar = (layout === "RU" ? def.ru : def.en).toUpperCase();
     const otherChar = (layout === "RU" ? def.en : def.ru).toUpperCase();
     const shiftChar = layout === "RU" ? def.ruShift : def.enShift;
+    const oppShift = meta.hand === "left" ? "ShiftRight" : "ShiftLeft";
+    const oppShiftName = meta.hand === "left" ? "правый Shift" : "левый Shift";
 
     const isDigit = code.startsWith("Digit");
     const isPunct =
@@ -282,49 +308,57 @@ export function lookupKeyEncyclopedia(
         ? "Знак препинания"
         : "Буквенная";
 
-    const homeNote = def.hasBump
-      ? " На этой клавише есть тактильная насечка — опора для указательного пальца в слепой печати."
-      : "";
-
-    const summary = isDigit
-      ? `Печатает цифру «${mainChar}», а с зажатым Shift вводит знак «${shiftChar ?? mainChar}».`
+    const whatItDoes = isDigit
+      ? `Печатает цифру «${mainChar}», а с зажатым Shift — символ «${shiftChar ?? mainChar}».`
       : isPunct
-        ? `Вводит символ «${mainChar}» (${layout}), а с Shift — «${shiftChar ?? mainChar}».`
-        : `Буквенная клавиша «${mainChar}» (в ${layout === "RU" ? "английской" : "русской"} раскладке — «${otherChar}»).${homeNote}`;
+        ? `Вводит знак «${mainChar}» в раскладке ${layout}, а с Shift — «${shiftChar ?? mainChar}».`
+        : `Печатает букву «${mainChar}» (в ${layout === "RU" ? "английской" : "русской"} раскладке — «${otherChar}»).`;
+
+    const lifeExample = def.hasBump
+      ? `На «${mainChar}» есть выпуклая насечка — именно по ней пальцы находят своё место, не глядя на клавиатуру.`
+      : isDigit
+        ? `Пригодится для номеров заданий, дат, паролей и знака «${shiftChar ?? mainChar}» в предложениях.`
+        : isPunct
+          ? `Помогает аккуратно оформлять предложения, списки и адреса сайтов.`
+          : `Используется в обычном наборе текста и в сочетаниях с Ctrl / Alt.`;
+
+    const howToPress = def.hasBump
+      ? `Положи ${meta.instrumental} прямо на насечку — это твоя стартовая опора.`
+      : `Нажимай ${meta.instrumental}, а для заглавной или верхнего знака зажми ${oppShiftName}.`;
 
     const shortcuts: KeyShortcutTip[] = [];
     if (shiftChar) {
       shortcuts.push({
         combo: `Shift + ${mainChar}`,
-        desc: isDigit || isPunct ? `Ввести символ «${shiftChar}»` : `Написать заглавную «${shiftChar}»`,
+        desc:
+          isDigit || isPunct
+            ? `Вводит символ «${shiftChar}».`
+            : `Пишет заглавную букву «${shiftChar}».`,
+        codes: [oppShift, code],
       });
     }
-    if (code === "KeyC") {
-      shortcuts.push({ combo: "Ctrl + C", desc: "Скопировать выделенный текст или файл" });
-    } else if (code === "KeyV") {
-      shortcuts.push({ combo: "Ctrl + V", desc: "Вставить скопированное из буфера" });
-    } else if (code === "KeyX") {
-      shortcuts.push({ combo: "Ctrl + X", desc: "Вырезать выделенный фрагмент" });
-    } else if (code === "KeyZ") {
-      shortcuts.push({ combo: "Ctrl + Z", desc: "Отменить последнее действие" });
-    } else if (code === "KeyA") {
-      shortcuts.push({ combo: "Ctrl + A", desc: "Выделить весь текст целиком" });
-    } else if (code === "KeyF") {
-      shortcuts.push({ combo: "Ctrl + F", desc: "Открыть поиск по странице или тексту" });
-    } else if (code === "KeyS") {
-      shortcuts.push({ combo: "Ctrl + S", desc: "Сохранить документ или файл" });
-    } else if (code === "KeyT") {
-      shortcuts.push({ combo: "Ctrl + T", desc: "Открыть новую вкладку в браузере" });
-    } else if (code === "KeyW") {
-      shortcuts.push({ combo: "Ctrl + W", desc: "Закрыть текущую вкладку" });
-    } else if (code === "KeyE") {
-      shortcuts.push({ combo: "Win + E", desc: "Открыть Проводник Windows" });
-    } else if (code === "KeyD") {
-      shortcuts.push({ combo: "Win + D", desc: "Свернуть все окна и показать рабочий стол" });
+
+    const commonByCode: Record<string, KeyShortcutTip> = {
+      KeyC: { combo: "Ctrl + C", desc: "Копирует выделенный текст или файл в буфер обмена.", codes: ["ControlLeft", "KeyC"] },
+      KeyV: { combo: "Ctrl + V", desc: "Вставляет скопированное из буфера обмена.", codes: ["ControlLeft", "KeyV"] },
+      KeyX: { combo: "Ctrl + X", desc: "Вырезает выделенный фрагмент, чтобы перенести его в другое место.", codes: ["ControlLeft", "KeyX"] },
+      KeyZ: { combo: "Ctrl + Z", desc: "Отменяет последнее действие, если что-то случайно удалил.", codes: ["ControlLeft", "KeyZ"] },
+      KeyA: { combo: "Ctrl + A", desc: "Выделяет весь текст в документе одним нажатием.", codes: ["ControlLeft", "KeyA"] },
+      KeyF: { combo: "Ctrl + F", desc: "Открывает быстрый поиск нужного слова на странице.", codes: ["ControlLeft", "KeyF"] },
+      KeyS: { combo: "Ctrl + S", desc: "Сохраняет изменения в документе или проекте.", codes: ["ControlLeft", "KeyS"] },
+      KeyT: { combo: "Ctrl + T", desc: "Открывает новую вкладку в браузере.", codes: ["ControlLeft", "KeyT"] },
+      KeyW: { combo: "Ctrl + W", desc: "Закрывает текущую вкладку в браузере.", codes: ["ControlLeft", "KeyW"] },
+      KeyE: { combo: "Win + E", desc: "Открывает Проводник с файлами и папками.", codes: ["KeyE"] },
+      KeyD: { combo: "Win + D", desc: "Сворачивает все окна и показывает рабочий стол.", codes: ["KeyD"] },
+    };
+
+    if (commonByCode[code]) {
+      shortcuts.push(commonByCode[code]);
     } else {
       shortcuts.push({
         combo: "Alt + Shift",
-        desc: `Переключить между «${mainChar}» и «${otherChar}»`,
+        desc: `Переключает клавишу между «${mainChar}» и «${otherChar}».`,
+        codes: ["AltLeft", "ShiftLeft"],
       });
     }
 
@@ -332,7 +366,9 @@ export function lookupKeyEncyclopedia(
       code,
       title: `Клавиша ${mainChar} (${otherChar})`,
       category,
-      summary,
+      whatItDoes,
+      lifeExample,
+      howToPress,
       finger: def.finger,
       handLabel: HAND_LABELS[meta.hand],
       fingerLabel: meta.label,
@@ -344,12 +380,14 @@ export function lookupKeyEncyclopedia(
     code,
     title: `Клавиша ${code}`,
     category: "Управляющая",
-    summary: "Дополнительная системная или функциональная клавиша клавиатуры.",
+    whatItDoes: "Дополнительная системная клавиша клавиатуры.",
+    lifeExample: "Используется операционной системой или специальными программами.",
+    howToPress: "Нажимай ближайшим удобным пальцем, не сбивая основную позицию.",
     finger: "rp",
     handLabel: "Правая рука",
     fingerLabel: FINGER_META.rp.label,
     shortcuts: [
-      { combo: "Esc", desc: "Отменить действие или закрыть окно" },
+      { combo: "Esc", desc: "Отменяет действие или закрывает окно.", codes: ["Escape"] },
     ],
   };
 }
