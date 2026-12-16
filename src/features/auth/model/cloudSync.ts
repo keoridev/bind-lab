@@ -83,6 +83,7 @@ export async function pushToCloud(userId: string): Promise<void> {
     supabase.from("user_progress").upsert({
       user_id: userId,
       completed_level_ids: state.completedLevelIds,
+      activity_dates: state.activityDates,
       max_combo: state.maxCombo,
       elapsed_ms: Math.round(state.elapsedMs),
       total_errors: state.totalErrors,
@@ -126,9 +127,16 @@ export async function pullAndMergeFromCloud(userId: string): Promise<void> {
     const mergedCompleted = Array.from(
       new Set([...local.completedLevelIds, ...remoteCompleted])
     );
+    const remoteDates = Array.isArray(progress.activity_dates)
+      ? (progress.activity_dates as string[])
+      : [];
+    const mergedDates = Array.from(
+      new Set([...local.activityDates, ...remoteDates])
+    ).sort();
 
     useSessionStore.setState({
       completedLevelIds: mergedCompleted,
+      activityDates: mergedDates,
       maxCombo: Math.max(local.maxCombo, Number(progress.max_combo ?? 0)),
       elapsedMs: Math.max(local.elapsedMs, Number(progress.elapsed_ms ?? 0)),
       totalErrors: Math.max(

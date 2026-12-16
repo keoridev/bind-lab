@@ -12,3 +12,12 @@ export {
   type VirtualModifierKey,
   type VirtualModifiers,
 } from "./model/store";
+export {
+  computeAchievements,
+  computeStreakStats,
+  getLocalDateKey,
+  type AchievementIconKey,
+  type AchievementItem,
+  type CalendarDay,
+  type StreakStats,
+} from "./model/streak";

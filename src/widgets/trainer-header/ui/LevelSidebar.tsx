@@ -30,9 +30,8 @@ export function LevelSidebar({
   const activeItemRef = useRef<HTMLButtonElement | null>(null);
 
   const allTopicLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
-  const currentIdx = topicIndices[activeTopic] ?? 0;
+  const rawIdx = topicIndices[activeTopic] ?? 0;
 
-  // В модуле «Печать» показываем только уровни активного курса («Изучение клавиш» или «Слепая печать»)
   const isTypingInspector =
     activeTopic === "typing" && typingMode === "inspector";
 
@@ -42,6 +41,13 @@ export function LevelSidebar({
           .map((level, globalIndex) => ({ level, globalIndex }))
           .filter((entry) => entry.level.typingTrack === typingMode)
       : allTopicLevels.map((level, globalIndex) => ({ level, globalIndex }));
+
+  // Вычисляем активный индекс строго внутри видимого курса
+  const currentIdx = (() => {
+    if (activeTopic !== "typing" || isTypingInspector) return rawIdx;
+    if (visibleEntries.some((e) => e.globalIndex === rawIdx)) return rawIdx;
+    return visibleEntries[0]?.globalIndex ?? 0;
+  })();
 
   const doneCount = visibleEntries.filter((e) =>
     completedLevelIds.includes(e.level.id)
@@ -73,21 +79,39 @@ export function LevelSidebar({
     onCloseMobile?.();
   };
 
-  // Группировка по этапам (если у уровней есть stageLabel)
+  // Группировка по этапам — внутри каждого этапа уроки и экзамен разделены визуально
+  const hasStages = visibleEntries.some((e) => Boolean(e.level.stageLabel));
   const groupedStages: {
     stage: string | null;
-    items: { level: TopicLevel; globalIndex: number; localOrder: number }[];
+    lessons: { level: TopicLevel; globalIndex: number; stepNum: number }[];
+    exams: { level: TopicLevel; globalIndex: number }[];
+    doneInStage: number;
+    totalInStage: number;
   }[] = [];
 
-  visibleEntries.forEach((entry, idx) => {
+  visibleEntries.forEach((entry) => {
     const stage = entry.level.stageLabel ?? null;
-    const last = groupedStages[groupedStages.length - 1];
-    if (last && last.stage === stage) {
-      last.items.push({ ...entry, localOrder: idx + 1 });
-    } else {
-      groupedStages.push({
+    let group = groupedStages[groupedStages.length - 1];
+    if (!group || group.stage !== stage) {
+      group = {
         stage,
-        items: [{ ...entry, localOrder: idx + 1 }],
+        lessons: [],
+        exams: [],
+        doneInStage: 0,
+        totalInStage: 0,
+      };
+      groupedStages.push(group);
+    }
+    group.totalInStage += 1;
+    if (completedLevelIds.includes(entry.level.id)) {
+      group.doneInStage += 1;
+    }
+    if (entry.level.isExam) {
+      group.exams.push(entry);
+    } else {
+      group.lessons.push({
+        ...entry,
+        stepNum: group.lessons.length + 1,
       });
     }
   });
@@ -96,9 +120,9 @@ export function LevelSidebar({
     <aside
       data-timer-ignore
       aria-label="Список уровней модуля"
-      className="flex h-full w-[256px] shrink-0 flex-col border-r border-border-subtle bg-bg-elevated"
+      className="flex h-full w-[272px] shrink-0 flex-col border-r border-border-subtle bg-bg-elevated"
     >
-      {/* Шапка сайдбара: название режима/модуля и прогресс */}
+      {/* Шапка сайдбара */}
       <div className="border-b border-border-subtle px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -185,71 +209,166 @@ export function LevelSidebar({
             </button>
           </div>
         </div>
-      ) : (
-        <nav className="flex-1 overflow-y-auto px-2 py-2">
+      ) : hasStages ? (
+        /* Структурированные карточки этапов: уроки + отделённый экзамен этапа */
+        <nav className="flex-1 overflow-y-auto p-2.5">
           <div className="flex flex-col gap-3">
-            {groupedStages.map((group, gIdx) => (
-              <div key={group.stage ?? `group-${gIdx}`}>
-                {group.stage && (
-                  <div className="mb-1 px-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-text-faint">
-                    {group.stage}
-                  </div>
-                )}
-                <ul className="flex flex-col gap-0.5">
-                  {group.items.map(({ level: lvl, globalIndex, localOrder }) => {
-                    const isCurrent = globalIndex === currentIdx;
-                    const isDone = completedLevelIds.includes(lvl.id);
+            {groupedStages.map((group, gIdx) => {
+              const stageDone = group.doneInStage === group.totalInStage;
+              return (
+                <div
+                  key={group.stage ?? `stage-${gIdx}`}
+                  className="rounded-xl border border-border-subtle bg-bg-card/60 p-1.5"
+                >
+                  {group.stage && (
+                    <div className="mb-1 flex items-center justify-between gap-2 px-2 py-1">
+                      <span className="text-[11px] font-semibold text-text-primary">
+                        {group.stage}
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 font-mono text-[10.5px] font-medium",
+                          stageDone ? "text-success" : "text-text-faint"
+                        )}
+                      >
+                        {group.doneInStage}/{group.totalInStage}
+                      </span>
+                    </div>
+                  )}
 
-                    return (
-                      <li key={lvl.id}>
-                        <button
-                          ref={isCurrent ? activeItemRef : null}
-                          type="button"
-                          onClick={() => handleSelect(globalIndex)}
-                          aria-current={isCurrent ? "step" : undefined}
-                          className={cn(
-                            "group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors",
-                            isCurrent
-                              ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-border-subtle"
-                              : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
-                          )}
-                        >
-                          <span
+                  {/* Уроки этапа */}
+                  <ul className="flex flex-col gap-0.5">
+                    {group.lessons.map(({ level: lvl, globalIndex, stepNum }) => {
+                      const isCurrent = globalIndex === currentIdx;
+                      const isDone = completedLevelIds.includes(lvl.id);
+
+                      return (
+                        <li key={lvl.id}>
+                          <button
+                            ref={isCurrent ? activeItemRef : null}
+                            type="button"
+                            onClick={() => handleSelect(globalIndex)}
+                            aria-current={isCurrent ? "step" : undefined}
                             className={cn(
-                              "flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-semibold transition-colors",
-                              isDone
-                                ? "bg-success/15 text-success"
-                                : isCurrent
-                                  ? "bg-accent text-white"
-                                  : lvl.isExam
-                                    ? "bg-warning/15 text-warning"
-                                    : "bg-surface-hover text-text-muted group-hover:text-text-primary"
+                              "group flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] leading-snug transition-colors",
+                              isCurrent
+                                ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-border-strong"
+                                : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
                             )}
                           >
-                            {isDone ? (
-                              <Check className="h-3 w-3 stroke-[2.5]" />
-                            ) : lvl.isExam ? (
-                              <Award className="h-3 w-3" />
-                            ) : (
-                              String(localOrder).padStart(2, "0")
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate">
-                            {lvl.title}
-                          </span>
-                          {lvl.isExam && !isDone && (
-                            <span className="shrink-0 rounded bg-warning/12 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
-                              Тест
+                            <span
+                              className={cn(
+                                "mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded font-mono text-[10.5px] font-semibold transition-colors",
+                                isDone
+                                  ? "bg-success/15 text-success"
+                                  : isCurrent
+                                    ? "bg-accent text-white"
+                                    : "bg-surface-hover text-text-muted group-hover:text-text-primary"
+                              )}
+                            >
+                              {isDone ? (
+                                <Check className="h-3 w-3 stroke-[2.5]" />
+                              ) : (
+                                stepNum
+                              )}
                             </span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+                            <span className="min-w-0 flex-1">{lvl.title}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {/* Экзамен этапа — визуально отделён чертой внизу карточки этапа */}
+                  {group.exams.length > 0 && (
+                    <div className="mt-1.5 border-t border-border-subtle/80 pt-1.5">
+                      {group.exams.map(({ level: lvl, globalIndex }) => {
+                        const isCurrent = globalIndex === currentIdx;
+                        const isDone = completedLevelIds.includes(lvl.id);
+                        return (
+                          <button
+                            key={lvl.id}
+                            ref={isCurrent ? activeItemRef : null}
+                            type="button"
+                            onClick={() => handleSelect(globalIndex)}
+                            aria-current={isCurrent ? "step" : undefined}
+                            className={cn(
+                              "group flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] font-medium leading-snug transition-colors",
+                              isCurrent
+                                ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-warning/60"
+                                : isDone
+                                  ? "text-success hover:bg-surface-hover"
+                                  : "text-text-primary hover:bg-surface-hover"
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded transition-colors",
+                                isDone
+                                  ? "bg-success/15 text-success"
+                                  : "bg-warning/15 text-warning"
+                              )}
+                            >
+                              {isDone ? (
+                                <Check className="h-3 w-3 stroke-[2.5]" />
+                              ) : (
+                                <Award className="h-3 w-3" />
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1">{lvl.title}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
+        </nav>
+      ) : (
+        /* Обычный список уровней для Блокнота / Windows / Браузера / Мыши / Тачпада */
+        <nav className="flex-1 overflow-y-auto px-2 py-2">
+          <ul className="flex flex-col gap-0.5">
+            {visibleEntries.map(({ level: lvl, globalIndex }, idx) => {
+              const isCurrent = globalIndex === currentIdx;
+              const isDone = completedLevelIds.includes(lvl.id);
+              return (
+                <li key={lvl.id}>
+                  <button
+                    ref={isCurrent ? activeItemRef : null}
+                    type="button"
+                    onClick={() => handleSelect(globalIndex)}
+                    aria-current={isCurrent ? "step" : undefined}
+                    className={cn(
+                      "group flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] leading-snug transition-colors",
+                      isCurrent
+                        ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-border-subtle"
+                        : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-semibold transition-colors",
+                        isDone
+                          ? "bg-success/15 text-success"
+                          : isCurrent
+                            ? "bg-accent text-white"
+                            : "bg-surface-hover text-text-muted group-hover:text-text-primary"
+                      )}
+                    >
+                      {isDone ? (
+                        <Check className="h-3 w-3 stroke-[2.5]" />
+                      ) : (
+                        String(idx + 1).padStart(2, "0")
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">{lvl.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
       )}
 

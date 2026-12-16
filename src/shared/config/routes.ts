@@ -1,6 +1,7 @@
 export const ROUTES = {
   HOME: "/",
   SANDBOX: "/sandbox",
+  PROFILE: "/profile",
   RESULTS: "/results",
 } as const;
 

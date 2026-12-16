@@ -19,7 +19,8 @@ import { PageLoader } from "@/shared/ui";
 import { TaskBanner } from "@/widgets/task-banner";
 import {
   LevelSidebar,
-  ProfileDrawer,
+  ProgressStrip,
+  SettingsDrawer,
   TrainerHeader,
 } from "@/widgets/trainer-header";
 
@@ -89,11 +90,39 @@ export function SandboxPage() {
   const goToLevel = useSessionStore((s) => s.goToLevel);
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const topicLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
-  const currentIdx = topicIndices[activeTopic] ?? 0;
-  const currentLevel = topicLevels[currentIdx] ?? topicLevels[0];
+  const rawIdx = topicIndices[activeTopic] ?? 0;
+
+  // В модуле «Печать» гарантируем, что текущий уровень всегда соответствует выбранному режиму
+  const effectiveIdx = (() => {
+    if (activeTopic !== "typing" || typingMode === "inspector") return rawIdx;
+    const candidate = topicLevels[rawIdx];
+    if (candidate?.typingTrack === typingMode) return rawIdx;
+    const firstInTrack = topicLevels.findIndex(
+      (l) => l.typingTrack === typingMode
+    );
+    return firstInTrack >= 0 ? firstInTrack : 0;
+  })();
+
+  const currentLevel = topicLevels[effectiveIdx] ?? topicLevels[0];
+
+  // Границы навигации «Назад / Далее» в пределах активного курса
+  const trackEntries =
+    activeTopic === "typing" && typingMode !== "inspector"
+      ? topicLevels
+          .map((level, globalIdx) => ({ level, globalIdx }))
+          .filter((e) => e.level.typingTrack === typingMode)
+      : topicLevels.map((level, globalIdx) => ({ level, globalIdx }));
+  const trackPos = Math.max(
+    0,
+    trackEntries.findIndex((e) => e.globalIdx === effectiveIdx)
+  );
+  const canPrevLevel = trackPos > 0;
+  const canNextLevel = trackPos < trackEntries.length - 1;
+  const displayOrder = trackPos + 1;
+  const displayTotal = trackEntries.length;
 
   const [statusKind, setStatusKind] = useState<"idle" | "success" | "error">(
     "idle"
@@ -267,8 +296,8 @@ export function SandboxPage() {
       <TrainerHeader
         onToggleFullscreen={toggleFullIntercept}
         onOpenLevels={() => setMobileSidebarOpen(true)}
-        profileOpen={profileOpen}
-        onToggleProfile={() => setProfileOpen((prev) => !prev)}
+        settingsOpen={settingsOpen}
+        onToggleSettings={() => setSettingsOpen((prev) => !prev)}
       />
 
       <div className="flex min-h-0 flex-1">
@@ -286,20 +315,30 @@ export function SandboxPage() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+          <ProgressStrip />
+
           {!(activeTopic === "typing" && typingMode === "inspector") && (
             <TaskBanner
-              level={currentLevel}
-              totalInTopic={topicLevels.length}
+              level={{ ...currentLevel, order: displayOrder }}
+              totalInTopic={displayTotal}
               pressedCodes={pressedCodes}
               examMode={examMode}
               virtualModifiers={virtualModifiers}
               onToggleVirtualModifier={toggleVirtualModifier}
               statusKind={statusKind}
               statusText={statusText}
-              canPrev={currentIdx > 0}
-              canNext={currentIdx < topicLevels.length - 1}
-              onPrevLevel={() => goToLevel(currentIdx - 1)}
-              onNextLevel={() => goToLevel(currentIdx + 1)}
+              canPrev={canPrevLevel}
+              canNext={canNextLevel}
+              onPrevLevel={() => {
+                if (canPrevLevel) {
+                  goToLevel(trackEntries[trackPos - 1].globalIdx);
+                }
+              }}
+              onNextLevel={() => {
+                if (canNextLevel) {
+                  goToLevel(trackEntries[trackPos + 1].globalIdx);
+                }
+              }}
               showCaptureHint={!keysCaptured && needsCaptureMode(currentLevel)}
               onEnableCapture={toggleFullIntercept}
             />
@@ -376,10 +415,10 @@ export function SandboxPage() {
           </main>
         </div>
 
-        <ProfileDrawer
+        <SettingsDrawer
           docked
-          open={profileOpen}
-          onClose={() => setProfileOpen(false)}
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
           onToggleFullscreen={toggleFullIntercept}
         />
       </div>

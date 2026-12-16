@@ -1,33 +1,37 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   FileText,
+  Flame,
   Globe,
   LayoutGrid,
   Mouse,
   PanelLeft,
   Pause,
+  Settings,
   Timer,
   Touchpad,
   Type,
   User,
   Zap,
 } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   TOPIC_COLOR_CLASSES,
   TOPIC_META,
   TOPIC_ORDER,
   type TopicKey,
 } from "@/entities/level";
-import { useSessionStore } from "@/entities/session";
+import { computeStreakStats, useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
+import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib";
-import { ProfileDrawer } from "./ProfileDrawer";
+import { SettingsDrawer } from "./SettingsDrawer";
 
 interface TrainerHeaderProps {
   onToggleFullscreen?: () => void;
   onOpenLevels?: () => void;
-  profileOpen?: boolean;
-  onToggleProfile?: () => void;
+  settingsOpen?: boolean;
+  onToggleSettings?: () => void;
 }
 
 function formatTimeMs(ms: number): string {
@@ -51,23 +55,33 @@ const TOPIC_ICONS: Record<TopicKey, typeof FileText> = {
 export function TrainerHeader({
   onToggleFullscreen,
   onOpenLevels,
-  profileOpen: controlledProfileOpen,
-  onToggleProfile,
+  settingsOpen: controlledSettingsOpen,
+  onToggleSettings,
 }: TrainerHeaderProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isProfilePage = location.pathname === ROUTES.PROFILE;
+
   const activeTopic = useSessionStore((s) => s.activeTopic);
   const elapsedMs = useSessionStore((s) => s.elapsedMs);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const combo = useSessionStore((s) => s.combo);
+  const activityDates = useSessionStore((s) => s.activityDates);
 
   const switchTopic = useSessionStore((s) => s.switchTopic);
   const stopTimer = useSessionStore((s) => s.stopTimer);
   const user = useAuthStore((s) => s.user);
 
-  const [internalProfileOpen, setInternalProfileOpen] = useState(false);
-  const isControlled = typeof onToggleProfile === "function";
-  const profileOpen = isControlled
-    ? Boolean(controlledProfileOpen)
-    : internalProfileOpen;
+  const streak = useMemo(
+    () => computeStreakStats(activityDates),
+    [activityDates]
+  );
+
+  const [internalSettingsOpen, setInternalSettingsOpen] = useState(false);
+  const isControlled = typeof onToggleSettings === "function";
+  const settingsOpen = isControlled
+    ? Boolean(controlledSettingsOpen)
+    : internalSettingsOpen;
 
   const userInitial = user?.email?.[0]?.toUpperCase() ?? null;
 
@@ -77,7 +91,7 @@ export function TrainerHeader({
         data-timer-ignore
         className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-bg-card px-3 sm:px-4"
       >
-        {/* Левая часть: кнопка уровней (моб) + бренд + вкладки модулей */}
+        {/* Левая часть: бренд + модули */}
         <div className="flex min-w-0 items-center gap-3 overflow-x-auto">
           {onOpenLevels && (
             <button
@@ -91,7 +105,11 @@ export function TrainerHeader({
             </button>
           )}
 
-          <div className="flex shrink-0 items-center gap-2 pr-1">
+          <button
+            type="button"
+            onClick={() => navigate(ROUTES.HOME)}
+            className="flex shrink-0 cursor-pointer items-center gap-2 pr-1"
+          >
             <span
               aria-hidden="true"
               className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border-strong border-b-2 bg-bg-elevated font-mono text-xs font-bold text-text-primary"
@@ -101,7 +119,7 @@ export function TrainerHeader({
             <span className="text-sm font-bold tracking-tight text-text-primary">
               BindLab
             </span>
-          </div>
+          </button>
 
           <div
             aria-hidden="true"
@@ -114,14 +132,17 @@ export function TrainerHeader({
           >
             {TOPIC_ORDER.map((topicKey) => {
               const Icon = TOPIC_ICONS[topicKey];
-              const isActive = topicKey === activeTopic;
+              const isActive = !isProfilePage && topicKey === activeTopic;
               const colors = TOPIC_COLOR_CLASSES[topicKey];
 
               return (
                 <button
                   key={topicKey}
                   type="button"
-                  onClick={() => switchTopic(topicKey)}
+                  onClick={() => {
+                    switchTopic(topicKey);
+                    if (isProfilePage) navigate(ROUTES.HOME);
+                  }}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
@@ -152,8 +173,23 @@ export function TrainerHeader({
           </nav>
         </div>
 
-        {/* Правая часть: только таймер, комбо и одна кнопка Профиля */}
+        {/* Правая часть: стрик, таймер, комбо | Настройки (темы/звук) + Профиль (/profile) */}
         <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => navigate(ROUTES.PROFILE)}
+            title="Серия дней подряд — открыть профиль"
+            className={cn(
+              "hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums transition-colors sm:inline-flex",
+              streak.currentStreak > 0
+                ? "bg-warning/12 text-warning hover:bg-warning/20"
+                : "text-text-muted hover:bg-surface-hover hover:text-text-primary"
+            )}
+          >
+            <Flame className="h-3.5 w-3.5" />
+            <span>{streak.currentStreak}</span>
+          </button>
+
           <button
             type="button"
             onClick={timerRunning ? stopTimer : undefined}
@@ -184,7 +220,7 @@ export function TrainerHeader({
           <div
             title="Текущая серия без ошибок"
             className={cn(
-              "inline-flex h-7 items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums",
+              "hidden h-7 items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums md:inline-flex",
               combo > 0 ? "bg-success/12 text-success" : "text-text-muted"
             )}
           >
@@ -197,17 +233,39 @@ export function TrainerHeader({
             className="mx-0.5 h-4 w-px bg-border-subtle"
           />
 
+          {/* Отдельная кнопка Настроек (темы, скругления, шрифт, звук) */}
           <button
             type="button"
             onClick={() =>
-              isControlled ? onToggleProfile() : setInternalProfileOpen(true)
+              isControlled
+                ? onToggleSettings()
+                : setInternalSettingsOpen((v) => !v)
             }
-            aria-label="Открыть профиль и настройки"
-            aria-expanded={profileOpen}
+            title="Настройки тренажёра (темы, шрифт, звук)"
+            aria-label="Настройки тренажёра"
+            aria-expanded={settingsOpen}
+            className={cn(
+              "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors",
+              settingsOpen
+                ? "border-border-strong bg-surface-hover text-text-primary"
+                : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
+            )}
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+
+          {/* Отдельная кнопка Профиля (ведёт на /profile) */}
+          <button
+            type="button"
+            onClick={() =>
+              navigate(isProfilePage ? ROUTES.HOME : ROUTES.PROFILE)
+            }
+            aria-current={isProfilePage ? "page" : undefined}
+            aria-label="Профиль ученика"
             className={cn(
               "inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition-colors",
-              profileOpen
-                ? "border-border-strong bg-surface-hover text-text-primary"
+              isProfilePage
+                ? "border-text-primary bg-surface-hover text-text-primary"
                 : "border-border-subtle bg-bg-elevated text-text-primary hover:border-border-strong hover:bg-surface-hover"
             )}
           >
@@ -224,9 +282,9 @@ export function TrainerHeader({
       </header>
 
       {!isControlled && (
-        <ProfileDrawer
-          open={profileOpen}
-          onClose={() => setInternalProfileOpen(false)}
+        <SettingsDrawer
+          open={settingsOpen}
+          onClose={() => setInternalSettingsOpen(false)}
           onToggleFullscreen={onToggleFullscreen}
         />
       )}

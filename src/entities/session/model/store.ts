@@ -8,6 +8,7 @@ import {
   type TopicLevel,
 } from "@/entities/level";
 import { soundSynth } from "@/shared/lib";
+import { getLocalDateKey } from "./streak";
 
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
 
@@ -40,6 +41,8 @@ export interface SessionState {
   typingMode: TypingHubMode;
   topicIndices: Record<TopicKey, number>;
   completedLevelIds: string[];
+  /** Даты занятий (YYYY-MM-DD) для расчёта стрика и календаря активности */
+  activityDates: string[];
   elapsedMs: number;
   timerRunning: boolean;
   combo: number;
@@ -119,6 +122,7 @@ export type PersistedSession = Partial<
     | "activeTopic"
     | "topicIndices"
     | "completedLevelIds"
+    | "activityDates"
     | "elapsedMs"
     | "combo"
     | "maxCombo"
@@ -162,6 +166,16 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
     ? [...new Set(state.completedLevelIds.filter((id) => KNOWN_LEVEL_IDS.has(id)))]
     : [];
 
+  state.activityDates = Array.isArray(state.activityDates)
+    ? [
+        ...new Set(
+          state.activityDates.filter(
+            (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)
+          )
+        ),
+      ]
+    : [];
+
   if (state.mistakesMap && typeof state.mistakesMap === "object") {
     state.mistakesMap = Object.fromEntries(
       Object.entries(state.mistakesMap).filter(([id]) =>
@@ -180,6 +194,7 @@ export const useSessionStore = create<SessionState>()(
       typingMode: "keys",
       topicIndices: { ...INITIAL_TOPIC_INDICES },
       completedLevelIds: [],
+      activityDates: [],
       elapsedMs: 0,
       timerRunning: false,
       combo: 0,
@@ -241,11 +256,19 @@ export const useSessionStore = create<SessionState>()(
       },
 
       goToLevel: (index) => {
-        const { activeTopic, topicIndices } = get();
+        const { activeTopic, topicIndices, typingMode } = get();
         const max = LEVELS_BY_TOPIC[activeTopic].length;
         if (index < 0 || index >= max) return;
+        const targetLevel = LEVELS_BY_TOPIC[activeTopic][index];
+        const nextTypingMode =
+          activeTopic === "typing" &&
+          typingMode !== "inspector" &&
+          targetLevel?.typingTrack
+            ? targetLevel.typingTrack
+            : typingMode;
         set({
           topicIndices: { ...topicIndices, [activeTopic]: index },
+          typingMode: nextTypingMode,
           timerRunning: false,
           levelHadMistake: false,
           winStickyActive: false,
@@ -288,15 +311,25 @@ export const useSessionStore = create<SessionState>()(
 
         const topicLevels = LEVELS_BY_TOPIC[activeTopic];
         const curIdx = topicIndices[activeTopic];
+        const todayKey = getLocalDateKey();
+        const prevDates = get().activityDates;
+        const nextActivityDates = prevDates.includes(todayKey)
+          ? prevDates
+          : [...prevDates, todayKey];
 
         if (curIdx < topicLevels.length - 1) {
+          const nextLevel = topicLevels[curIdx + 1];
           set({
             completedLevelIds: nextCompleted,
+            activityDates: nextActivityDates,
             combo: nextCombo,
             maxCombo: nextMaxCombo,
             levelHadMistake: false,
             winStickyActive: false,
             timerRunning: false,
+            ...(activeTopic === "typing" && nextLevel?.typingTrack
+              ? { typingMode: nextLevel.typingTrack }
+              : {}),
             topicIndices: { ...topicIndices, [activeTopic]: curIdx + 1 },
           });
           return { allCompleted: false };
@@ -305,6 +338,7 @@ export const useSessionStore = create<SessionState>()(
         if (nextCompleted.length >= TOTAL_ALL_LEVELS) {
           set({
             completedLevelIds: nextCompleted,
+            activityDates: nextActivityDates,
             combo: nextCombo,
             maxCombo: nextMaxCombo,
             timerRunning: false,
@@ -323,6 +357,7 @@ export const useSessionStore = create<SessionState>()(
           );
           set({
             completedLevelIds: nextCompleted,
+            activityDates: nextActivityDates,
             combo: nextCombo,
             maxCombo: nextMaxCombo,
             levelHadMistake: false,
@@ -339,6 +374,7 @@ export const useSessionStore = create<SessionState>()(
 
         set({
           completedLevelIds: nextCompleted,
+          activityDates: nextActivityDates,
           combo: nextCombo,
           maxCombo: nextMaxCombo,
           timerRunning: false,
@@ -385,14 +421,20 @@ export const useSessionStore = create<SessionState>()(
       saveSpeedTestRecord: (modeKey, record) => {
         const prev = get().speedTestRecords[modeKey];
         const isNewRecord = !prev || record.cpm > prev.cpm;
-        if (isNewRecord) {
-          set((state) => ({
-            speedTestRecords: {
-              ...state.speedTestRecords,
-              [modeKey]: record,
-            },
-          }));
-        }
+        const todayKey = getLocalDateKey();
+        set((state) => ({
+          activityDates: state.activityDates.includes(todayKey)
+            ? state.activityDates
+            : [...state.activityDates, todayKey],
+          ...(isNewRecord
+            ? {
+                speedTestRecords: {
+                  ...state.speedTestRecords,
+                  [modeKey]: record,
+                },
+              }
+            : {}),
+        }));
         return isNewRecord;
       },
 
@@ -480,6 +522,7 @@ export const useSessionStore = create<SessionState>()(
         activeTopic: state.activeTopic,
         topicIndices: state.topicIndices,
         completedLevelIds: state.completedLevelIds,
+        activityDates: state.activityDates,
         elapsedMs: state.elapsedMs,
         combo: state.combo,
         maxCombo: state.maxCombo,
@@ -494,6 +537,11 @@ export const useSessionStore = create<SessionState>()(
       onRehydrateStorage: () => (state) => {
         if (state) {
           soundSynth.setEnabled(state.soundEnabled);
+          const curTyping =
+            LEVELS_BY_TOPIC.typing[state.topicIndices.typing ?? 0];
+          if (curTyping?.typingTrack) {
+            state.typingMode = curTyping.typingTrack;
+          }
         }
       },
     }

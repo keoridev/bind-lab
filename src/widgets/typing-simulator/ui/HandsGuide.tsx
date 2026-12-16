@@ -1,61 +1,87 @@
 import { cn } from "@/shared/lib";
 import { FINGER_META, type FingerId } from "../model/typingData";
 
-interface FingerSpec {
+interface FingerOverlay {
   slot: "pinky" | "ring" | "middle" | "index";
-  /** Пропорциональные координаты в локальной системе левой кисти */
+  /** Органичный сужающийся контур пальца в локальных координатах левой кисти (0..230 x 0..176) */
   path: string;
-  tipX: number;
-  tipY: number;
+  /** Центр подушечки кончика пальца — буква рисуется прямо на нём, не торчит сверху */
+  padX: number;
+  padY: number;
+  nailPath: string;
 }
 
 /**
- * Естественные пропорции пальцев (длина среднего ≈ 0.85 высоты ладони, без вытянутых «сосисок»).
- * Сверху оставлен безопасный запас (0..34) под компактный бейдж, чтобы ничего не вылезало за край.
+ * Единый анатомический силуэт левой кисти (вид сверху, как руки лежат на клавиатуре):
+ * плавный переход запястья в ладонь, естественная ширина основания большого пальца (тенар)
+ * и реалистичные пропорции всех 5 пальцев.
  */
-const LEFT_FINGERS: readonly FingerSpec[] = [
+const LEFT_HAND_SILHOUETTE =
+  "M 56 174 " +
+  "C 52 156 44 138 40 118 " +
+  "C 36 102 32 82 30 66 " +
+  "C 28.5 56 42.5 53 45.5 63 " +
+  "L 54 96 " +
+  "C 55.5 98 58.5 97 59 94 " +
+  "L 57 42 " +
+  "C 56.5 31 73 30 74.5 41 " +
+  "L 79 90 " +
+  "C 80 93 83.5 93 84 90 " +
+  "L 86 30 " +
+  "C 86.5 18 104.5 18 105 30 " +
+  "L 106 89 " +
+  "C 106.5 92 110 92.5 111 89.5 " +
+  "L 117 42 " +
+  "C 118.5 31 135 33 134 44 " +
+  "L 129 98 " +
+  "C 129 104 134 108 140 105 " +
+  "L 164 89 " +
+  "C 174 82.5 186 95 177 104.5 " +
+  "L 150 132 " +
+  "C 141 141 135 154 131 174 Z";
+
+const LEFT_FINGERS: readonly FingerOverlay[] = [
   {
     slot: "pinky",
-    path: "M46 96 L40 68 C39 61.5 50 59.5 52 66 L59 93 Z",
-    tipX: 45,
-    tipY: 62,
+    path: "M 39 104 L 30 66 C 28.5 56 42.5 53 45.5 63 L 55 98 C 51 104 44 106 39 104 Z",
+    padX: 38,
+    padY: 66,
+    nailPath: "M 33.5 64 C 33 58.5 41.5 57 42.5 62.5 C 40 65 35.5 65.5 33.5 64 Z",
   },
   {
     slot: "ring",
-    path: "M64 92 L62 52 C61.5 45 73.5 44.5 74.5 51.5 L78 90 Z",
-    tipX: 68,
-    tipY: 47,
+    path: "M 58 96 L 57 42 C 56.5 31 73 30 74.5 41 L 79 93 C 73 98 63 99 58 96 Z",
+    padX: 65.5,
+    padY: 44,
+    nailPath: "M 60.5 41 C 60.5 35 70.5 34.5 71 40.5 C 68.5 43.5 62.5 43.5 60.5 41 Z",
   },
   {
     slot: "middle",
-    path: "M84 90 L84 44 C84 36.5 97 36.5 97 44 L98 90 Z",
-    tipX: 90.5,
-    tipY: 39,
+    path: "M 83 93 L 86 30 C 86.5 18 104.5 18 105 30 L 106 92 C 99 97 89 97 83 93 Z",
+    padX: 95.5,
+    padY: 33,
+    nailPath: "M 89.5 30 C 90 23.5 101 23.5 101.5 30 C 98.5 33 92.5 33 89.5 30 Z",
   },
   {
     slot: "index",
-    path: "M104 91 L107 53 C108 46 120 47 119.5 54 L117 93 Z",
-    tipX: 113.5,
-    tipY: 48,
+    path: "M 110 95 L 117 42 C 118.5 31 135 33 134 44 L 129 98 C 122 101 114 100 110 95 Z",
+    padX: 125,
+    padY: 45,
+    nailPath: "M 120 42.5 C 121 36.5 131 37.5 130.5 43.5 C 127.5 46 122 45.5 120 42.5 Z",
   },
 ];
 
-// Компактная округлая ладонь
-const LEFT_PALM_PATH =
-  "M46 94 C45 87 54 84 65 85 L114 86 C123 87 129 93 129 102 L129 122 C128 136 116 144 98 144 L73 144 C55 144 45 135 45 120 Z";
-
-// Естественный большой палец сбоку ладони
 const LEFT_THUMB_PATH =
-  "M125 110 L149 95 C156 91 163 100 157 106 L133 128 C128 132 123 127 124 120 Z";
+  "M 135 110 L 164 89 C 174 82.5 186 95 177 104.5 L 150 132 C 141 135 133 124 135 110 Z";
 
-const LEFT_IDS: Record<FingerSpec["slot"], FingerId> = {
+const LEFT_IDS: Record<FingerOverlay["slot"], FingerId> = {
   pinky: "lp",
   ring: "lr",
   middle: "lm",
   index: "li",
 };
 
-const RIGHT_IDS: Record<FingerSpec["slot"], FingerId> = {
+const RIGHT_IDS: Record<FingerOverlay["slot"], FingerId> = {
   pinky: "rp",
   ring: "rr",
   middle: "rm",
@@ -77,106 +103,117 @@ function SingleHand({ side, activeFingers, fingerKeys }: SingleHandProps) {
   const isRight = side === "right";
   const thumbActive = activeFingers.includes("thumb");
 
-  const groupTransform = isRight
-    ? "translate(490 0) scale(-1 1)"
-    : "translate(50 0)";
+  // Левая кисть: 60..245, правая зеркально: 395..580 (широкая посадка под всю клавиатуру 640px)
+  const transform = isRight ? "translate(580 0) scale(-1 1)" : "translate(60 0)";
 
   return (
     <g>
-      <g transform={groupTransform}>
-        {/* Пальцы */}
+      <g transform={transform}>
+        {/* Единая форма кисти */}
+        <path
+          d={LEFT_HAND_SILHOUETTE}
+          fill="var(--bl-bg-elevated)"
+          stroke="var(--bl-border-strong)"
+          strokeWidth={1.4}
+          strokeLinejoin="round"
+        />
+
+        {/* Мягкие линии костяшек для объёма кисти */}
+        <path
+          d="M 52 108 Q 92 100 126 108"
+          fill="none"
+          stroke="var(--bl-border-subtle)"
+          strokeWidth={1.2}
+          strokeLinecap="round"
+        />
+
+        {/* Подсветка только активного пальца внутри контура */}
         {LEFT_FINGERS.map((f) => {
           const id = ids[f.slot];
           const active = activeFingers.includes(id);
           return (
-            <path
-              key={id}
-              d={f.path}
-              transform={active ? "translate(0 -3)" : undefined}
-              fill={
-                active
-                  ? `color-mix(in oklab, ${fingerColor(id)} 62%, var(--bl-bg-card))`
-                  : "var(--bl-bg-elevated)"
-              }
-              stroke={active ? fingerColor(id) : "var(--bl-border-strong)"}
-              strokeWidth={active ? 1.6 : 1.2}
-              strokeLinejoin="round"
-              className="transition-all duration-150"
-            />
+            <g key={id}>
+              {active && (
+                <path
+                  d={f.path}
+                  fill={`color-mix(in oklab, ${fingerColor(id)} 42%, var(--bl-bg-card))`}
+                  stroke={fingerColor(id)}
+                  strokeWidth={1.6}
+                  strokeLinejoin="round"
+                  className="transition-all duration-150"
+                />
+              )}
+              {!active && (
+                <path
+                  d={f.nailPath}
+                  fill="var(--bl-bg-card)"
+                  opacity={0.55}
+                />
+              )}
+            </g>
           );
         })}
 
-        {/* Большой палец */}
-        <path
-          d={LEFT_THUMB_PATH}
-          transform={thumbActive ? "translate(2 -2)" : undefined}
-          fill={
-            thumbActive
-              ? `color-mix(in oklab, ${fingerColor("thumb")} 62%, var(--bl-bg-card))`
-              : "var(--bl-bg-elevated)"
-          }
-          stroke={thumbActive ? fingerColor("thumb") : "var(--bl-border-strong)"}
-          strokeWidth={thumbActive ? 1.6 : 1.2}
-          strokeLinejoin="round"
-          className="transition-all duration-150"
-        />
-
-        {/* Ладонь */}
-        <path
-          d={LEFT_PALM_PATH}
-          fill="var(--bl-bg-card)"
-          stroke="var(--bl-border-strong)"
-          strokeWidth={1.2}
-          strokeLinejoin="round"
-        />
+        {/* Подсветка большого пальца */}
+        {thumbActive && (
+          <path
+            d={LEFT_THUMB_PATH}
+            fill={`color-mix(in oklab, ${fingerColor("thumb")} 42%, var(--bl-bg-card))`}
+            stroke={fingerColor("thumb")}
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+            className="transition-all duration-150"
+          />
+        )}
       </g>
 
-      {/* Аккуратная подпись клавиши строго внутри viewBox */}
+      {/* Встроенная подушечка с буквой прямо на активном кончике пальца (ничего не торчит снаружи) */}
       {LEFT_FINGERS.map((f) => {
         const id = ids[f.slot];
+        if (!activeFingers.includes(id)) return null;
         const key = fingerKeys[id];
-        if (!activeFingers.includes(id) || !key) return null;
-        const rawX = isRight ? 490 - f.tipX : 50 + f.tipX;
-        const w = Math.max(24, Math.min(72, key.length * 7.5 + 12));
-        const x = Math.max(w / 2 + 4, Math.min(540 - w / 2 - 4, rawX));
-        const y = Math.max(14, f.tipY - 14);
+        const cx = isRight ? 580 - f.padX : 60 + f.padX;
+        const cy = f.padY;
+        const shortKey =
+          key && key.length > 3 ? key.slice(0, 3) : (key ?? "");
+
         return (
-          <g key={`lbl-${id}`}>
-            <rect
-              x={x - w / 2}
-              y={y - 10}
-              width={w}
-              height={19}
-              rx={5}
-              fill="var(--bl-bg-card)"
-              stroke={fingerColor(id)}
-              strokeWidth={1.4}
+          <g key={`pad-${id}`}>
+            <circle
+              cx={cx}
+              cy={cy}
+              r={11.5}
+              fill={fingerColor(id)}
+              stroke="var(--bl-bg-card)"
+              strokeWidth={1.8}
             />
-            <text
-              x={x}
-              y={y + 3}
-              textAnchor="middle"
-              fontSize={10.5}
-              fontWeight={700}
-              fontFamily="var(--font-mono)"
-              fill="var(--bl-text-primary)"
-            >
-              {key}
-            </text>
+            {shortKey && (
+              <text
+                x={cx}
+                y={cy + 3.8}
+                textAnchor="middle"
+                fontSize={shortKey.length > 1 ? 8.5 : 11}
+                fontWeight={700}
+                fontFamily="var(--font-mono)"
+                fill="#ffffff"
+              >
+                {shortKey}
+              </text>
+            )}
           </g>
         );
       })}
 
-      {/* Подпись руки внутри ладони */}
+      {/* Спокойная подпись кисти в центре ладони */}
       <text
-        x={isRight ? 403 : 137}
-        y={121}
+        x={isRight ? 492 : 148}
+        y={144}
         textAnchor="middle"
-        fontSize={10}
-        fontWeight={600}
+        fontSize={11}
+        fontWeight={500}
         fill="var(--bl-text-muted)"
       >
-        {isRight ? "Правая" : "Левая"}
+        {isRight ? "Правая рука" : "Левая рука"}
       </text>
     </g>
   );
@@ -188,7 +225,7 @@ interface HandsGuideProps {
   className?: string;
 }
 
-/** Компактная и естественная SVG-схема обеих кистей, без обрезания и вылезающих бейджей. */
+/** Цельная анатомическая векторная схема обеих кистей в масштабе клавиатуры. */
 export function HandsGuide({
   activeFingers,
   fingerKeys = {},
@@ -204,8 +241,8 @@ export function HandsGuide({
 
   return (
     <svg
-      viewBox="0 0 540 152"
-      className={cn("h-[110px] w-auto max-w-full sm:h-[122px]", className)}
+      viewBox="0 10 640 166"
+      className={cn("h-[136px] w-full max-w-[640px] sm:h-[154px]", className)}
       role="img"
       aria-label={`Каким пальцем нажимать: ${description}`}
     >
@@ -223,20 +260,20 @@ export function HandsGuide({
       {thumbActive && thumbKey && (
         <g>
           <rect
-            x={230}
-            y={96}
-            width={80}
-            height={20}
-            rx={5}
+            x={272}
+            y={94}
+            width={96}
+            height={24}
+            rx={7}
             fill="var(--bl-bg-card)"
             stroke={fingerColor("thumb")}
-            strokeWidth={1.4}
+            strokeWidth={1.5}
           />
           <text
-            x={270}
-            y={109.5}
+            x={320}
+            y={110}
             textAnchor="middle"
-            fontSize={10.5}
+            fontSize={11}
             fontWeight={700}
             fontFamily="var(--font-mono)"
             fill="var(--bl-text-primary)"

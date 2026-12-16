@@ -10,6 +10,9 @@ import { PageLoader } from "@/shared/ui";
 const ResultsPage = lazy(() =>
   import("@/pages/results").then((m) => ({ default: m.ResultsPage }))
 );
+const ProfilePage = lazy(() =>
+  import("@/pages/profile").then((m) => ({ default: m.ProfilePage }))
+);
 
 function withSuspense(node: ReactNode) {
   return <Suspense fallback={<PageLoader />}>{node}</Suspense>;
@@ -58,6 +61,11 @@ const router = createBrowserRouter([
   {
     path: ROUTES.SANDBOX,
     element: <SandboxPage />,
+    errorElement: <RouteErrorFallback />,
+  },
+  {
+    path: ROUTES.PROFILE,
+    element: withSuspense(<ProfilePage />),
     errorElement: <RouteErrorFallback />,
   },
   {
