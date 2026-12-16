@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
 import { SESSION_STORAGE_KEY } from "@/entities/session";
+import { SystemKeyboardBridge } from "@/features/system-keyboard";
 import { HomePage } from "@/pages/home";
 import { SandboxPage } from "@/pages/sandbox";
 import { ROUTES } from "@/shared/config";
@@ -97,6 +98,8 @@ export function AppProviders() {
   return (
     <>
       <RouterProvider router={router} />
+      {/* Настольная версия: системный перехват клавиш (в браузере ничего не делает) */}
+      <SystemKeyboardBridge />
       <Toaster
         theme={theme}
         position="bottom-right"

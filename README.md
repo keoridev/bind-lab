@@ -88,3 +88,9 @@ src/
 
 Цвета заданы в `src/app/styles/index.css` (`@theme`). Используйте классы
 `bg-bg-card`, `text-text-secondary`, `border-border-subtle`, `bg-accent/10` и т. п. вместо hex-значений.
+
+## Настольная версия (Windows)
+
+`npm run desktop:dev` запускает BindLab в окне Tauri. Там есть режим «Системный перехват»:
+`Win + E`, `Alt + Tab`, `Alt + F4` остаются в тренажёре, пока его окно в фокусе.
+Устройство, проверка и пограничные случаи: [docs/desktop-keyboard-capture.md](docs/desktop-keyboard-capture.md).

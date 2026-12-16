@@ -15,6 +15,7 @@ import {
   useKeyboardEngine,
 } from "@/features/keyboard-engine";
 import { syncModuleResult } from "@/features/group-sync";
+import { useSystemKeyboard } from "@/features/system-keyboard";
 import { ROUTES } from "@/shared/config";
 import { PageLoader } from "@/shared/ui";
 import { TaskBanner } from "@/widgets/task-banner";
@@ -224,6 +225,14 @@ export function SandboxPage() {
       onFullscreenChange: setFullscreenLocked,
     });
 
+  // Настольная версия (Tauri, Windows): вместо полноэкранного режима браузера — системный хук
+  const systemKeyboard = useSystemKeyboard({ enabled: false });
+  const desktopCapture = systemKeyboard.available;
+  const shortcutsCaptured = desktopCapture ? systemKeyboard.status.enabled : keysCaptured;
+  const enableCapture = desktopCapture
+    ? () => void systemKeyboard.setEnabled(true)
+    : toggleFullIntercept;
+
   const handleSolved = useCallback(() => {
     if (statusKind === "success") return;
     setStatusKind("success");
@@ -269,9 +278,10 @@ export function SandboxPage() {
           />
         )}
 
-        {!keysCaptured && !captureHintDismissed && needsCaptureMode(currentLevel) && (
+        {!shortcutsCaptured && !captureHintDismissed && needsCaptureMode(currentLevel) && (
           <CaptureModeBanner
-            onEnable={toggleFullIntercept}
+            desktop={desktopCapture}
+            onEnable={enableCapture}
             onDismiss={dismissCaptureHint}
           />
         )}

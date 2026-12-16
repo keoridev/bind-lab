@@ -4,14 +4,16 @@ import { isKeyboardLockSupported } from "../model/captureMode";
 interface CaptureModeBannerProps {
   onEnable: () => void;
   onDismiss: () => void;
+  /** Настольная версия: предлагаем системный перехват вместо полноэкранного режима. */
+  desktop?: boolean;
 }
 
 /**
  * Тонкая полоса: Windows и браузер забирают сочетания себе, пока не включён режим тренажёра.
  * Занимает одну строку и закрывается крестиком.
  */
-export function CaptureModeBanner({ onEnable, onDismiss }: CaptureModeBannerProps) {
-  const supported = isKeyboardLockSupported();
+export function CaptureModeBanner({ onEnable, onDismiss, desktop = false }: CaptureModeBannerProps) {
+  const supported = desktop || isKeyboardLockSupported();
   return (
     <div
       role="note"
@@ -19,7 +21,9 @@ export function CaptureModeBanner({ onEnable, onDismiss }: CaptureModeBannerProp
     >
       <Keyboard className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-xs leading-snug text-text-primary">
-        {supported
+        {desktop
+          ? "Win, Alt + Tab и Alt + F4 сейчас уйдут в Windows. Включите системный перехват; выйти — удерживать Esc 1 секунду."
+          : supported
           ? "Win и Ctrl + W без режима тренажёра уйдут в систему. Нажми «Включить»; выйти — зажать Esc."
           : "Win-сочетания работают только в Google Chrome и Microsoft Edge. Пока нажимай варианты с Alt."}
       </p>

@@ -20,6 +20,7 @@ import {
   type TopicKey,
 } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
+import { SystemCaptureToggle } from "@/features/system-keyboard";
 import { cn } from "@/shared/lib";
 import { LevelPicker } from "./LevelPicker";
 import { SettingsMenu } from "./SettingsMenu";
@@ -175,6 +176,8 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
                 <VolumeX className="h-3.5 w-3.5 text-text-secondary" />
               )}
             </button>
+
+            <SystemCaptureToggle />
 
             <SettingsMenu onToggleFullscreen={onToggleFullscreen} />
           </div>
