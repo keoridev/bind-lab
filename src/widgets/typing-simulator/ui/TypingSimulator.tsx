@@ -186,7 +186,9 @@ export function TypingSimulator({
     startTimeRef.current = null;
   }, [exercise, activeLayout]);
 
+  // Сброс при смене раскладки или режима внутри уровня (смена уровня перемонтирует компонент)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     resetTyping();
   }, [level.id, activeLayout, mode, resetTyping]);
 

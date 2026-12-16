@@ -223,6 +223,7 @@ export function SandboxPage() {
         <TrainerHeader onToggleFullscreen={toggleFullIntercept} />
 
         <TaskBanner
+          key={currentLevel.id}
           level={currentLevel}
           totalInTopic={topicLevels.length}
           pressedCodes={pressedCodes}
@@ -240,6 +241,7 @@ export function SandboxPage() {
         <Suspense fallback={<PageLoader label="Загружаем модуль…" />}>
         {activeTopic === "typing" && (
           <TypingSimulator
+            key={currentLevel.id}
             level={currentLevel}
             isSolved={statusKind === "success"}
             examMode={examMode}
@@ -254,6 +256,7 @@ export function SandboxPage() {
 
         {activeTopic === "notepad" && (
           <DualWorkspace
+            key={currentLevel.id}
             level={currentLevel}
             isSolved={statusKind === "success"}
             onStartTimer={ensureTimer}
@@ -264,6 +267,7 @@ export function SandboxPage() {
 
         {activeTopic === "windows" && (
           <WindowsSimulator
+            key={currentLevel.id}
             level={currentLevel}
             isSolved={statusKind === "success"}
             virtualModifiers={virtualModifiers}
@@ -277,6 +281,7 @@ export function SandboxPage() {
 
         {activeTopic === "browser" && (
           <BrowserSimulator
+            key={currentLevel.id}
             level={currentLevel}
             isSolved={statusKind === "success"}
             virtualModifiers={virtualModifiers}
@@ -288,6 +293,7 @@ export function SandboxPage() {
 
         {activeTopic === "mouse" && (
           <MouseSimulator
+            key={currentLevel.id}
             level={currentLevel}
             isSolved={statusKind === "success"}
             onStartTimer={ensureTimer}
@@ -297,6 +303,7 @@ export function SandboxPage() {
 
         {activeTopic === "touchpad" && (
           <TouchpadSimulator
+            key={currentLevel.id}
             level={currentLevel}
             isSolved={statusKind === "success"}
             onStartTimer={ensureTimer}

@@ -301,7 +301,9 @@ export function DualWorkspace({
     applyEditorSelection,
   ]);
 
+  // Начальная настройка требует DOM редактора (выделение в textarea), поэтому после монтирования
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setupLevel();
   }, [setupLevel]);
 

@@ -19,6 +19,10 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      "react-refresh": reactRefresh,
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
       // Сброс состояния симулятора при смене уровня пока сделан через useEffect.
       // Целевой вариант — key={level.id} и начальное состояние из уровня.
       "react-hooks/set-state-in-effect": "warn",

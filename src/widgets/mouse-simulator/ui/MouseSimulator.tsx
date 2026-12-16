@@ -115,26 +115,6 @@ export function MouseSimulator({
     };
   }, []);
 
-  // Сброс состояний при смене уровня
-  useEffect(() => {
-    setHintText("Полигон активен");
-    setTargetIdx(0);
-    setFolderSelected(false);
-    setFolderOpened(false);
-    setMs3WordDone(false);
-    setMs3ParaDone(false);
-    setMs4SelectedText("");
-    setCtxMenuPos(null);
-    setMs5ActionDone(null);
-    setMs6ReachedBottom(false);
-    setOpenedLinks([]);
-    setAdTabs(["Реклама 1", "Реклама 2", "Реклама 3"]);
-    setZoom(65);
-    setRemainingFiles(INITIAL_SORT_FILES);
-    setDragOverFolder(null);
-    setSortedCounts({ png: 0, pdf: 0, zip: 0 });
-  }, [level.id]);
-
   // Обработка Ctrl + Колёсико для ms9
   useEffect(() => {
     if (level.id !== "ms9") return;

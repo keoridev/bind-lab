@@ -100,16 +100,6 @@ export function TaskBanner({
   const [flashedGroup, setFlashedGroup] = useState<number | null>(null);
   const flashTimerRef = useRef<number | null>(null);
 
-  // Сбрасываем пройденные шаги при смене уровня
-  useEffect(() => {
-    setCompletedGroups(new Set());
-    setFlashedGroup(null);
-    if (flashTimerRef.current !== null) {
-      window.clearTimeout(flashTimerRef.current);
-      flashTimerRef.current = null;
-    }
-  }, [level.id]);
-
   useEffect(() => {
     return () => {
       if (flashTimerRef.current !== null) {
@@ -124,7 +114,8 @@ export function TaskBanner({
     return next === -1 ? groups.length : next;
   }, [isSequential, groups, completedGroups]);
 
-  // Отслеживаем полное нажатие комбинации в группе (шага)
+  // Отслеживаем полное нажатие комбинации в группе (шага): состояние выводится из потока нажатий
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (statusKind === "success" || groups.length === 0) return;
 
@@ -196,6 +187,7 @@ export function TaskBanner({
     completedGroups,
     statusKind,
   ]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const modifierTokens = level.keys.filter(
     (k) => !k.isText && MODIFIER_IDS.has(k.id as VirtualModifierKey)

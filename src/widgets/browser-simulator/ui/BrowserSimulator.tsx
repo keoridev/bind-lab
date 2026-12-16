@@ -35,6 +35,201 @@ interface BrowserSimulatorProps {
 }
 
 
+function buildInitialState(levelId: string): {
+  tabs: BrowserTab[];
+  active: number;
+  closed: BrowserTab[];
+} {
+  let initTabs: BrowserTab[] = [];
+  let initActive = 1;
+  let initClosed: BrowserTab[] = [];
+
+  switch (levelId) {
+    case "br1":
+      initTabs = [
+        {
+          id: 1,
+          title: "Стартовая",
+          url: "https://start.local",
+          heading: "Главная страница",
+          paragraphs: [
+            "Откройте новую вкладку комбинацией Ctrl + T, кнопкой Ctrl на экране или значком +.",
+          ],
+        },
+      ];
+      break;
+    case "br2":
+      initTabs = [
+        {
+          id: 1,
+          title: "Новая вкладка",
+          url: "",
+          heading: "Новая вкладка",
+          paragraphs: ["Нажмите Ctrl + L, введите docs.dev и нажмите Enter."],
+        },
+      ];
+      break;
+    case "br3":
+      initTabs = [
+        {
+          id: 1,
+          title: "Документация docs.dev",
+          url: "https://docs.dev/guide",
+          heading: "Руководство разработчика",
+          paragraphs: [
+            "Веб-приложения используют клавиатурные события DOM для ускорения навигации.",
+            "Для системного перехвата клавиш в полноэкранном режиме используется Keyboard Lock API.",
+          ],
+        },
+      ];
+      break;
+    case "br4":
+      initTabs = [
+        {
+          id: 1,
+          title: "Документация docs.dev",
+          url: "https://docs.dev",
+          heading: "Полезный справочник",
+          paragraphs: [
+            "Нажмите Ctrl + D или звёздочку в адресной строке, чтобы добавить страницу в закладки.",
+          ],
+        },
+      ];
+      break;
+    case "br5":
+      initTabs = [
+        {
+          id: 1,
+          title: "Учебный портал",
+          url: "https://edu.local",
+          heading: "Учебный портал",
+          paragraphs: ["Основная вкладка с уроком."],
+        },
+        {
+          id: 2,
+          title: "Реклама (Закрой меня)",
+          url: "https://ads.local",
+          heading: "Лишняя вкладка",
+          paragraphs: [
+            "Нажмите Ctrl + W (или крестик × на вкладке), чтобы закрыть эту вкладку.",
+          ],
+        },
+      ];
+      initActive = 2;
+      break;
+    case "br6":
+      initTabs = [
+        {
+          id: 1,
+          title: "Стартовая",
+          url: "https://start.local",
+          heading: "Стартовая",
+          paragraphs: [
+            "Нажмите Ctrl + Shift + T (или Alt + Shift + T), чтобы вернуть закрытую вкладку.",
+          ],
+        },
+      ];
+      initClosed = [
+        {
+          id: 99,
+          title: "Конспект урока",
+          url: "https://notes.edu",
+          heading: "Конспект урока",
+          paragraphs: ["Вкладка успешно восстановлена."],
+        },
+      ];
+      break;
+    case "br7":
+      initTabs = [
+        {
+          id: 1,
+          title: "Поиск",
+          url: "https://search.local",
+          heading: "Поиск",
+          paragraphs: ["Переключитесь на вкладку «Видеоурок»."],
+        },
+        {
+          id: 2,
+          title: "Видеоурок",
+          url: "https://video.edu",
+          heading: "Видеоурок",
+          paragraphs: ["Вы на нужной вкладке."],
+        },
+      ];
+      break;
+    case "br8":
+      initTabs = [
+        {
+          id: 1,
+          title: "Лента новостей",
+          url: "https://news.local",
+          heading: "Лента новостей",
+          paragraphs: ["Нажмите Ctrl + R, F5 или кнопку обновления."],
+        },
+      ];
+      break;
+    case "br9":
+      initTabs = [
+        {
+          id: 1,
+          title: "Стартовая",
+          url: "https://start.local",
+          heading: "Стартовая",
+          paragraphs: ["Нажмите Ctrl + H или откройте «История» в меню."],
+        },
+      ];
+      break;
+    case "br10":
+      initTabs = [
+        {
+          id: 1,
+          title: "Обычная вкладка",
+          url: "https://start.local",
+          heading: "Обычный режим",
+          paragraphs: [
+            "Нажмите Ctrl + Shift + N или выберите «Новое окно инкогнито» в меню.",
+          ],
+        },
+      ];
+      break;
+    case "br11":
+    case "br12":
+      initTabs = [
+        {
+          id: 1,
+          title: "Солнечная система",
+          url: "https://school.local/planets",
+          heading: "Планеты Солнечной системы",
+          paragraphs: [
+            "Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран и Нептун вращаются вокруг Солнца.",
+            "Юпитер — самая большая планета: внутри него поместилось бы больше тысячи Земель.",
+          ],
+        },
+      ];
+      break;
+    case "br13":
+      initTabs = [
+        {
+          id: 1,
+          title: "Доклад: динозавры",
+          url: "https://school.local/dinos",
+          heading: "Динозавры: материалы для доклада",
+          paragraphs: [
+            "Динозавры жили на Земле более 160 миллионов лет.",
+            "Подробнее о самом крупном хищнике читайте по ссылке ниже — но не закрывайте эту статью!",
+          ],
+          link: {
+            label: "Тираннозавр: факты и картинки",
+            title: "Тираннозавр",
+            url: "https://school.local/dinos/t-rex",
+          },
+        },
+      ];
+      break;
+  }
+  return { tabs: initTabs, active: initActive, closed: initClosed };
+}
+
 export function BrowserSimulator({
   level,
   isSolved,
@@ -43,19 +238,22 @@ export function BrowserSimulator({
   onSolved,
   onContextMenuBlocked,
 }: BrowserSimulatorProps) {
-  const [tabs, setTabs] = useState<BrowserTab[]>([]);
-  const [activeTabId, setActiveTabId] = useState<number | null>(null);
-  const [closedTabs, setClosedTabs] = useState<BrowserTab[]>([]);
+  const [init] = useState(() => buildInitialState(level.id));
+  const [tabs, setTabs] = useState<BrowserTab[]>(init.tabs);
+  const [activeTabId, setActiveTabId] = useState<number | null>(init.active);
+  const [closedTabs, setClosedTabs] = useState<BrowserTab[]>(init.closed);
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
-  const [urlInput, setUrlInput] = useState("");
+  const [urlInput, setUrlInput] = useState(
+    () => init.tabs.find((t) => t.id === init.active)?.url ?? ""
+  );
   const [reloadCount, setReloadCount] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [incognitoOpen, setIncognitoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [startSearchQuery, setStartSearchQuery] = useState("");
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(level.id === "br12" ? 150 : 100);
   const [linkHint, setLinkHint] = useState(false);
 
   const urlRef = useRef<HTMLInputElement | null>(null);
@@ -130,218 +328,15 @@ export function BrowserSimulator({
     [isSolved, level.id, onSolved]
   );
 
-  // Инициализация уровня Браузера
-  useEffect(() => {
-    setClosedTabs([]);
-    setBookmarks([]);
-    setFindOpen(false);
-    setFindQuery("");
-    setReloadCount(0);
-    setHistoryOpen(false);
-    setIncognitoOpen(false);
-    setMenuOpen(false);
-    setZoom(level.id === "br12" ? 150 : 100);
-    setLinkHint(false);
 
-    let initTabs: BrowserTab[] = [];
-    let initActive = 1;
-    let initClosed: BrowserTab[] = [];
-
-    switch (level.id) {
-      case "br1":
-        initTabs = [
-          {
-            id: 1,
-            title: "Стартовая",
-            url: "https://start.local",
-            heading: "Главная страница",
-            paragraphs: [
-              "Откройте новую вкладку комбинацией Ctrl + T, кнопкой Ctrl на экране или значком +.",
-            ],
-          },
-        ];
-        break;
-      case "br2":
-        initTabs = [
-          {
-            id: 1,
-            title: "Новая вкладка",
-            url: "",
-            heading: "Новая вкладка",
-            paragraphs: ["Нажмите Ctrl + L, введите docs.dev и нажмите Enter."],
-          },
-        ];
-        break;
-      case "br3":
-        initTabs = [
-          {
-            id: 1,
-            title: "Документация docs.dev",
-            url: "https://docs.dev/guide",
-            heading: "Руководство разработчика",
-            paragraphs: [
-              "Веб-приложения используют клавиатурные события DOM для ускорения навигации.",
-              "Для системного перехвата клавиш в полноэкранном режиме используется Keyboard Lock API.",
-            ],
-          },
-        ];
-        break;
-      case "br4":
-        initTabs = [
-          {
-            id: 1,
-            title: "Документация docs.dev",
-            url: "https://docs.dev",
-            heading: "Полезный справочник",
-            paragraphs: [
-              "Нажмите Ctrl + D или звёздочку в адресной строке, чтобы добавить страницу в закладки.",
-            ],
-          },
-        ];
-        break;
-      case "br5":
-        initTabs = [
-          {
-            id: 1,
-            title: "Учебный портал",
-            url: "https://edu.local",
-            heading: "Учебный портал",
-            paragraphs: ["Основная вкладка с уроком."],
-          },
-          {
-            id: 2,
-            title: "Реклама (Закрой меня)",
-            url: "https://ads.local",
-            heading: "Лишняя вкладка",
-            paragraphs: [
-              "Нажмите Ctrl + W (или крестик × на вкладке), чтобы закрыть эту вкладку.",
-            ],
-          },
-        ];
-        initActive = 2;
-        break;
-      case "br6":
-        initTabs = [
-          {
-            id: 1,
-            title: "Стартовая",
-            url: "https://start.local",
-            heading: "Стартовая",
-            paragraphs: [
-              "Нажмите Ctrl + Shift + T (или Alt + Shift + T), чтобы вернуть закрытую вкладку.",
-            ],
-          },
-        ];
-        initClosed = [
-          {
-            id: 99,
-            title: "Конспект урока",
-            url: "https://notes.edu",
-            heading: "Конспект урока",
-            paragraphs: ["Вкладка успешно восстановлена."],
-          },
-        ];
-        break;
-      case "br7":
-        initTabs = [
-          {
-            id: 1,
-            title: "Поиск",
-            url: "https://search.local",
-            heading: "Поиск",
-            paragraphs: ["Переключитесь на вкладку «Видеоурок»."],
-          },
-          {
-            id: 2,
-            title: "Видеоурок",
-            url: "https://video.edu",
-            heading: "Видеоурок",
-            paragraphs: ["Вы на нужной вкладке."],
-          },
-        ];
-        break;
-      case "br8":
-        initTabs = [
-          {
-            id: 1,
-            title: "Лента новостей",
-            url: "https://news.local",
-            heading: "Лента новостей",
-            paragraphs: ["Нажмите Ctrl + R, F5 или кнопку обновления."],
-          },
-        ];
-        break;
-      case "br9":
-        initTabs = [
-          {
-            id: 1,
-            title: "Стартовая",
-            url: "https://start.local",
-            heading: "Стартовая",
-            paragraphs: ["Нажмите Ctrl + H или откройте «История» в меню."],
-          },
-        ];
-        break;
-      case "br10":
-        initTabs = [
-          {
-            id: 1,
-            title: "Обычная вкладка",
-            url: "https://start.local",
-            heading: "Обычный режим",
-            paragraphs: [
-              "Нажмите Ctrl + Shift + N или выберите «Новое окно инкогнито» в меню.",
-            ],
-          },
-        ];
-        break;
-      case "br11":
-      case "br12":
-        initTabs = [
-          {
-            id: 1,
-            title: "Солнечная система",
-            url: "https://school.local/planets",
-            heading: "Планеты Солнечной системы",
-            paragraphs: [
-              "Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран и Нептун вращаются вокруг Солнца.",
-              "Юпитер — самая большая планета: внутри него поместилось бы больше тысячи Земель.",
-            ],
-          },
-        ];
-        break;
-      case "br13":
-        initTabs = [
-          {
-            id: 1,
-            title: "Доклад: динозавры",
-            url: "https://school.local/dinos",
-            heading: "Динозавры: материалы для доклада",
-            paragraphs: [
-              "Динозавры жили на Земле более 160 миллионов лет.",
-              "Подробнее о самом крупном хищнике читайте по ссылке ниже — но не закрывайте эту статью!",
-            ],
-            link: {
-              label: "Тираннозавр: факты и картинки",
-              title: "Тираннозавр",
-              url: "https://school.local/dinos/t-rex",
-            },
-          },
-        ];
-        break;
-    }
-
-    setTabs(initTabs);
-    setActiveTabId(initActive);
-    setClosedTabs(initClosed);
-    const active = initTabs.find((t) => t.id === initActive);
-    setUrlInput(active?.url ?? "");
-  }, [level.id]);
-
-  useEffect(() => {
-    const active = tabs.find((t) => t.id === activeTabId);
-    setUrlInput(active?.url ?? "");
-  }, [tabs, activeTabId]);
+  // Адресная строка следует за активной вкладкой (синхронизация во время рендера)
+  const [syncedTabs, setSyncedTabs] = useState(tabs);
+  const [syncedActiveId, setSyncedActiveId] = useState(activeTabId);
+  if (syncedTabs !== tabs || syncedActiveId !== activeTabId) {
+    setSyncedTabs(tabs);
+    setSyncedActiveId(activeTabId);
+    setUrlInput(tabs.find((t) => t.id === activeTabId)?.url ?? "");
+  }
 
   const openNewTab = useCallback(() => {
     onStartTimer();

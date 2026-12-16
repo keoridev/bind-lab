@@ -46,18 +46,6 @@ export function TouchpadSimulator({
   }, []);
 
   useEffect(() => {
-    setActiveFingers(0);
-    setDeltaText("0, 0");
-    setZoom(100);
-    setPadStatus("Выполните жест на тачпаде в зоне справа");
-    setActionHint("Зона активна");
-    setFolderOpened(false);
-    setCtxOpen(false);
-    setDragOver(false);
-    setDropped(false);
-  }, [level.id]);
-
-  useEffect(() => {
     return () => {
       if (fingerTimerRef.current !== null) {
         window.clearTimeout(fingerTimerRef.current);

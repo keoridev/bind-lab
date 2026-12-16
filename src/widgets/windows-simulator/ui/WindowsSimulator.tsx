@@ -80,6 +80,132 @@ interface WindowsSimulatorProps {
 }
 
 
+function buildInitialWindows(levelId: string): {
+  windows: OSWindow[];
+  active: string | null;
+} {
+  let windows: OSWindow[];
+  let active: string | null;
+  switch (levelId) {
+    case "win2":
+      windows = [
+        {
+          id: "explorer",
+          title: "Проводник",
+          minimized: false,
+          maximized: false,
+          x: 100,
+          y: 16,
+          content: ["Документы", "Загрузки", "Проекты"],
+        },
+        {
+          id: "notes",
+          title: "Заметки",
+          minimized: false,
+          maximized: false,
+          x: 410,
+          y: 28,
+          content: ["Список задач на неделю"],
+        },
+      ];
+      active = "notes";
+      break;
+    case "win5":
+      windows = [
+        {
+          id: "notes",
+          title: "Заметки",
+          minimized: false,
+          maximized: false,
+          x: 100,
+          y: 16,
+          content: ["Черновик статьи"],
+        },
+        {
+          id: "explorer",
+          title: "Проводник",
+          minimized: false,
+          maximized: false,
+          x: 410,
+          y: 28,
+          content: ["C:\\Projects\\App"],
+        },
+      ];
+      active = "notes";
+      break;
+    case "win6":
+      windows = [
+        {
+          id: "frozen",
+          title: "Игра (Не отвечает)",
+          minimized: false,
+          maximized: false,
+          x: 120,
+          y: 24,
+          content: ["Процесс не отвечает..."],
+        },
+      ];
+      active = "frozen";
+      break;
+    case "win9":
+      windows = [
+        {
+          id: "explorer",
+          title: "Проводник",
+          minimized: false,
+          maximized: false,
+          x: 120,
+          y: 24,
+          content: ["C:\\Users\\Student\\Projects"],
+        },
+      ];
+      active = "explorer";
+      break;
+    case "win13":
+      windows = [
+        {
+          id: "notes",
+          title: "Доклад о планетах",
+          minimized: false,
+          maximized: false,
+          x: 330,
+          y: 30,
+          content: ["Марс — четвёртая планета от Солнца..."],
+        },
+        {
+          id: "explorer",
+          title: "Проводник",
+          minimized: false,
+          maximized: false,
+          x: 110,
+          y: 16,
+          content: ["Картинки", "mars.jpg", "jupiter.jpg"],
+        },
+      ];
+      active = "explorer";
+      break;
+    case "win10":
+      windows = [
+        {
+          id: "banner",
+          title: "Рекламный баннер",
+          minimized: false,
+          maximized: false,
+          x: 130,
+          y: 24,
+          content: ["Закройте это окно с клавиатуры или крестиком"],
+        },
+      ];
+      active = "banner";
+      break;
+    default:
+      windows = [];
+      active = null;
+      break;
+  }
+  return { windows, active };
+}
+
 export function WindowsSimulator({
   level,
   isSolved,
@@ -90,8 +216,9 @@ export function WindowsSimulator({
   onMistake,
   onContextMenuBlocked,
 }: WindowsSimulatorProps) {
-  const [windows, setWindows] = useState<OSWindow[]>([]);
-  const [activeWinId, setActiveWinId] = useState<string | null>(null);
+  const [init] = useState(() => buildInitialWindows(level.id));
+  const [windows, setWindows] = useState<OSWindow[]>(init.windows);
+  const [activeWinId, setActiveWinId] = useState<string | null>(init.active);
   const [runCommand, setRunCommand] = useState("");
   const [statusLine, setStatusLine] = useState("Рабочий стол активен");
   const [clockText, setClockText] = useState(getCurrentClock);
@@ -220,132 +347,6 @@ export function WindowsSimulator({
     [isSolved, level.id, onSolved]
   );
 
-  // Начальное состояние окон для каждого уровня Windows
-  useEffect(() => {
-    setRunCommand("");
-    setSearchQuery("");
-    setLocked(false);
-    setStatusLine("Рабочий стол активен");
-    pendingMetaHintRef.current = false;
-
-    switch (level.id) {
-      case "win2":
-        setWindows([
-          {
-            id: "explorer",
-            title: "Проводник",
-            minimized: false,
-            maximized: false,
-            x: 100,
-            y: 16,
-            content: ["Документы", "Загрузки", "Проекты"],
-          },
-          {
-            id: "notes",
-            title: "Заметки",
-            minimized: false,
-            maximized: false,
-            x: 410,
-            y: 28,
-            content: ["Список задач на неделю"],
-          },
-        ]);
-        setActiveWinId("notes");
-        break;
-      case "win5":
-        setWindows([
-          {
-            id: "notes",
-            title: "Заметки",
-            minimized: false,
-            maximized: false,
-            x: 100,
-            y: 16,
-            content: ["Черновик статьи"],
-          },
-          {
-            id: "explorer",
-            title: "Проводник",
-            minimized: false,
-            maximized: false,
-            x: 410,
-            y: 28,
-            content: ["C:\\Projects\\App"],
-          },
-        ]);
-        setActiveWinId("notes");
-        break;
-      case "win6":
-        setWindows([
-          {
-            id: "frozen",
-            title: "Игра (Не отвечает)",
-            minimized: false,
-            maximized: false,
-            x: 120,
-            y: 24,
-            content: ["Процесс не отвечает..."],
-          },
-        ]);
-        setActiveWinId("frozen");
-        break;
-      case "win9":
-        setWindows([
-          {
-            id: "explorer",
-            title: "Проводник",
-            minimized: false,
-            maximized: false,
-            x: 120,
-            y: 24,
-            content: ["C:\\Users\\Student\\Projects"],
-          },
-        ]);
-        setActiveWinId("explorer");
-        break;
-      case "win13":
-        setWindows([
-          {
-            id: "notes",
-            title: "Доклад о планетах",
-            minimized: false,
-            maximized: false,
-            x: 330,
-            y: 30,
-            content: ["Марс — четвёртая планета от Солнца..."],
-          },
-          {
-            id: "explorer",
-            title: "Проводник",
-            minimized: false,
-            maximized: false,
-            x: 110,
-            y: 16,
-            content: ["Картинки", "mars.jpg", "jupiter.jpg"],
-          },
-        ]);
-        setActiveWinId("explorer");
-        break;
-      case "win10":
-        setWindows([
-          {
-            id: "banner",
-            title: "Рекламный баннер",
-            minimized: false,
-            maximized: false,
-            x: 130,
-            y: 24,
-            content: ["Закройте это окно с клавиатуры или крестиком"],
-          },
-        ]);
-        setActiveWinId("banner");
-        break;
-      default:
-        setWindows([]);
-        setActiveWinId(null);
-        break;
-    }
-  }, [level.id]);
 
   const openOSWindow = useCallback(
     (id: string, title: string, content: string[]) => {
