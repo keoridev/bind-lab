@@ -68,22 +68,9 @@ export function useKeyboardEngine({
   const [pressedCodes, setPressedCodes] = useState<Set<string>>(new Set());
   const lastHintTimeRef = useRef(0);
 
-  // Автосброс виртуальных модификаторов через 8 секунд
-  useEffect(() => {
-    const anyActive =
-      virtualModifiers.ctrl ||
-      virtualModifiers.shift ||
-      virtualModifiers.alt ||
-      virtualModifiers.meta;
-
-    if (!anyActive || !onConsumeVirtualModifiers) return;
-
-    const timer = window.setTimeout(() => {
-      onConsumeVirtualModifiers();
-    }, 8000);
-
-    return () => window.clearTimeout(timer);
-  }, [virtualModifiers, onConsumeVirtualModifiers]);
+  // Виртуальные модификаторы не гаснут по таймеру: в браузере это единственный способ
+  // нажать Win- и Ctrl-сочетания, которые забирает система. Они сбрасываются после
+  // второй клавиши или повторным нажатием кнопки.
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

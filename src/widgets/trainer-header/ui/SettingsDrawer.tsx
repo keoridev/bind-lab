@@ -1,3 +1,4 @@
+import { SystemCaptureToggle } from "@/features/system-keyboard";
 import { useEffect } from "react";
 import {
   Check,
@@ -295,6 +296,11 @@ export function SettingsDrawer({
                 </span>
               </button>
             )}
+
+            {/* Только в настольной версии для Windows */}
+            <div className="px-3 py-2">
+              <SystemCaptureToggle className="h-8 w-full justify-between" />
+            </div>
           </div>
         </div>
 

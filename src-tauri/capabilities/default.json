@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Главное окно BindLab: события и вызовы системного перехвата клавиатуры",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

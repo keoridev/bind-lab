@@ -5,6 +5,10 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Tauri (`npm run desktop:dev`) показывает свои логи в том же терминале
+  clearScreen: false,
+  // Rust-часть не должна вызывать перезагрузку страницы
+  server: { watch: { ignored: ["**/src-tauri/**"] } },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

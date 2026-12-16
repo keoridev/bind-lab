@@ -1,734 +1,317 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   Bookmark,
-  History,
+  Lock,
   MoreVertical,
-  Plus,
   RotateCw,
   Search,
-  Shield,
   Star,
-  X,
-  Link2,
+  VenetianMask,
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import type { VirtualModifiers } from "@/entities/session";
-import { cn, hasCyrillic, matchesIgnoringLayout, ruToLatin } from "@/shared/lib";
+import { useSystemKeyboardStore } from "@/features/system-keyboard";
+import { cn, hasCyrillic, ruToLatin } from "@/shared/lib";
 import { applyZoom, zoomStepForCode } from "../lib/zoom";
-import { BrowserStartPage } from "./BrowserStartPage";
-import { HighlightText } from "./HighlightText";
 import {
-  type BrowserTab,
-  type QuickAccessTile,
-} from "../model/startPage";
-
-/** id вкладки, которую открывает Ctrl + клик в уровне br13 */
-const BACKGROUND_TAB_ID = 77;
+  BACKGROUND_TAB_ID,
+  buildInitialState,
+  isBrowserLevelSolved,
+  reservedComboFor,
+  type BrowserSnapshot,
+} from "../model/browserModel";
+import {
+  displayUrl,
+  faviconFor,
+  HISTORY_URL,
+  INCOGNITO_URL,
+  START_URL,
+} from "../model/favicon";
+import type { BrowserTab, QuickAccessTile } from "../model/startPage";
+import { BrowserKeyHelper } from "./BrowserKeyHelper";
+import { BrowserMenu } from "./BrowserMenu";
+import { BrowserStartPage } from "./BrowserStartPage";
+import { FindBar } from "./FindBar";
+import { PageView } from "./PageView";
+import { TabStrip } from "./TabStrip";
 
 interface BrowserSimulatorProps {
   level: TopicLevel;
   isSolved: boolean;
   virtualModifiers: VirtualModifiers;
+  onToggleVirtualCtrl: () => void;
   onStartTimer: () => void;
   onSolved: () => void;
   onContextMenuBlocked: (e: React.MouseEvent) => void;
 }
 
+interface BookmarkItem {
+  title: string;
+  url: string;
+}
+
+const PAST_HISTORY = [
+  { title: "Документация docs.dev", url: "https://docs.dev", time: "18:42" },
+  { title: "Учебный портал", url: "https://edu.local", time: "17:15" },
+  { title: "Видеоурок", url: "https://video.edu", time: "16:03" },
+];
+
+const isStartPage = (url: string) => url === "" || url === START_URL;
+
+const TOOL_BUTTON =
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-text-primary/10 hover:text-text-primary disabled:pointer-events-none disabled:opacity-35";
 
 export function BrowserSimulator({
   level,
   isSolved,
   virtualModifiers,
+  onToggleVirtualCtrl,
   onStartTimer,
   onSolved,
   onContextMenuBlocked,
 }: BrowserSimulatorProps) {
-  const [tabs, setTabs] = useState<BrowserTab[]>([]);
-  const [activeTabId, setActiveTabId] = useState<number | null>(null);
-  const [closedTabs, setClosedTabs] = useState<BrowserTab[]>([]);
-  const [bookmarks, setBookmarks] = useState<string[]>([]);
+  const [init] = useState(() => buildInitialState(level.id));
+  const [tabs, setTabs] = useState<BrowserTab[]>(init.tabs);
+  const [activeTabId, setActiveTabId] = useState<number | null>(init.active);
+  const [closedTabs, setClosedTabs] = useState<BrowserTab[]>(init.closed);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
-  const [urlInput, setUrlInput] = useState("");
   const [reloadCount, setReloadCount] = useState(0);
+  const [reloading, setReloading] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [incognitoOpen, setIncognitoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [startSearchQuery, setStartSearchQuery] = useState("");
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(level.id === "br12" ? 150 : 100);
   const [linkHint, setLinkHint] = useState(false);
+  const [statusLine, setStatusLine] = useState("Браузер готов");
+  const [statusDone, setStatusDone] = useState(false);
 
   const urlRef = useRef<HTMLInputElement | null>(null);
   const findRef = useRef<HTMLInputElement | null>(null);
+  const pendingCtrlRef = useRef(false);
 
-  const checkSolved = useCallback(
-    (snapshot: {
-      tabs: BrowserTab[];
-      activeTabId: number | null;
-      bookmarks: string[];
-      findOpen: boolean;
-      findQuery: string;
-      reloadCount: number;
-      historyOpen: boolean;
-      incognitoOpen: boolean;
-      zoom?: number;
-      zoomReset?: boolean;
-    }) => {
-      if (isSolved) return;
-      let passed = false;
+  const reserved = reservedComboFor(level.keys);
+  const systemCapture = useSystemKeyboardStore((s) => s.status.enabled && s.status.hookActive);
 
-      switch (level.id) {
-        case "br1":
-          passed = snapshot.tabs.length >= 2;
-          break;
-        case "br2": {
-          const t = snapshot.tabs.find((x) => x.id === snapshot.activeTabId);
-          passed = Boolean(t && t.url.includes("docs.dev"));
-          break;
-        }
-        case "br3":
-          passed =
-            snapshot.findOpen && matchesIgnoringLayout(snapshot.findQuery, "API");
-          break;
-        case "br4":
-          passed = snapshot.bookmarks.length >= 1;
-          break;
-        case "br5":
-          passed =
-            snapshot.tabs.length === 1 && snapshot.tabs[0].id === 1;
-          break;
-        case "br6":
-          passed = snapshot.tabs.some((t) => t.id === 99);
-          break;
-        case "br7":
-          passed = snapshot.activeTabId === 2;
-          break;
-        case "br8":
-          passed = snapshot.reloadCount >= 1;
-          break;
-        case "br9":
-          passed = snapshot.historyOpen;
-          break;
-        case "br10":
-          passed = snapshot.incognitoOpen;
-          break;
-        case "br11":
-          passed = (snapshot.zoom ?? 100) > 100;
-          break;
-        case "br12":
-          passed = snapshot.zoomReset === true && snapshot.zoom === 100;
-          break;
-        case "br13":
-          passed =
-            snapshot.tabs.some((t) => t.id === BACKGROUND_TAB_ID) &&
-            snapshot.activeTabId === 1;
-          break;
-      }
+  const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0] ?? null;
+  const urlForInput = (tab: BrowserTab | undefined) => (tab && !isStartPage(tab.url) ? tab.url : "");
+  const [urlInput, setUrlInput] = useState(() => urlForInput(init.tabs.find((t) => t.id === init.active)));
 
-      if (passed) onSolved();
-    },
-    [isSolved, level.id, onSolved]
-  );
-
-  // Инициализация уровня Браузера
-  useEffect(() => {
-    setClosedTabs([]);
-    setBookmarks([]);
-    setFindOpen(false);
-    setFindQuery("");
-    setReloadCount(0);
-    setHistoryOpen(false);
-    setIncognitoOpen(false);
-    setMenuOpen(false);
-    setZoom(level.id === "br12" ? 150 : 100);
-    setLinkHint(false);
-
-    let initTabs: BrowserTab[] = [];
-    let initActive = 1;
-    let initClosed: BrowserTab[] = [];
-
-    switch (level.id) {
-      case "br1":
-        initTabs = [
-          {
-            id: 1,
-            title: "Стартовая",
-            url: "https://start.local",
-            heading: "Главная страница",
-            paragraphs: [
-              "Откройте новую вкладку комбинацией Ctrl + T, кнопкой Ctrl на экране или значком +.",
-            ],
-          },
-        ];
-        break;
-      case "br2":
-        initTabs = [
-          {
-            id: 1,
-            title: "Новая вкладка",
-            url: "",
-            heading: "Новая вкладка",
-            paragraphs: ["Нажмите Ctrl + L, введите docs.dev и нажмите Enter."],
-          },
-        ];
-        break;
-      case "br3":
-        initTabs = [
-          {
-            id: 1,
-            title: "Документация docs.dev",
-            url: "https://docs.dev/guide",
-            heading: "Руководство разработчика",
-            paragraphs: [
-              "Веб-приложения используют клавиатурные события DOM для ускорения навигации.",
-              "Для системного перехвата клавиш в полноэкранном режиме используется Keyboard Lock API.",
-            ],
-          },
-        ];
-        break;
-      case "br4":
-        initTabs = [
-          {
-            id: 1,
-            title: "Документация docs.dev",
-            url: "https://docs.dev",
-            heading: "Полезный справочник",
-            paragraphs: [
-              "Нажмите Ctrl + D или звёздочку в адресной строке, чтобы добавить страницу в закладки.",
-            ],
-          },
-        ];
-        break;
-      case "br5":
-        initTabs = [
-          {
-            id: 1,
-            title: "Учебный портал",
-            url: "https://edu.local",
-            heading: "Учебный портал",
-            paragraphs: ["Основная вкладка с уроком."],
-          },
-          {
-            id: 2,
-            title: "Реклама (Закрой меня)",
-            url: "https://ads.local",
-            heading: "Лишняя вкладка",
-            paragraphs: [
-              "Нажмите Ctrl + W (или крестик × на вкладке), чтобы закрыть эту вкладку.",
-            ],
-          },
-        ];
-        initActive = 2;
-        break;
-      case "br6":
-        initTabs = [
-          {
-            id: 1,
-            title: "Стартовая",
-            url: "https://start.local",
-            heading: "Стартовая",
-            paragraphs: [
-              "Нажмите Ctrl + Shift + T (или Alt + Shift + T), чтобы вернуть закрытую вкладку.",
-            ],
-          },
-        ];
-        initClosed = [
-          {
-            id: 99,
-            title: "Конспект урока",
-            url: "https://notes.edu",
-            heading: "Конспект урока",
-            paragraphs: ["Вкладка успешно восстановлена."],
-          },
-        ];
-        break;
-      case "br7":
-        initTabs = [
-          {
-            id: 1,
-            title: "Поиск",
-            url: "https://search.local",
-            heading: "Поиск",
-            paragraphs: ["Переключитесь на вкладку «Видеоурок»."],
-          },
-          {
-            id: 2,
-            title: "Видеоурок",
-            url: "https://video.edu",
-            heading: "Видеоурок",
-            paragraphs: ["Вы на нужной вкладке."],
-          },
-        ];
-        break;
-      case "br8":
-        initTabs = [
-          {
-            id: 1,
-            title: "Лента новостей",
-            url: "https://news.local",
-            heading: "Лента новостей",
-            paragraphs: ["Нажмите Ctrl + R, F5 или кнопку обновления."],
-          },
-        ];
-        break;
-      case "br9":
-        initTabs = [
-          {
-            id: 1,
-            title: "Стартовая",
-            url: "https://start.local",
-            heading: "Стартовая",
-            paragraphs: ["Нажмите Ctrl + H или откройте «История» в меню."],
-          },
-        ];
-        break;
-      case "br10":
-        initTabs = [
-          {
-            id: 1,
-            title: "Обычная вкладка",
-            url: "https://start.local",
-            heading: "Обычный режим",
-            paragraphs: [
-              "Нажмите Ctrl + Shift + N или выберите «Новое окно инкогнито» в меню.",
-            ],
-          },
-        ];
-        break;
-      case "br11":
-      case "br12":
-        initTabs = [
-          {
-            id: 1,
-            title: "Солнечная система",
-            url: "https://school.local/planets",
-            heading: "Планеты Солнечной системы",
-            paragraphs: [
-              "Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран и Нептун вращаются вокруг Солнца.",
-              "Юпитер — самая большая планета: внутри него поместилось бы больше тысячи Земель.",
-            ],
-          },
-        ];
-        break;
-      case "br13":
-        initTabs = [
-          {
-            id: 1,
-            title: "Доклад: динозавры",
-            url: "https://school.local/dinos",
-            heading: "Динозавры: материалы для доклада",
-            paragraphs: [
-              "Динозавры жили на Земле более 160 миллионов лет.",
-              "Подробнее о самом крупном хищнике читайте по ссылке ниже — но не закрывайте эту статью!",
-            ],
-            link: {
-              label: "Тираннозавр: факты и картинки",
-              title: "Тираннозавр",
-              url: "https://school.local/dinos/t-rex",
-            },
-          },
-        ];
-        break;
-    }
-
-    setTabs(initTabs);
-    setActiveTabId(initActive);
-    setClosedTabs(initClosed);
-    const active = initTabs.find((t) => t.id === initActive);
-    setUrlInput(active?.url ?? "");
-  }, [level.id]);
+  // Адресная строка следует за активной вкладкой (синхронизация во время рендера)
+  const [syncedTabs, setSyncedTabs] = useState(tabs);
+  const [syncedActiveId, setSyncedActiveId] = useState(activeTabId);
+  if (syncedTabs !== tabs || syncedActiveId !== activeTabId) {
+    setSyncedTabs(tabs);
+    setSyncedActiveId(activeTabId);
+    setUrlInput(urlForInput(tabs.find((t) => t.id === activeTabId)));
+  }
 
   useEffect(() => {
-    const active = tabs.find((t) => t.id === activeTabId);
-    setUrlInput(active?.url ?? "");
-  }, [tabs, activeTabId]);
+    if (!reloading) return;
+    const id = window.setTimeout(() => setReloading(false), 600);
+    return () => window.clearTimeout(id);
+  }, [reloading]);
 
-  const openNewTab = useCallback(() => {
-    onStartTimer();
-    const id = Date.now();
-    const nextTabs: BrowserTab[] = [
-      ...tabs,
-      {
-        id,
-        title: "Новая вкладка",
-        url: "",
-        heading: "Новая вкладка открыта",
-        paragraphs: ["Отлично! Новая вкладка создана."],
-      },
-    ];
-    setTabs(nextTabs);
-    setActiveTabId(id);
-    checkSolved({
-      tabs: nextTabs,
-      activeTabId: id,
-      bookmarks,
-      findOpen,
-      findQuery,
-      reloadCount,
-      historyOpen,
-      incognitoOpen,
-    });
-  }, [
-    tabs,
-    bookmarks,
-    findOpen,
-    findQuery,
-    reloadCount,
-    historyOpen,
-    incognitoOpen,
-    onStartTimer,
-    checkSolved,
-  ]);
+  const report = (text: string, done = true) => {
+    setStatusLine(text);
+    setStatusDone(done);
+  };
 
-  const closeTabById = useCallback(
-    (tabId: number) => {
-      onStartTimer();
-      const idx = tabs.findIndex((t) => t.id === tabId);
-      if (idx === -1) return;
-      const removed = tabs[idx];
-      const nextTabs = tabs.filter((_, i) => i !== idx);
-      const nextActive =
-        tabId === activeTabId
-          ? nextTabs.length
-            ? nextTabs[Math.max(0, idx - 1)].id
-            : null
-          : activeTabId;
-      setClosedTabs((c) => [...c, removed]);
-      setTabs(nextTabs);
-      setActiveTabId(nextActive);
-      checkSolved({
-        tabs: nextTabs,
-        activeTabId: nextActive,
-        bookmarks,
-        findOpen,
-        findQuery,
-        reloadCount,
-        historyOpen,
-        incognitoOpen,
-      });
-    },
-    [
+  /** Проверить задание по состоянию после действия. */
+  const settle = (over: Partial<BrowserSnapshot>) => {
+    if (isSolved) return;
+    const snapshot: BrowserSnapshot = {
       tabs,
       activeTabId,
-      bookmarks,
+      bookmarks: bookmarks.map((b) => b.title),
       findOpen,
       findQuery,
       reloadCount,
       historyOpen,
       incognitoOpen,
-      onStartTimer,
-      checkSolved,
-    ]
-  );
+      zoom,
+      zoomReset: false,
+      ...over,
+    };
+    if (isBrowserLevelSolved(level.id, snapshot)) onSolved();
+  };
 
-  const reloadActiveTab = useCallback(() => {
+  const showTabs = (nextTabs: BrowserTab[], nextActive: number | null, extra: Partial<BrowserSnapshot> = {}) => {
+    setTabs(nextTabs);
+    setActiveTabId(nextActive);
+    settle({ tabs: nextTabs, activeTabId: nextActive, ...extra });
+  };
+
+  const selectTab = (id: number) => {
+    setActiveTabId(id);
+    settle({ activeTabId: id });
+  };
+
+  const openTab = (tab: BrowserTab, extra: Partial<BrowserSnapshot> = {}) => {
+    showTabs([...tabs, tab], tab.id, extra);
+  };
+
+  const openNewTab = () => {
+    onStartTimer();
+    openTab({ id: Date.now(), title: "Новая вкладка", url: "", heading: "Новая вкладка", paragraphs: [] });
+    report("Открыта новая вкладка");
+    requestAnimationFrame(() => urlRef.current?.focus());
+  };
+
+  const closeTab = (tabId: number) => {
+    onStartTimer();
+    const idx = tabs.findIndex((t) => t.id === tabId);
+    if (idx === -1) return;
+    const removed = tabs[idx];
+    const nextTabs = tabs.filter((_, i) => i !== idx);
+    const nextActive =
+      tabId === activeTabId ? (nextTabs[Math.max(0, idx - 1)]?.id ?? null) : activeTabId;
+    setClosedTabs((c) => [...c, removed]);
+    showTabs(nextTabs, nextActive);
+    report(`Вкладка «${removed.title}» закрыта`);
+  };
+
+  const restoreTab = () => {
+    onStartTimer();
+    const restored = closedTabs[closedTabs.length - 1];
+    if (!restored) {
+      report("Закрытых вкладок нет", false);
+      return;
+    }
+    setClosedTabs((c) => c.slice(0, -1));
+    openTab(restored);
+    report(`Вкладка «${restored.title}» восстановлена`);
+  };
+
+  const nextTab = () => {
+    onStartTimer();
+    if (tabs.length < 2) return;
+    const cur = tabs.findIndex((t) => t.id === activeTabId);
+    const next = tabs[(cur + 1) % tabs.length];
+    selectTab(next.id);
+    report(`Переключено на «${next.title}»`);
+  };
+
+  const focusAddress = () => {
+    onStartTimer();
+    requestAnimationFrame(() => {
+      urlRef.current?.focus();
+      urlRef.current?.select();
+    });
+    report("Адресная строка выделена — печатайте адрес", false);
+  };
+
+  const openFind = () => {
+    onStartTimer();
+    setFindOpen(true);
+    settle({ findOpen: true });
+    requestAnimationFrame(() => findRef.current?.focus());
+  };
+
+  const addBookmark = () => {
+    onStartTimer();
+    if (!activeTab) return;
+    const item = { title: activeTab.title || displayUrl(activeTab.url) || "Страница", url: activeTab.url };
+    const next = bookmarks.some((b) => b.title === item.title) ? bookmarks : [...bookmarks, item];
+    setBookmarks(next);
+    settle({ bookmarks: next.map((b) => b.title) });
+    report(`«${item.title}» добавлена в закладки`);
+  };
+
+  const reload = () => {
     onStartTimer();
     const nextReload = reloadCount + 1;
     setReloadCount(nextReload);
+    setReloading(true);
     const nextTabs = tabs.map((t) =>
-      t.id === activeTabId
-        ? {
-            ...t,
-            heading: "Лента новостей (Обновлено)",
-            paragraphs: ["Страница успешно перезагружена."],
-          }
+      t.id === activeTabId && t.url.includes("news")
+        ? { ...t, heading: "Лента новостей (обновлено)", paragraphs: ["Свежие новости загружены — страница обновлена."] }
         : t
     );
     setTabs(nextTabs);
-    checkSolved({
-      tabs: nextTabs,
-      activeTabId,
-      bookmarks,
-      findOpen,
-      findQuery,
-      reloadCount: nextReload,
-      historyOpen,
-      incognitoOpen,
-    });
-  }, [
-    tabs,
-    activeTabId,
-    bookmarks,
-    findOpen,
-    findQuery,
-    reloadCount,
-    historyOpen,
-    incognitoOpen,
-    onStartTimer,
-    checkSolved,
-  ]);
+    settle({ tabs: nextTabs, reloadCount: nextReload });
+    report("Страница обновлена");
+  };
 
-  const addBookmark = useCallback(() => {
+  const openHistory = () => {
     onStartTimer();
-    const active = tabs.find((t) => t.id === activeTabId);
-    if (!active) return;
-    const label = active.title || active.url || "Страница";
-    const nextBookmarks = bookmarks.includes(label)
-      ? bookmarks
-      : [...bookmarks, label];
-    setBookmarks(nextBookmarks);
-    checkSolved({
-      tabs,
-      activeTabId,
-      bookmarks: nextBookmarks,
-      findOpen,
-      findQuery,
-      reloadCount,
-      historyOpen,
-      incognitoOpen,
-    });
-  }, [
-    tabs,
-    activeTabId,
-    bookmarks,
-    findOpen,
-    findQuery,
-    reloadCount,
-    historyOpen,
-    incognitoOpen,
-    onStartTimer,
-    checkSolved,
-  ]);
-
-  const openHistoryView = useCallback(() => {
-    onStartTimer();
-    setMenuOpen(false);
     setHistoryOpen(true);
+    const existing = tabs.find((t) => t.url === HISTORY_URL);
+    if (existing) {
+      setActiveTabId(existing.id);
+      settle({ historyOpen: true, activeTabId: existing.id });
+    } else {
+      openTab(
+        { id: Date.now(), title: "История", url: HISTORY_URL, heading: "История", paragraphs: [] },
+        { historyOpen: true }
+      );
+    }
+    report("Открыта история посещений");
+  };
+
+  const openIncognito = () => {
+    onStartTimer();
+    setIncognitoOpen(true);
+    openTab(
+      { id: Date.now(), title: "Инкогнито", url: INCOGNITO_URL, heading: "Инкогнито", paragraphs: [] },
+      { incognitoOpen: true }
+    );
+    report("Открыто окно инкогнито");
+  };
+
+  const changeZoom = (step: number) => {
+    onStartTimer();
+    const { zoom: nextZoom, reset } = applyZoom(zoom, step);
+    setZoom(nextZoom);
+    settle({ zoom: nextZoom, zoomReset: reset });
+    report(reset ? "Масштаб сброшен до 100%" : `Масштаб ${nextZoom}%`);
+  };
+
+  const navigateActive = (title: string, url: string, heading: string, paragraph: string) => {
+    if (!activeTab) return;
     const nextTabs = tabs.map((t) =>
-      t.id === activeTabId
-        ? {
-            ...t,
-            heading: "История посещений",
-            paragraphs: [
-              "1. docs.dev — 5 минут назад",
-              "2. edu.local — сегодня",
-            ],
-          }
-        : t
+      t.id === activeTab.id ? { ...t, title, url, heading, paragraphs: [paragraph] } : t
     );
     setTabs(nextTabs);
-    checkSolved({
-      tabs: nextTabs,
-      activeTabId,
-      bookmarks,
-      findOpen,
-      findQuery,
-      reloadCount,
-      historyOpen: true,
-      incognitoOpen,
-    });
-  }, [
-    tabs,
-    activeTabId,
-    bookmarks,
-    findOpen,
-    findQuery,
-    reloadCount,
-    incognitoOpen,
-    onStartTimer,
-    checkSolved,
-  ]);
+    settle({ tabs: nextTabs });
+    report(`Открыт сайт ${displayUrl(url)}`);
+  };
 
-  const openIncognitoTab = useCallback(() => {
+  const submitAddress = () => {
+    const raw = urlInput.trim();
+    if (!raw) return;
     onStartTimer();
-    setMenuOpen(false);
-    const id = Date.now();
-    const nextTabs: BrowserTab[] = [
-      ...tabs,
-      {
-        id,
-        title: "Инкогнито",
-        url: "incognito://new",
-        heading: "Окно Инкогнито",
-        paragraphs: ["История и cookie в этом режиме не сохраняются."],
-      },
-    ];
-    setIncognitoOpen(true);
-    setTabs(nextTabs);
-    setActiveTabId(id);
-    checkSolved({
-      tabs: nextTabs,
-      activeTabId: id,
-      bookmarks,
-      findOpen,
-      findQuery,
-      reloadCount,
-      historyOpen,
-      incognitoOpen: true,
+    if (!raw.includes(".") && !raw.startsWith("http")) {
+      navigateActive(raw, `https://search.local/?q=${encodeURIComponent(raw)}`, `Результаты поиска: ${raw}`, "Нашлось несколько страниц по вашему запросу.");
+      return;
+    }
+    const fullUrl = raw.startsWith("http") ? raw : `https://${raw}`;
+    navigateActive(displayUrl(fullUrl), fullUrl, `Сайт ${displayUrl(fullUrl)}`, "Страница открыта через адресную строку.");
+    urlRef.current?.blur();
+  };
+
+  const handleStartSearch = (q: string) => {
+    onStartTimer();
+    setStartSearchQuery("");
+    const url = q.includes(".") ? (q.startsWith("http") ? q : `https://${q}`) : `https://search.local/?q=${encodeURIComponent(q)}`;
+    navigateActive(q, url, `Результаты по запросу: ${q}`, "Совет: Ctrl + L сразу ставит курсор в адресную строку.");
+  };
+
+  const handleOpenTile = (tile: QuickAccessTile) => {
+    onStartTimer();
+    openTab({
+      id: Date.now(),
+      title: tile.title,
+      url: tile.url,
+      heading: tile.title,
+      paragraphs: [tile.summary, "Нажмите Ctrl + D, чтобы добавить эту страницу в закладки."],
     });
-  }, [
-    tabs,
-    bookmarks,
-    findOpen,
-    findQuery,
-    reloadCount,
-    historyOpen,
-    onStartTimer,
-    checkSolved,
-  ]);
-
-  // Горячие клавиши браузера (физические + виртуальные модификаторы)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const ctrl = e.ctrlKey || virtualModifiers.ctrl;
-      const shift = e.shiftKey || virtualModifiers.shift;
-      const alt = e.altKey || virtualModifiers.alt;
-      const meta = e.metaKey || virtualModifiers.meta;
-      const mod = ctrl || meta;
-      const zoomKey = zoomStepForCode(e.code);
-
-      // Масштаб настоящей страницы не трогаем никогда — даже после прохождения уровня
-      if ((mod || alt) && zoomKey !== null) e.preventDefault();
-      if (isSolved) return;
-
-      if ((mod || alt) && !shift && e.code === "KeyT") {
-        e.preventDefault();
-        openNewTab();
-        return;
-      }
-
-      if ((mod || alt) && shift && e.code === "KeyT") {
-        e.preventDefault();
-        onStartTimer();
-        if (closedTabs.length === 0) return;
-        const restored = closedTabs[closedTabs.length - 1];
-        setClosedTabs((c) => c.slice(0, -1));
-        const nextTabs = [...tabs, restored];
-        setTabs(nextTabs);
-        setActiveTabId(restored.id);
-        checkSolved({
-          tabs: nextTabs,
-          activeTabId: restored.id,
-          bookmarks,
-          findOpen,
-          findQuery,
-          reloadCount,
-          historyOpen,
-          incognitoOpen,
-        });
-        return;
-      }
-
-      if ((mod || alt) && e.code === "KeyW") {
-        e.preventDefault();
-        if (activeTabId !== null) {
-          closeTabById(activeTabId);
-        }
-        return;
-      }
-
-      if ((mod && e.code === "KeyL") || (alt && e.code === "KeyD")) {
-        e.preventDefault();
-        onStartTimer();
-        requestAnimationFrame(() => {
-          urlRef.current?.focus();
-          urlRef.current?.select();
-        });
-        return;
-      }
-
-      if (mod && e.code === "KeyF") {
-        e.preventDefault();
-        onStartTimer();
-        setFindOpen(true);
-        requestAnimationFrame(() => findRef.current?.focus());
-        return;
-      }
-
-      if (mod && e.code === "KeyD") {
-        e.preventDefault();
-        addBookmark();
-        return;
-      }
-
-      if (
-        (ctrl && e.code === "Tab") ||
-        (alt && e.code === "Tab") ||
-        (alt && e.code === "ArrowRight")
-      ) {
-        e.preventDefault();
-        onStartTimer();
-        if (tabs.length > 1) {
-          const cur = tabs.findIndex((t) => t.id === activeTabId);
-          const nextId = tabs[(cur + 1) % tabs.length].id;
-          setActiveTabId(nextId);
-          checkSolved({
-            tabs,
-            activeTabId: nextId,
-            bookmarks,
-            findOpen,
-            findQuery,
-            reloadCount,
-            historyOpen,
-            incognitoOpen,
-          });
-        }
-        return;
-      }
-
-      if ((mod || alt) && zoomKey !== null) {
-        onStartTimer();
-        const { zoom: nextZoom, reset } = applyZoom(zoom, zoomKey);
-        setZoom(nextZoom);
-        checkSolved({
-          tabs,
-          activeTabId,
-          bookmarks,
-          findOpen,
-          findQuery,
-          reloadCount,
-          historyOpen,
-          incognitoOpen,
-          zoom: nextZoom,
-          zoomReset: reset,
-        });
-        return;
-      }
-
-      if ((mod && e.code === "KeyR") || e.code === "F5") {
-        e.preventDefault();
-        reloadActiveTab();
-        return;
-      }
-
-      if (mod && e.code === "KeyH") {
-        e.preventDefault();
-        openHistoryView();
-        return;
-      }
-
-      if ((mod || alt) && shift && e.code === "KeyN") {
-        e.preventDefault();
-        openIncognitoTab();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    isSolved,
-    virtualModifiers,
-    tabs,
-    activeTabId,
-    closedTabs,
-    bookmarks,
-    findOpen,
-    findQuery,
-    reloadCount,
-    historyOpen,
-    incognitoOpen,
-    zoom,
-    onStartTimer,
-    openNewTab,
-    closeTabById,
-    addBookmark,
-    reloadActiveTab,
-    openHistoryView,
-    openIncognitoTab,
-    checkSolved,
-  ]);
-
-  const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0] ?? null;
+    report(`Открыт сайт ${tile.domain}`);
+  };
 
   const handleArticleLinkClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -737,8 +320,7 @@ export function BrowserSimulator({
     e.preventDefault();
     if (isSolved) return;
     onStartTimer();
-    const withCtrl = e.ctrlKey || e.metaKey || virtualModifiers.ctrl;
-    if (!withCtrl) {
+    if (!(e.ctrlKey || e.metaKey || virtualModifiers.ctrl)) {
       setLinkHint(true);
       return;
     }
@@ -755,214 +337,174 @@ export function BrowserSimulator({
       },
     ];
     setTabs(nextTabs);
-    checkSolved({
-      tabs: nextTabs,
-      activeTabId,
-      bookmarks,
-      findOpen,
-      findQuery,
-      reloadCount,
-      historyOpen,
-      incognitoOpen,
-    });
+    settle({ tabs: nextTabs });
+    report(`Ссылка открыта в фоновой вкладке «${link.title}»`);
   };
 
+  // Горячие клавиши браузера (физические + виртуальные модификаторы).
+  // Слушатель ставится один раз и вызывает свежий обработчик: переподписка на каждый
+  // рендер теряла клавишу, нажатую сразу после модификатора.
+  const handlersRef = useRef<{ keydown: (e: KeyboardEvent) => void; focus: () => void } | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const ctrl = e.ctrlKey || virtualModifiers.ctrl;
+      const shift = e.shiftKey || virtualModifiers.shift;
+      const alt = e.altKey || virtualModifiers.alt;
+      const meta = e.metaKey || virtualModifiers.meta;
+      const mod = ctrl || meta;
+      const zoomKey = zoomStepForCode(e.code);
+
+      // Масштаб настоящей страницы не трогаем никогда — даже после прохождения уровня
+      if ((mod || alt) && zoomKey !== null) e.preventDefault();
+      if (isSolved) return;
+
+      if (e.code === "ControlLeft" || e.code === "ControlRight") {
+        pendingCtrlRef.current = true;
+        return;
+      }
+
+      const handled = (action: () => void) => {
+        e.preventDefault();
+        pendingCtrlRef.current = false;
+        action();
+      };
+
+      if ((mod || alt) && !shift && e.code === "KeyT") return handled(openNewTab);
+      if ((mod || alt) && shift && e.code === "KeyT") return handled(restoreTab);
+      if ((mod || alt) && e.code === "KeyW") {
+        return handled(() => activeTabId !== null && closeTab(activeTabId));
+      }
+      if ((mod && e.code === "KeyL") || (alt && e.code === "KeyD")) return handled(focusAddress);
+      if (mod && e.code === "KeyF") return handled(openFind);
+      if (mod && e.code === "KeyD") return handled(addBookmark);
+      if ((ctrl && e.code === "Tab") || (alt && (e.code === "Tab" || e.code === "ArrowRight"))) {
+        return handled(nextTab);
+      }
+      if ((mod || alt) && zoomKey !== null) return handled(() => changeZoom(zoomKey));
+      if ((mod && e.code === "KeyR") || e.code === "F5") return handled(reload);
+      if (mod && e.code === "KeyH") return handled(openHistory);
+      if ((mod || alt) && shift && e.code === "KeyN") return handled(openIncognito);
+    };
+
+    // Настоящий браузер забрал Ctrl + T / Ctrl + Tab (открыл свою вкладку) — когда ученик
+    // вернулся, включаем виртуальный Ctrl: останется нажать вторую клавишу.
+    const handleFocus = () => {
+      if (!pendingCtrlRef.current || isSolved) return;
+      pendingCtrlRef.current = false;
+      if (reserved && !systemCapture && !virtualModifiers.ctrl) {
+        onToggleVirtualCtrl();
+        report(`Браузер забрал ${reserved.combo} себе — включили виртуальный Ctrl`, false);
+      }
+    };
+
+    handlersRef.current = { keydown: handleKeyDown, focus: handleFocus };
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => handlersRef.current?.keydown(e);
+    const onFocus = () => handlersRef.current?.focus();
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
   // Забыли переключить раскладку: «ФЗШ» ищем как «API»
+  const pageText = activeTab ? [activeTab.heading, ...activeTab.paragraphs].join(" ").toLowerCase() : "";
   const effectiveFindQuery =
-    hasCyrillic(findQuery) && activeTab &&
-    ![activeTab.heading, ...activeTab.paragraphs].join(" ").toLowerCase().includes(findQuery.trim().toLowerCase())
+    hasCyrillic(findQuery) && activeTab && !pageText.includes(findQuery.trim().toLowerCase())
       ? ruToLatin(findQuery)
       : findQuery;
   const findConverted = effectiveFindQuery !== findQuery;
+  const highlight = findOpen ? effectiveFindQuery : "";
 
   const findMatchesCount = (() => {
     if (!findOpen || !effectiveFindQuery.trim() || !activeTab) return 0;
-    const escaped = effectiveFindQuery
-      .trim()
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const fullText = [activeTab.heading, ...activeTab.paragraphs].join(" ");
-    const matches = fullText.match(new RegExp(escaped, "gi"));
+    const escaped = effectiveFindQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matches = [activeTab.heading, ...activeTab.paragraphs].join(" ").match(new RegExp(escaped, "gi"));
     return matches ? matches.length : 0;
   })();
 
-  const handleStartSearch = (q: string) => {
-    if (!activeTab) return;
-    onStartTimer();
-    const nextUrl = q.includes(".")
-      ? q.startsWith("http")
-        ? q
-        : `https://${q}`
-      : `https://search.local/?q=${encodeURIComponent(q)}`;
-    const nextTabs = tabs.map((t) =>
-      t.id === activeTab.id
-        ? {
-            ...t,
-            title: q,
-            url: nextUrl,
-            heading: `Результаты по запросу: ${q}`,
-            paragraphs: [
-              `Открыт адрес ${nextUrl}. Используй Ctrl + L для быстрого перехода в адресную строку.`,
-            ],
-          }
-        : t
-    );
-    setStartSearchQuery("");
-    setTabs(nextTabs);
-    checkSolved({
-      tabs: nextTabs,
-      activeTabId,
-      bookmarks,
-      findOpen,
-      findQuery,
-      reloadCount,
-      historyOpen,
-      incognitoOpen,
-    });
-  };
+  const incognitoActive = activeTab?.url === INCOGNITO_URL;
+  const bookmarked = Boolean(activeTab && bookmarks.some((b) => b.url === activeTab.url));
+  const history = [
+    ...tabs
+      .filter((t) => t.url && !t.url.startsWith("bind://") && t.url !== INCOGNITO_URL && t.url !== START_URL)
+      .map((t) => ({ title: t.title, url: t.url, time: "сейчас" })),
+    ...PAST_HISTORY,
+  ];
 
-  const handleOpenTile = (tile: QuickAccessTile) => {
-    onStartTimer();
-    const newId = Date.now();
-    const nextTabs: BrowserTab[] = [
-      ...tabs,
-      {
-        id: newId,
-        title: tile.title,
-        url: tile.url,
-        heading: tile.title,
-        paragraphs: [
-          tile.summary,
-          `Домен: ${tile.domain}. Нажмите Ctrl + D, чтобы добавить эту страницу в закладки.`,
-        ],
-      },
-    ];
-    setTabs(nextTabs);
-    setActiveTabId(newId);
-    checkSolved({
-      tabs: nextTabs,
-      activeTabId: newId,
-      bookmarks,
-      findOpen,
-      findQuery,
-      reloadCount,
-      historyOpen,
-      incognitoOpen,
-    });
-  };
+  const OmniIcon =
+    !activeTab || isStartPage(activeTab.url)
+      ? Search
+      : activeTab.url.startsWith("https://")
+        ? Lock
+        : faviconFor(activeTab.url).Icon;
 
   return (
     <section className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
-      {/* Панель вкладок с кнопкой + и крестиком × */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-border-subtle bg-bg-elevated px-3 pt-2">
-        {tabs.map((tab) => {
-          const isActive = tab.id === activeTabId;
-          return (
-            <div
-              key={tab.id}
-              onClick={() => {
-                setActiveTabId(tab.id);
-                checkSolved({
-                  tabs,
-                  activeTabId: tab.id,
-                  bookmarks,
-                  findOpen,
-                  findQuery,
-                  reloadCount,
-                  historyOpen,
-                  incognitoOpen,
-                });
-              }}
-              className={cn(
-                "group flex cursor-pointer items-center gap-2 rounded-t-lg border border-b-0 px-3 py-1.5 text-xs font-medium transition-colors",
-                isActive
-                  ? "border-border-subtle bg-bg-card text-text-primary"
-                  : "border-transparent bg-transparent text-text-secondary hover:text-text-primary"
-              )}
-            >
-              <span>{tab.title}</span>
-              <button
-                type="button"
-                aria-label={`Закрыть вкладку ${tab.title}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  closeTabById(tab.id);
-                }}
-                className="rounded p-0.5 text-text-muted hover:bg-text-primary/10 hover:text-text-primary"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          );
-        })}
+      <BrowserKeyHelper
+        status={statusLine}
+        done={statusDone}
+        reserved={reserved}
+        ctrlHeld={virtualModifiers.ctrl}
+        systemCapture={systemCapture}
+        onToggleCtrl={onToggleVirtualCtrl}
+      />
 
-        <button
-          type="button"
-          onClick={openNewTab}
-          title="Новая вкладка (Ctrl + T)"
-          aria-label="Новая вкладка"
-          className="mb-1 ml-1 flex h-6 w-6 items-center justify-center rounded-md text-text-secondary hover:bg-text-primary/10 hover:text-text-primary"
-        >
-          <Plus className="h-3.5 w-3.5" />
+      <TabStrip
+        tabs={tabs}
+        activeId={activeTabId}
+        incognito={incognitoActive}
+        onSelect={(id) => {
+          selectTab(id);
+          const tab = tabs.find((t) => t.id === id);
+          if (tab) report(`Переключено на «${tab.title}»`);
+        }}
+        onClose={closeTab}
+        onNewTab={openNewTab}
+      />
+
+      {/* Панель инструментов: навигация, адресная строка, меню */}
+      <div className="relative flex items-center gap-1 bg-bg-elevated px-2 py-1.5">
+        <button type="button" disabled aria-label="Назад" className={TOOL_BUTTON}>
+          <ArrowLeft className="h-4 w-4" />
         </button>
-      </div>
-
-      {/* Навигационная панель */}
-      <div className="relative flex flex-wrap items-center gap-2 border-b border-border-subtle bg-bg-card px-3.5 py-2">
-        <button
-          type="button"
-          onClick={reloadActiveTab}
-          title="Обновить (F5 / Ctrl+R)"
-          aria-label="Обновить (F5 / Ctrl+R)"
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
-        >
-          <RotateCw className="h-3.5 w-3.5" />
+        <button type="button" disabled aria-label="Вперёд" className={TOOL_BUTTON}>
+          <ArrowRight className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={reload} title="Обновить (F5 / Ctrl + R)" aria-label="Обновить" className={TOOL_BUTTON}>
+          <RotateCw className={cn("h-4 w-4", reloading && "animate-spin")} />
         </button>
 
         <form
-          className="relative flex-1"
+          className="relative mx-1 flex-1"
           onSubmit={(e) => {
             e.preventDefault();
-            onStartTimer();
-            const raw = urlInput.trim();
-            const fullUrl = raw.startsWith("http") ? raw : `https://${raw}`;
-            const nextTabs = tabs.map((t) =>
-              t.id === activeTabId
-                ? {
-                    ...t,
-                    url: fullUrl,
-                    title: raw || "Страница",
-                    heading: `Загружен сайт: ${fullUrl}`,
-                    paragraphs: [
-                      "Страница успешно открыта через адресную строку.",
-                    ],
-                  }
-                : t
-            );
-            setTabs(nextTabs);
-            checkSolved({
-              tabs: nextTabs,
-              activeTabId,
-              bookmarks,
-              findOpen,
-              findQuery,
-              reloadCount,
-              historyOpen,
-              incognitoOpen,
-            });
+            submitAddress();
           }}
         >
+          <OmniIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+          />
           <input
             ref={urlRef}
             type="text"
+            aria-label="Адресная строка"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="Введите адрес сайта..."
-            className="h-8 w-full rounded-md border border-border-subtle bg-bg-primary pl-3 pr-8 font-mono text-xs text-text-primary outline-none focus:border-accent"
+            onFocus={(e) => e.currentTarget.select()}
+            placeholder="Введите запрос или адрес сайта"
+            className="h-9 w-full rounded-full border border-transparent bg-bg-primary pl-9 pr-20 text-[13px] text-text-primary outline-none transition-colors placeholder:text-text-muted hover:bg-text-primary/5 focus:border-accent focus:bg-bg-card"
           />
           {zoom !== 100 && (
             <span
               title="Масштаб страницы (Ctrl + 0 — вернуть 100%)"
-              className="absolute right-8 top-1/2 -translate-y-1/2 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-accent-soft"
+              className="absolute right-10 top-1/2 -translate-y-1/2 rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-accent"
             >
               {zoom}%
             </span>
@@ -970,182 +512,116 @@ export function BrowserSimulator({
           <button
             type="button"
             onClick={addBookmark}
-            title="В закладки (Ctrl+D)"
+            title="Добавить в закладки (Ctrl + D)"
             aria-label="Добавить в закладки"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-text-secondary hover:text-warning"
+            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-secondary hover:bg-text-primary/10"
           >
-            <Star
-              className={cn(
-                "h-3.5 w-3.5",
-                bookmarks.length > 0 && "fill-warning text-warning"
-              )}
-            />
+            <Star className={cn("h-4 w-4", bookmarked && "fill-accent text-accent")} />
           </button>
         </form>
 
-        {/* Кнопка меню ⋮ */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            title="Меню браузера"
-            aria-label="Меню браузера"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
-          >
-            <MoreVertical className="h-3.5 w-3.5" />
-          </button>
+        {incognitoOpen && (
+          <span title="Открыто окно инкогнито" className="flex h-8 items-center gap-1 rounded-full bg-text-primary/10 px-2.5 text-[11px] text-text-secondary">
+            <VenetianMask className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Инкогнито</span>
+          </span>
+        )}
 
-          {menuOpen && (
-            <div className="absolute right-0 top-9 z-30 flex w-56 flex-col overflow-hidden rounded-lg border border-border-strong bg-surface-hover p-1 shadow-xl">
-              <button
-                type="button"
-                onClick={openIncognitoTab}
-                className="flex items-center gap-2 rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-accent/25"
-              >
-                <Shield className="h-3.5 w-3.5 text-accent-soft" />
-                <span>Новое окно инкогнито</span>
-              </button>
-              <button
-                type="button"
-                onClick={openHistoryView}
-                className="flex items-center gap-2 rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-accent/25"
-              >
-                <History className="h-3.5 w-3.5 text-success" />
-                <span>История</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          title="Настройки и управление"
+          aria-label="Меню браузера"
+          aria-expanded={menuOpen}
+          className={TOOL_BUTTON}
+        >
+          <MoreVertical className="h-4 w-4" />
+        </button>
+
+        {menuOpen && (
+          <BrowserMenu
+            zoom={zoom}
+            onClose={() => setMenuOpen(false)}
+            onNewTab={openNewTab}
+            onIncognito={openIncognito}
+            onHistory={openHistory}
+            onBookmark={addBookmark}
+            onFind={openFind}
+            onZoom={changeZoom}
+          />
+        )}
       </div>
 
       {/* Панель закладок */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle bg-bg-elevated px-3.5 py-1.5 text-xs text-text-secondary">
-        <Bookmark className="h-3.5 w-3.5 text-text-muted" />
-        <span className="mr-1 text-[11px]">Закладки:</span>
+      <div className="relative flex h-8 items-center gap-1 overflow-hidden border-b border-border-subtle bg-bg-elevated px-3 text-[11px]">
         {bookmarks.length === 0 ? (
-          <span className="rounded border border-dashed border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-muted">
-            нажми звёздочку или Ctrl + D
+          <span className="flex items-center gap-1.5 text-text-muted">
+            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+            Чтобы добавить страницу в закладки, нажмите звёздочку или Ctrl + D
           </span>
         ) : (
-          bookmarks.map((bm) => (
-            <span
-              key={bm}
-              className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent-faint"
-            >
-              <Star className="h-2.5 w-2.5 fill-warning text-warning" />
-              {bm}
-            </span>
-          ))
+          bookmarks.map((bm) => {
+            const { Icon, tone } = faviconFor(bm.url);
+            return (
+              <span key={bm.title} className="flex h-6 items-center gap-1.5 rounded-full px-2 text-text-primary hover:bg-text-primary/10">
+                <Icon className={cn("h-3.5 w-3.5", tone)} aria-hidden="true" />
+                {bm.title}
+              </span>
+            );
+          })
+        )}
+        {reloading && (
+          <span aria-hidden="true" className="absolute left-0 right-0 top-0 h-0.5 animate-pulse bg-accent" />
         )}
       </div>
 
-      {/* Поиск по странице */}
-      {findOpen && (
-        <div className="flex items-center gap-2 border-b border-border-subtle bg-bg-elevated px-3.5 py-2">
-          <Search className="h-4 w-4 text-text-secondary" />
-          <input
+      {/* Окно страницы */}
+      <div className="relative">
+        {findOpen && (
+          <FindBar
             ref={findRef}
-            type="text"
-            value={findQuery}
-            onChange={(e) => {
+            query={findQuery}
+            matches={findMatchesCount}
+            convertedTo={findConverted ? ruToLatin(findQuery.trim()) : null}
+            onChange={(val) => {
               onStartTimer();
-              const val = e.target.value;
               setFindQuery(val);
-              checkSolved({
-                tabs,
-                activeTabId,
-                bookmarks,
-                findOpen,
-                findQuery: val,
-                reloadCount,
-                historyOpen,
-                incognitoOpen,
-              });
+              settle({ findQuery: val, findOpen: true });
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                setFindOpen(false);
-              }
-            }}
-            placeholder="Что найти на странице? Esc — закрыть"
-            className="h-8 flex-1 rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
+            onClose={() => setFindOpen(false)}
           />
-          <span className="font-mono text-[11.5px] text-text-secondary">
-            {findMatchesCount} совп.
-          </span>
-        </div>
-      )}
-      {findOpen && findConverted && (
-        <p className="border-b border-border-subtle bg-warning/10 px-3.5 py-1.5 text-xs text-warning">
-          Включена русская раскладка — ищу «{ruToLatin(findQuery.trim())}». Переключить: Alt + Shift.
-        </p>
-      )}
-
-      {/* Содержимое страницы */}
-      <div
-        onContextMenu={onContextMenuBlocked}
-        className="min-h-[280px] bg-bg-elevated p-5 text-sm leading-relaxed text-text-primary"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 70% 50% at 50% 0%, color-mix(in oklab, var(--bl-accent) 12%, transparent), transparent 70%)",
-        }}
-      >
-        {activeTab ? (
-          activeTab.url === "https://start.local" || activeTab.url === "" ? (
-            <div style={{ zoom: zoom / 100 }}>
-            <BrowserStartPage
-              searchQuery={startSearchQuery}
-              highlightQuery={findOpen ? effectiveFindQuery : ""}
-              onSearchQueryChange={setStartSearchQuery}
-              onSearchSubmit={handleStartSearch}
-              onOpenTile={handleOpenTile}
-            />
-            </div>
-          ) : (
-            <div
-              style={{ zoom: zoom / 100 }}
-              className="mx-auto max-w-3xl space-y-3 rounded-xl bg-bg-elevated/90 p-5"
-            >
-              <div className="font-mono text-[11px] text-accent-soft">
-                {activeTab.url}
-              </div>
-              <h3 className="text-base font-semibold text-text-primary">
-                <HighlightText
-                  text={activeTab.heading}
-                  query={findOpen ? effectiveFindQuery : ""}
+        )}
+        <div
+          onContextMenu={onContextMenuBlocked}
+          className={cn("h-[340px] overflow-auto bg-bg-card transition-opacity", reloading && "opacity-60")}
+        >
+          {activeTab ? (
+            <div style={{ zoom: zoom / 100 }} className="flex min-h-full flex-col">
+              {isStartPage(activeTab.url) ? (
+                <BrowserStartPage
+                  searchQuery={startSearchQuery}
+                  highlightQuery={highlight}
+                  onSearchQueryChange={setStartSearchQuery}
+                  onSearchSubmit={handleStartSearch}
+                  onOpenTile={handleOpenTile}
                 />
-              </h3>
-              {activeTab.paragraphs.map((p, idx) => (
-                <p key={idx} className="text-sm text-text-secondary">
-                  <HighlightText text={p} query={findOpen ? effectiveFindQuery : ""} />
-                </p>
-              ))}
-              {activeTab.link && (
-                <div className="space-y-1.5">
-                  <a
-                    href={activeTab.link.url}
-                    onClick={(e) => handleArticleLinkClick(e, activeTab.link!)}
-                    onAuxClick={(e) => e.preventDefault()}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-soft underline underline-offset-2 hover:text-accent"
-                  >
-                    <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {activeTab.link.label}
-                  </a>
-                  {linkHint && (
-                    <p className="rounded-md bg-warning/15 px-2.5 py-1.5 text-xs text-warning">
-                      Обычный клик открыл бы ссылку вместо статьи. Зажмите Ctrl и кликните по ссылке.
-                    </p>
-                  )}
-                </div>
+              ) : (
+                <PageView
+                  tab={activeTab}
+                  highlight={highlight}
+                  linkHint={linkHint}
+                  history={history}
+                  onLinkClick={handleArticleLinkClick}
+                />
               )}
             </div>
-          )
-        ) : (
-          <p className="text-center text-text-secondary">
-            Все вкладки закрыты. Нажмите Ctrl + T или значок + выше.
-          </p>
-        )}
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-text-secondary">
+              Все вкладки закрыты.
+              <span className="text-xs text-text-muted">Нажмите Ctrl + T (Alt + T) или «+» вверху, чтобы открыть новую.</span>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
