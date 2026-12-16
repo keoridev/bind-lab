@@ -1,3 +1,5 @@
+import { isFlyout } from "./appKinds";
+
 /** Окно на рабочем столе симулятора. */
 export interface OSWindow {
   id: string;
@@ -156,7 +158,7 @@ export function isLevelSolved(
     case "win1":
       return isOpen(windows, "explorer");
     case "win2":
-      return windows.length > 0 && windows.every((w) => w.minimized);
+      return windows.length > 0 && windows.every((w) => w.minimized || isFlyout(w.id));
     case "win3":
       return isOpen(windows, "settings");
     case "win4":

@@ -37,6 +37,7 @@ const ICONS: Record<string, AppIcon> = {
   clipboard_hist: { Icon: ClipboardList, tone: "text-accent-soft" },
   calc: { Icon: Calculator, tone: "text-text-primary" },
   paint: { Icon: Paintbrush, tone: "text-error" },
+  start_calc: { Icon: Calculator, tone: "text-text-primary" },
   snip: { Icon: Scissors, tone: "text-error" },
   emoji_panel: { Icon: Smile, tone: "text-warning" },
   win_search: { Icon: Search, tone: "text-text-primary" },

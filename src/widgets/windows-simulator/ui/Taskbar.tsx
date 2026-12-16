@@ -2,6 +2,7 @@ import { ChevronUp, Folder, Search, Settings, Terminal, Volume2, Wifi } from "lu
 import type { KeyboardLayout } from "@/shared/lib";
 import { cn } from "@/shared/lib";
 import { appIcon } from "../lib/appIcons";
+import { isFlyout } from "../lib/appKinds";
 import type { OSWindow } from "../lib/windowModel";
 import { WinLogo } from "./WinLogo";
 
@@ -43,7 +44,7 @@ export function Taskbar({
   onShowDesktop,
 }: TaskbarProps) {
   const pinnedIds = new Set<string>(PINNED.map((p) => p.id));
-  const extra = windows.filter((w) => !pinnedIds.has(w.id));
+  const extra = windows.filter((w) => !pinnedIds.has(w.id) && !isFlyout(w.id));
 
   const indicator = (id: string) => {
     const win = windows.find((w) => w.id === id);
@@ -67,8 +68,8 @@ export function Taskbar({
           type="button"
           onClick={onStart}
           aria-pressed={startActive}
-          title="Пуск. В браузере — виртуальная клавиша Win"
-          aria-label="Пуск (виртуальная клавиша Win)"
+          title="Пуск (Win)"
+          aria-label="Пуск"
           className={cn(
             ICON_BUTTON,
             startActive

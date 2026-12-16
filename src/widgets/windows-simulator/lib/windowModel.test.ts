@@ -49,3 +49,24 @@ describe("windowModel", () => {
     expect(isLevelSolved("nope", [], null)).toBe(false);
   });
 });
+
+describe("appKinds", () => {
+  it("определяет вид приложения и шторки", async () => {
+    const { appKind, isFlyout, appSize } = await import("./appKinds");
+    expect(appKind("search_notepad")).toBe("notepad");
+    expect(appKind("start_calc")).toBe("calc");
+    expect(appKind("notepad_app")).toBe("notepad");
+    expect(appKind("whatever")).toBe("generic");
+    expect(isFlyout("win_search")).toBe(true);
+    expect(isFlyout("explorer")).toBe(false);
+    expect(appSize("explorer").width).toBeGreaterThan(appSize("calc").width);
+  });
+
+  it("Win + D не учитывает открытые шторки", () => {
+    const wins = [
+      { id: "explorer", title: "", minimized: true, maximized: false, x: 0, y: 0, content: [] },
+      { id: "emoji_panel", title: "", minimized: false, maximized: false, x: 0, y: 0, content: [] },
+    ];
+    expect(isLevelSolved("win2", wins, null)).toBe(true);
+  });
+});

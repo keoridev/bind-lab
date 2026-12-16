@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Copy, Minus, Square, X } from "lucide-react";
 import { cn } from "@/shared/lib";
 import { appIcon } from "../lib/appIcons";
+import { appSize } from "../lib/appKinds";
 import type { OSWindow } from "../lib/windowModel";
 
 interface WindowFrameProps {
@@ -38,7 +39,7 @@ export function WindowFrame({
     ? { left: 0, top: 0, width: "100%", height: "100%" }
     : win.snap
       ? { left: win.snap === "left" ? 0 : "50%", top: 0, width: "50%", height: "100%" }
-      : { left: DESKTOP_ICONS_WIDTH + win.x, top: win.y, width: 300 };
+      : { left: DESKTOP_ICONS_WIDTH + win.x, top: win.y, width: appSize(win.id).width, height: appSize(win.id).height };
 
   return (
     <div
@@ -94,7 +95,7 @@ export function WindowFrame({
           </button>
         </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-auto p-2.5 text-xs text-text-secondary">
+      <div className="flex min-h-0 flex-1 flex-col text-xs text-text-secondary">
         {children}
       </div>
     </div>

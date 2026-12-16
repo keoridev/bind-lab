@@ -29,6 +29,7 @@ import {
 } from "@/shared/lib";
 import { appIcon } from "../lib/appIcons";
 import { getCurrentClock, getCurrentDateRu } from "../lib/clock";
+import { isFlyout } from "../lib/appKinds";
 import { isUnlockKey } from "../lib/lock";
 import { searchApps } from "../lib/searchApps";
 import {
@@ -40,6 +41,9 @@ import {
   type OSWindow,
   type SolveExtra,
 } from "../lib/windowModel";
+import { AppContent } from "./AppContent";
+import { Flyout } from "./Flyout";
+import { StartMenu } from "./StartMenu";
 import { Taskbar } from "./Taskbar";
 import { WindowFrame } from "./WindowFrame";
 import { WinKeyHelper } from "./WinKeyHelper";
@@ -121,6 +125,9 @@ export function WindowsSimulator({
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetaHintRef = useRef(false);
+  const [startOpen, setStartOpen] = useState(false);
+  /** Win зажата и ещё не использована в сочетании: при отпускании откроет «Пуск». */
+  const metaAloneRef = useRef(false);
 
   const dragRef = useRef<{
     winId: string;
@@ -189,6 +196,7 @@ export function WindowsSimulator({
 
   const openOSWindow = useCallback(
     (id: string, title: string, content: string[]) => {
+      setStartOpen(false);
       commit(openWindow(windows, id, title, content), id);
       report(`Открыто окно: ${title}`);
     },
@@ -238,7 +246,21 @@ export function WindowsSimulator({
   // Обработчик обновляется каждый рендер, а слушатель окна ставится один раз:
   // если переподписываться на каждый рендер, нажатие Alt перерисует страницу прямо
   // во время события, и снятый слушатель не получит следующую клавишу.
-  const handlersRef = useRef<{ keydown: (e: KeyboardEvent) => void; focus: () => void } | null>(null);
+  const handlersRef = useRef<{
+    keydown: (e: KeyboardEvent) => void;
+    keyup: (e: KeyboardEvent) => void;
+    focus: () => void;
+  } | null>(null);
+
+  /** Закрыть «Пуск» и все шторки (клик мимо, Esc). */
+  const dismissOverlays = () => {
+    setStartOpen(false);
+    if (windows.some((w) => isFlyout(w.id))) {
+      const rest = windows.filter((w) => !isFlyout(w.id));
+      setWindows(rest);
+      if (activeWinId && isFlyout(activeWinId)) setActiveWinId(rest[rest.length - 1]?.id ?? null);
+    }
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -259,12 +281,21 @@ export function WindowsSimulator({
       const winPressed = meta || alt;
 
       if (winPressed && WIN_SIM_CODES.has(e.code)) e.preventDefault();
-      if (isSolved) return;
 
       if (e.code === "MetaLeft" || e.code === "MetaRight") {
+        if (!e.repeat) metaAloneRef.current = true;
         pendingMetaHintRef.current = true;
         return;
       }
+      // Win + другая клавиша — это сочетание, «Пуск» по отпусканию Win уже не откроется
+      if (meta) metaAloneRef.current = false;
+
+      if (e.code === "Escape" && (startOpen || windows.some((w) => isFlyout(w.id)))) {
+        e.preventDefault();
+        dismissOverlays();
+        return;
+      }
+      if (isSolved) return;
 
       const handled = (action: () => void) => {
         e.preventDefault();
@@ -372,16 +403,27 @@ export function WindowsSimulator({
       }
     };
 
-    handlersRef.current = { keydown: handleKeyDown, focus: handleFocus };
+    // Win нажата и отпущена сама по себе — как в настоящей Windows, открывается «Пуск»
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if ((e.code !== "MetaLeft" && e.code !== "MetaRight") || !metaAloneRef.current) return;
+      metaAloneRef.current = false;
+      if (locked) return;
+      setStartOpen((open) => !open);
+    };
+
+    handlersRef.current = { keydown: handleKeyDown, keyup: handleKeyUp, focus: handleFocus };
   });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => handlersRef.current?.keydown(e);
+    const onKeyUp = (e: KeyboardEvent) => handlersRef.current?.keyup(e);
     const onFocus = () => handlersRef.current?.focus();
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
     window.addEventListener("focus", onFocus);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("focus", onFocus);
     };
   }, []);
@@ -499,7 +541,7 @@ export function WindowsSimulator({
   };
 
   return (
-    <section className="flex h-[420px] flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
+    <section className="flex h-[540px] flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
       <WinKeyHelper
         status={statusLine}
         done={statusDone}
@@ -513,6 +555,7 @@ export function WindowsSimulator({
       {/* Рабочий стол */}
       <div
         onContextMenu={onContextMenuBlocked}
+        onMouseDown={dismissOverlays}
         className="relative flex-1 overflow-hidden"
         style={WALLPAPER}
       >
@@ -544,7 +587,11 @@ export function WindowsSimulator({
         </div>
 
         {windows.map((win) =>
-          win.minimized ? null : (
+          win.minimized ? null : isFlyout(win.id) ? (
+            <Flyout key={win.id} id={win.id} title={win.title} onClose={() => closeWindow(win.id)}>
+              {renderContent(win)}
+            </Flyout>
+          ) : (
             <WindowFrame
               key={win.id}
               win={win}
@@ -567,9 +614,19 @@ export function WindowsSimulator({
                 closeWindow(win.id);
               }}
             >
-              {renderContent(win)}
+              <AppContent win={win} />
             </WindowFrame>
           )
+        )}
+
+        {startOpen && (
+          <StartMenu
+            onLaunch={(app) => {
+              onStartTimer();
+              openOSWindow(app.id, app.title, app.content);
+            }}
+            onClose={() => setStartOpen(false)}
+          />
         )}
 
         {locked && (
@@ -595,11 +652,11 @@ export function WindowsSimulator({
       <Taskbar
         windows={windows}
         activeId={activeWinId}
-        startActive={winStickyActive}
+        startActive={startOpen}
         layout={desktopLayout}
         clockText={clockText}
         dateShort={dateShort}
-        onStart={onToggleWinSticky}
+        onStart={() => setStartOpen((open) => !open)}
         onSearch={() => {
           onStartTimer();
           setSearchQuery("");
