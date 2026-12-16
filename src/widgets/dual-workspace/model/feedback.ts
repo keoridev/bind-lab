@@ -1,0 +1,323 @@
+import type { KeyboardLayout } from "@/shared/lib";
+import { TEXT_DRILLS } from "./drills";
+
+export interface ExpectedDiff {
+  matched: string;
+  mismatchExpected: string;
+  mismatchActual: string;
+  currentChar: string;
+  remaining: string;
+  percent: number;
+  hasMismatch: boolean;
+}
+
+export interface NotepadFeedback {
+  kind: "success" | "hint" | "warning" | "error";
+  message: string;
+}
+
+export interface ChecklistItem {
+  label: string;
+  done: boolean;
+  active: boolean;
+}
+
+const CYRILLIC_RE = /[а-яА-ЯёЁ]/;
+const LATIN_RE = /[a-zA-Z]/;
+
+/** Ожидаемый итоговый текст в Блокноте для уровней сверки по образцу. */
+export function getExpectedNotepadText(
+  levelId: string,
+  extra: { accessCode?: string; secretWord?: string; np5Orig?: string }
+): string | null {
+  switch (levelId) {
+    case "np1":
+      return "Привет World";
+    case "np3":
+      return extra.accessCode || null;
+    case "np4":
+      return "Строка 1\nСтрока 2";
+    case "np5":
+      return extra.np5Orig ?? null;
+    case "np6":
+      return "Версия файла: 2.0 (готово)";
+    case "np7":
+      return ">>> текст_заметки <<<";
+    case "np8":
+      return "Я изучаю быстрый метод";
+    case "np9":
+      return "Код работает идеально";
+    case "np10":
+      return extra.secretWord || null;
+    case "np11":
+      return "Мой компьютер быстро работает всегда";
+    case "np12":
+      return "Код готов";
+    case "np13":
+      return "Тест выполнен отлично";
+    case "np14":
+      return "Система активна";
+    case "np15":
+      return "Готово";
+    case "np16":
+      return "Домашнее задание по русскому языку\nУпражнение 245";
+    default:
+      return TEXT_DRILLS[levelId]?.expected ?? null;
+  }
+}
+
+/** Сравнивает текущий текст редактора с образцом посимвольно. */
+export function diffExpectedText(
+  expected: string,
+  actual: string
+): ExpectedDiff {
+  const normExp = expected.replace(/\r\n/g, "\n");
+  const normAct = actual.replace(/\r\n/g, "\n");
+
+  let matchLen = 0;
+  const minLen = Math.min(normExp.length, normAct.length);
+  while (matchLen < minLen && normExp[matchLen] === normAct[matchLen]) {
+    matchLen += 1;
+  }
+
+  const hasMismatch =
+    normAct.length > matchLen &&
+    (matchLen < normExp.length || normAct.length > normExp.length);
+
+  const matched = normExp.slice(0, matchLen);
+  const mismatchExpected = hasMismatch ? (normExp[matchLen] ?? "") : "";
+  const mismatchActual = hasMismatch ? (normAct[matchLen] ?? "") : "";
+  const currentChar =
+    !hasMismatch && matchLen < normExp.length ? normExp[matchLen] : "";
+  const remainingStart = hasMismatch
+    ? Math.min(normExp.length, matchLen + 1)
+    : !hasMismatch && matchLen < normExp.length
+      ? matchLen + 1
+      : normExp.length;
+  const remaining = normExp.slice(remainingStart);
+
+  const percent =
+    normExp.length > 0
+      ? Math.min(100, Math.round((matchLen / normExp.length) * 100))
+      : 0;
+
+  return {
+    matched,
+    mismatchExpected,
+    mismatchActual,
+    currentChar,
+    remaining,
+    percent,
+    hasMismatch,
+  };
+}
+
+function formatVisibleChar(ch: string): string {
+  if (ch === " ") return "Пробел";
+  if (ch === "\n") return "Enter (новая строка)";
+  return `«${ch}»`;
+}
+
+/**
+ * Понятная диагностика причины расхождения с образцом — никакого «молча не работает».
+ */
+export function diagnoseNotepadIssue(
+  levelId: string,
+  expected: string | null,
+  actual: string,
+  layout: KeyboardLayout | null,
+  isSolved: boolean
+): NotepadFeedback | null {
+  if (isSolved) {
+    return { kind: "success", message: "Точное совпадение с образцом!" };
+  }
+  if (!expected) return null;
+
+  const normExp = expected.replace(/\r\n/g, "\n");
+  const normAct = actual.replace(/\r\n/g, "\n");
+
+  if (normAct.length === 0) {
+    if (levelId === "np1") {
+      return {
+        kind: "hint",
+        message: "Начни с ввода слова «Привет» на русской раскладке (RU).",
+      };
+    }
+    return null;
+  }
+
+  // Лишние пробелы в начале или конце
+  if (normAct.trim() === normExp.trim() && normAct !== normExp) {
+    return {
+      kind: "warning",
+      message: "Есть лишний пробел в начале или конце строки — убери его клавишей Backspace.",
+    };
+  }
+
+  // Двойной пробел при совпадении слов
+  if (normAct.replace(/\s+/g, " ").trim() === normExp.replace(/\s+/g, " ").trim() && normAct !== normExp) {
+    return {
+      kind: "warning",
+      message: "Проверь пробелы или переносы строк — где-то лишний пробел или не хватает Enter.",
+    };
+  }
+
+  const diff = diffExpectedText(normExp, normAct);
+
+  if (diff.hasMismatch) {
+    const expCh = diff.mismatchExpected;
+    const actCh = diff.mismatchActual;
+
+    // 1. Лишний хвост после полного совпадения
+    if (!expCh && actCh) {
+      return {
+        kind: "error",
+        message: `В конце есть лишний символ ${formatVisibleChar(actCh)} — удали его клавишей Backspace.`,
+      };
+    }
+
+    // 2. Ошибка регистра (строчная вместо заглавной или наоборот)
+    if (expCh.toLowerCase() === actCh.toLowerCase() && expCh !== actCh) {
+      if (expCh === expCh.toUpperCase() && actCh === actCh.toLowerCase()) {
+        return {
+          kind: "warning",
+          message: `В образце нужна заглавная буква «${expCh}» — используй Shift (или проверь Caps Lock).`,
+        };
+      }
+      return {
+        kind: "warning",
+        message: `В образце нужна строчная буква «${expCh}» — проверь, не включён ли Caps Lock.`,
+      };
+    }
+
+    // 3. Неверная раскладка RU / EN
+    if (LATIN_RE.test(expCh) && CYRILLIC_RE.test(actCh)) {
+      return {
+        kind: "warning",
+        message:
+          "В образце английская буква, а сейчас раскладка RU — переключи на EN (Alt + Shift или Win + Пробел).",
+      };
+    }
+    if (CYRILLIC_RE.test(expCh) && LATIN_RE.test(actCh)) {
+      return {
+        kind: "warning",
+        message:
+          "В образце русская буква, а сейчас раскладка EN — переключи на RU (Alt + Shift или Win + Пробел).",
+      };
+    }
+
+    // 4. Не хватает пробела или лишний пробел
+    if (expCh === " " && actCh !== " ") {
+      return {
+        kind: "warning",
+        message: "Здесь нужен пробел между словами — нажми Пробел.",
+      };
+    }
+    if (expCh !== " " && actCh === " ") {
+      return {
+        kind: "warning",
+        message: `Лишний пробел перед ${formatVisibleChar(expCh)} — убери его клавишей Backspace.`,
+      };
+    }
+
+    // 5. Перенос строки
+    if (expCh === "\n") {
+      return {
+        kind: "warning",
+        message: "Здесь нужен перенос на новую строку — нажми Enter.",
+      };
+    }
+
+    // 6. Обычная опечатка
+    return {
+      kind: "error",
+      message: `Расхождение с образцом: введено ${formatVisibleChar(actCh)}, а нужно ${formatVisibleChar(expCh)}.`,
+    };
+  }
+
+  // Всё введённое пока верно — подсказываем следующий шаг
+  if (levelId === "np1" && normAct === "Привет") {
+    return {
+      kind: "hint",
+      message:
+        layout === "EN"
+          ? "Отлично! Поставь Пробел и допиши «World»."
+          : "Слово «Привет» верно! Поставь Пробел и переключи раскладку на EN (Alt + Shift или Win + Пробел).",
+    };
+  }
+  if (levelId === "np1" && normAct === "Привет ") {
+    return {
+      kind: "hint",
+      message:
+        layout === "EN"
+          ? "Раскладка EN активна — допиши «World» с заглавной W."
+          : "Переключи раскладку на EN (Alt + Shift или Win + Пробел) и напечатай «World».",
+    };
+  }
+
+  const nextFragment = normExp.slice(diff.matched.length, diff.matched.length + 18);
+  if (nextFragment.length > 0 && normAct.length < normExp.length) {
+    return {
+      kind: "hint",
+      message: `Пока всё верно (${diff.percent}%). Дальше по образцу: ${formatVisibleChar(nextFragment[0])}.`,
+    };
+  }
+
+  return null;
+}
+
+/** Живой чек-лист шагов текущего уровня Блокнота. */
+export function getNotepadChecklist(
+  levelId: string,
+  levelSteps: string[],
+  editorText: string,
+  layout: KeyboardLayout | null,
+  isSolved: boolean,
+  diff: ExpectedDiff | null
+): ChecklistItem[] {
+  if (levelId === "np1") {
+    const hasPrivet = editorText.startsWith("Привет");
+    const hasSpaceAfter = editorText.startsWith("Привет ");
+    const switchedToEn =
+      isSolved ||
+      (hasPrivet &&
+        (layout === "EN" || /Привет\s+[A-Za-z]/.test(editorText)));
+    const hasWorld = isSolved || editorText.trim() === "Привет World";
+
+    const step1 = hasPrivet || isSolved;
+    const step2 = (hasSpaceAfter && switchedToEn) || hasWorld;
+    const step3 = hasWorld;
+
+    return [
+      {
+        label: "Ввести «Привет» на русской раскладке (RU)",
+        done: step1,
+        active: !step1,
+      },
+      {
+        label: "Поставить Пробел и переключить раскладку на EN",
+        done: step2,
+        active: step1 && !step2,
+      },
+      {
+        label: "Дописать «World» на английской раскладке (EN)",
+        done: step3,
+        active: step2 && !step3,
+      },
+    ];
+  }
+
+  // Для остальных уровней строим чек-лист из level.steps с учётом прогресса совпадения
+  const total = levelSteps.length;
+  const doneCount = isSolved
+    ? total
+    : diff && diff.percent >= 50 && total >= 2
+      ? Math.min(total - 1, Math.floor((diff.percent / 100) * total))
+      : 0;
+
+  return levelSteps.map((step, idx) => ({
+    label: step,
+    done: idx < doneCount,
+    active: !isSolved && idx === doneCount,
+  }));
+}

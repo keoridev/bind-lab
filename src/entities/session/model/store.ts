@@ -33,8 +33,11 @@ export interface SpeedTestRecord {
   accuracy: number;
 }
 
+export type TypingHubMode = "keys" | "touch" | "inspector";
+
 export interface SessionState {
   activeTopic: TopicKey;
+  typingMode: TypingHubMode;
   topicIndices: Record<TopicKey, number>;
   completedLevelIds: string[];
   elapsedMs: number;
@@ -48,12 +51,14 @@ export interface SessionState {
   speedTestRecords: Record<string, SpeedTestRecord>;
   examMode: boolean;
   soundEnabled: boolean;
+  mascotEnabled: boolean;
   winStickyActive: boolean;
   virtualModifiers: VirtualModifiers;
   isFullscreenLocked: boolean;
   summaryVisible: boolean;
 
   switchTopic: (topic: TopicKey) => void;
+  setTypingMode: (mode: TypingHubMode) => void;
   goToLevel: (index: number) => void;
   ensureTimer: () => void;
   stopTimer: () => void;
@@ -67,6 +72,7 @@ export interface SessionState {
   saveSpeedTestRecord: (modeKey: string, record: SpeedTestRecord) => boolean;
   toggleExamMode: () => void;
   toggleSound: () => void;
+  toggleMascot: () => void;
   toggleWinSticky: () => void;
   setWinSticky: (val: boolean) => void;
   toggleVirtualModifier: (mod: VirtualModifierKey) => void;
@@ -122,6 +128,7 @@ export type PersistedSession = Partial<
     | "speedTestRecords"
     | "examMode"
     | "soundEnabled"
+    | "mascotEnabled"
   >
 >;
 
@@ -170,6 +177,7 @@ export const useSessionStore = create<SessionState>()(
   persist(
     (set, get) => ({
       activeTopic: "typing",
+      typingMode: "keys",
       topicIndices: { ...INITIAL_TOPIC_INDICES },
       completedLevelIds: [],
       elapsedMs: 0,
@@ -183,6 +191,7 @@ export const useSessionStore = create<SessionState>()(
       speedTestRecords: {},
       examMode: false,
       soundEnabled: true,
+      mascotEnabled: true,
       winStickyActive: false,
       virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
       isFullscreenLocked: false,
@@ -196,6 +205,38 @@ export const useSessionStore = create<SessionState>()(
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
+        });
+      },
+
+      setTypingMode: (mode) => {
+        const { topicIndices, completedLevelIds } = get();
+        if (mode === "inspector") {
+          set({ typingMode: mode, timerRunning: false });
+          return;
+        }
+        const typingLevels = LEVELS_BY_TOPIC.typing;
+        const currentLvl = typingLevels[topicIndices.typing ?? 0];
+        if (currentLvl?.typingTrack === mode) {
+          set({ typingMode: mode });
+          return;
+        }
+        const firstIncomplete = typingLevels.findIndex(
+          (l) => l.typingTrack === mode && !completedLevelIds.includes(l.id)
+        );
+        const firstInTrack = typingLevels.findIndex(
+          (l) => l.typingTrack === mode
+        );
+        const targetIdx =
+          firstIncomplete !== -1
+            ? firstIncomplete
+            : firstInTrack !== -1
+              ? firstInTrack
+              : 0;
+        set({
+          typingMode: mode,
+          topicIndices: { ...topicIndices, typing: targetIdx },
+          timerRunning: false,
+          levelHadMistake: false,
         });
       },
 
@@ -367,6 +408,10 @@ export const useSessionStore = create<SessionState>()(
         });
       },
 
+      toggleMascot: () => {
+        set((s) => ({ mascotEnabled: !s.mascotEnabled }));
+      },
+
       toggleWinSticky: () => {
         set((s) => {
           const nextMeta = !s.winStickyActive;
@@ -444,6 +489,7 @@ export const useSessionStore = create<SessionState>()(
         speedTestRecords: state.speedTestRecords,
         examMode: state.examMode,
         soundEnabled: state.soundEnabled,
+        mascotEnabled: state.mascotEnabled,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {

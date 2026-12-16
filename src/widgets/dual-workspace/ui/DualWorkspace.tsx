@@ -2,10 +2,22 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
-import { FileText, PenLine, Replace, Save, Search, Zap } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  FileText,
+  Info,
+  PenLine,
+  Replace,
+  Save,
+  Search,
+  Zap,
+} from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
 import { toast } from "sonner";
 import { PresetToolbar } from "@/features/preset-loader";
@@ -15,6 +27,12 @@ import {
   parseDrillStart,
   TEXT_DRILLS,
 } from "../model/drills";
+import {
+  diagnoseNotepadIssue,
+  diffExpectedText,
+  getExpectedNotepadText,
+  getNotepadChecklist,
+} from "../model/feedback";
 import {
   cn,
   detectLayoutFromChar,
@@ -91,6 +109,7 @@ export function DualWorkspace({
     np16SavedText: null as string | null,
   });
   const [savedText, setSavedText] = useState("");
+  const [dynamicExpected, setDynamicExpected] = useState("");
   const editorTextRef = useRef("");
 
   const addLog = useCallback((entry: string) => {
@@ -149,6 +168,7 @@ export function DualWorkspace({
     let ed = "";
     let selStart = 0;
     let selEnd = 0;
+    let dynExp = "";
     let initialUndo: HistorySnapshot[] = [];
     let initialRedo: HistorySnapshot[] = [];
 
@@ -164,6 +184,7 @@ export function DualWorkspace({
       case "np3": {
         const code = generateCode();
         flagsRef.current.accessCode = code;
+        dynExp = code;
         src = code;
         break;
       }
@@ -219,6 +240,7 @@ export function DualWorkspace({
       case "np10": {
         const secret = generateCode();
         flagsRef.current.np8SecretWord = secret;
+        dynExp = secret;
         src =
           "Код начинается с SYS. Найдите его поиском (Ctrl + F, SYS, Enter), выделите до конца строки (Shift + End), скопируйте и оставьте в Блокноте только код.";
         ed = `Журнал Блокнота #101: запуск модуля.\nЖурнал Блокнота #102: проверка памяти.\nЖурнал Блокнота #103: СЕКРЕТ: ${secret}\nЖурнал Блокнота #104: завершение.`;
@@ -286,6 +308,7 @@ export function DualWorkspace({
     setSourceText(src);
     setSourceSelLen(0);
     setSavedText(ed);
+    setDynamicExpected(dynExp);
     setUndoStack(
       initialUndo.length > 0
         ? initialUndo
@@ -625,22 +648,76 @@ export function DualWorkspace({
 
   const lineCount = editorText === "" ? 1 : editorText.split(/\r?\n/).length;
 
+  const expectedText = useMemo(
+    () =>
+      getExpectedNotepadText(level.id, {
+        accessCode: level.id === "np3" ? dynamicExpected || sourceText : undefined,
+        secretWord: level.id === "np10" ? dynamicExpected : undefined,
+        np5Orig: NP5_ORIG,
+      }),
+    [level.id, dynamicExpected, sourceText]
+  );
+
+  const sampleDiff = useMemo(
+    () => (expectedText ? diffExpectedText(expectedText, editorText) : null),
+    [expectedText, editorText]
+  );
+
+  const feedback = useMemo(
+    () =>
+      diagnoseNotepadIssue(level.id, expectedText, editorText, layout, isSolved),
+    [level.id, expectedText, editorText, layout, isSolved]
+  );
+
+  const checklist = useMemo(
+    () =>
+      getNotepadChecklist(
+        level.id,
+        level.steps,
+        editorText,
+        layout,
+        isSolved,
+        sampleDiff
+      ),
+    [level.id, level.steps, editorText, layout, isSolved, sampleDiff]
+  );
+
+  // Для np3 (копирование из источника) оставляем выделяемый textarea, для остальных — живая сверка с образцом
+  const showCopyableSource = level.id === "np3" || !expectedText;
+
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.25fr]">
-      {/* Левая панель: Документ-источник */}
+      {/* Левая панель: Образец + живая сверка + чек-лист шагов */}
       <div className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-elevated px-4 py-2.5">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
-            <FileText className="h-4 w-4 text-accent" />
-            <span>Документ-источник</span>
+            <FileText className="h-4 w-4 text-accent-soft" />
+            <span>
+              {showCopyableSource ? "Документ-источник" : "Образец и шаги"}
+            </span>
+            {sampleDiff && (
+              <span
+                className={cn(
+                  "rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums",
+                  isSolved || sampleDiff.percent === 100
+                    ? "bg-success/15 text-success"
+                    : sampleDiff.hasMismatch
+                      ? "bg-error/15 text-error"
+                      : "bg-surface-hover text-text-secondary"
+                )}
+              >
+                {isSolved ? "100%" : `${sampleDiff.percent}%`}
+              </span>
+            )}
           </div>
           <PresetToolbar
             showPresets={level.id === "np3"}
             onLoadRandom={() => {
-              setSourceText(
-                `Токен: ${generateCode()}\nИспользуйте Ctrl + C и Ctrl + V.`
-              );
-              addLog("Случайный текст загружен");
+              const nextCode = generateCode();
+              flagsRef.current.accessCode = nextCode;
+              setDynamicExpected(nextCode);
+              setSourceText(nextCode);
+              addLog("Случайный код загружен");
             }}
             onLoadBuggy={() => {
               setSourceText(
@@ -655,33 +732,124 @@ export function DualWorkspace({
           />
         </div>
 
-        <textarea
-          ref={sourceRef}
-          readOnly
-          spellCheck={false}
-          value={sourceText}
-          onSelect={handleSourceSelect}
-          onKeyUp={handleSourceSelect}
-          onMouseUp={handleSourceSelect}
-          onCopy={() => {
-            onStartTimer();
-            const el = sourceRef.current;
-            if (!el) return;
-            const sel = el.value.slice(el.selectionStart, el.selectionEnd);
-            if (sel) {
-              setClipboardText(sel);
-              addLog("Скопировано из источника");
-            }
-          }}
-          onContextMenu={onContextMenuBlocked}
-          aria-label="Документ-источник"
-          className="min-h-[220px] flex-1 resize-y bg-bg-elevated p-4 font-mono text-[13.5px] leading-[1.65] text-text-primary outline-none focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]"
-        />
+        {/* Живая сверка с образцом (подсветка совпадений, текущего символа и расхождений) */}
+        {sampleDiff && (
+          <div className="border-b border-border-subtle bg-bg-primary/60 p-4">
+            <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              <span>Ожидаемый результат</span>
+              {sampleDiff.hasMismatch && (
+                <span className="normal-case font-medium text-error">
+                  Есть расхождение
+                </span>
+              )}
+            </div>
+            <div className="whitespace-pre-wrap break-words rounded-lg border border-border-subtle bg-bg-card px-3 py-2.5 font-mono text-[14px] leading-relaxed">
+              {sampleDiff.matched && (
+                <span className="rounded-xs bg-success/15 text-success">
+                  {sampleDiff.matched}
+                </span>
+              )}
+              {sampleDiff.hasMismatch && sampleDiff.mismatchExpected && (
+                <span
+                  title={`Введено: ${sampleDiff.mismatchActual}`}
+                  className="rounded-xs bg-error/20 font-bold text-error underline decoration-error decoration-wavy"
+                >
+                  {sampleDiff.mismatchExpected === " "
+                    ? "␣"
+                    : sampleDiff.mismatchExpected}
+                </span>
+              )}
+              {!sampleDiff.hasMismatch && sampleDiff.currentChar && (
+                <span className="rounded-xs bg-accent px-0.5 font-bold text-white">
+                  {sampleDiff.currentChar === " "
+                    ? "␣"
+                    : sampleDiff.currentChar === "\n"
+                      ? "↵\n"
+                      : sampleDiff.currentChar}
+                </span>
+              )}
+              {sampleDiff.remaining && (
+                <span className="text-text-muted">{sampleDiff.remaining}</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Выделяемый источник (нужен для копирования на np3 и справочных уровней) */}
+        {showCopyableSource && (
+          <textarea
+            ref={sourceRef}
+            readOnly
+            spellCheck={false}
+            value={sourceText}
+            onSelect={handleSourceSelect}
+            onKeyUp={handleSourceSelect}
+            onMouseUp={handleSourceSelect}
+            onCopy={() => {
+              onStartTimer();
+              const el = sourceRef.current;
+              if (!el) return;
+              const sel = el.value.slice(el.selectionStart, el.selectionEnd);
+              if (sel) {
+                setClipboardText(sel);
+                addLog("Скопировано из источника");
+              }
+            }}
+            onContextMenu={onContextMenuBlocked}
+            aria-label="Документ-источник"
+            className="min-h-[110px] flex-1 resize-y bg-bg-elevated p-4 font-mono text-[13.5px] leading-[1.65] text-text-primary outline-none focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]"
+          />
+        )}
+
+        {/* Чек-лист шагов текущего уровня */}
+        <div className="flex flex-1 flex-col gap-2 bg-bg-card p-4">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            Шаги уровня
+          </span>
+          <ol className="flex flex-col gap-1.5">
+            {checklist.map((item, idx) => (
+              <li
+                key={`${item.label}-${idx}`}
+                className={cn(
+                  "flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
+                  item.done &&
+                    "border-success/35 bg-success/[0.06] text-text-secondary",
+                  item.active &&
+                    "border-border-strong bg-bg-elevated font-medium text-text-primary",
+                  !item.done &&
+                    !item.active &&
+                    "border-transparent text-text-muted"
+                )}
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold",
+                    item.done
+                      ? "bg-success text-on-success"
+                      : item.active
+                        ? "bg-accent text-white"
+                        : "bg-surface-hover text-text-muted"
+                  )}
+                >
+                  {item.done ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : idx + 1}
+                </span>
+                <span className={cn(item.done && "line-through opacity-75")}>
+                  {item.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         <div className="flex items-center justify-between border-t border-border-subtle bg-bg-elevated px-3.5 py-2 text-[11.5px] text-text-secondary">
-          <span>Только для выделения и копирования</span>
+          <span>
+            {showCopyableSource
+              ? "Только для выделения и копирования"
+              : "Сверка обновляется при каждом символе"}
+          </span>
           <span className="font-mono">
-            Симв: {sourceText.length} | Выделено: {sourceSelLen}
+            Симв: {expectedText ? expectedText.length : sourceText.length}
+            {showCopyableSource ? ` | Выделено: ${sourceSelLen}` : ""}
           </span>
         </div>
       </div>
@@ -861,15 +1029,44 @@ export function DualWorkspace({
           className="min-h-[220px] flex-1 resize-y bg-bg-primary p-4 font-mono text-[13.5px] leading-[1.65] text-text-primary placeholder-text-muted outline-none focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]"
         />
 
+        {/* Живая диагностика расхождения / подсказка прямо под полем ввода */}
+        {feedback && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={cn(
+              "flex items-start gap-2 border-t px-3.5 py-2 text-xs leading-snug",
+              feedback.kind === "success" &&
+                "border-success/30 bg-success/10 text-success",
+              feedback.kind === "warning" &&
+                "border-warning/35 bg-warning/10 text-warning",
+              feedback.kind === "error" &&
+                "border-error/35 bg-error/10 text-error",
+              feedback.kind === "hint" &&
+                "border-border-subtle bg-bg-elevated text-text-secondary"
+            )}
+          >
+            {feedback.kind === "success" ? (
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            ) : feedback.kind === "hint" ? (
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-muted" />
+            ) : (
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            )}
+            <span>{feedback.message}</span>
+          </div>
+        )}
+
         {/* Телеметрия */}
         <div className="flex flex-col gap-2 border-t border-border-subtle bg-bg-card px-3.5 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span
+                title="Определяется автоматически по последней введённой букве. Если Win + Пробел перехватывает Windows — используйте Alt + Shift или переключите язык на панели задач."
                 className={cn(
                   "rounded-md border px-2 py-0.5 font-mono text-[11.5px] font-semibold",
                   layout === "RU" &&
-                    "border-accent/50 bg-accent/15 text-accent-faint",
+                    "border-accent/50 bg-accent/15 text-accent-soft",
                   layout === "EN" &&
                     "border-success/50 bg-success/15 text-success",
                   !layout &&
@@ -878,6 +1075,12 @@ export function DualWorkspace({
               >
                 Раскладка: {layout ?? "—"}
               </span>
+
+              {level.id === "np1" && (
+                <span className="text-[11px] text-text-muted">
+                  Смена языка: <kbd className="font-mono font-semibold text-text-secondary">Alt + Shift</kbd> (если Win + Пробел перехватывает ОС)
+                </span>
+              )}
 
               <span className="max-w-[280px] truncate rounded-md border border-border-subtle bg-bg-primary px-2 py-0.5 font-mono text-[11.5px] text-text-secondary">
                 Буфер:{" "}

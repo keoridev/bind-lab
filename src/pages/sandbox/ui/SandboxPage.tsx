@@ -10,14 +10,18 @@ import { useNavigate } from "react-router-dom";
 import { LEVELS_BY_TOPIC } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import {
-  CaptureModeBanner,
   needsCaptureMode,
   useKeyboardEngine,
 } from "@/features/keyboard-engine";
+import { KeycapMascot, resolveMascotState } from "@/features/mascot";
 import { ROUTES } from "@/shared/config";
 import { PageLoader } from "@/shared/ui";
 import { TaskBanner } from "@/widgets/task-banner";
-import { TrainerHeader } from "@/widgets/trainer-header";
+import {
+  LevelSidebar,
+  ProfileDrawer,
+  TrainerHeader,
+} from "@/widgets/trainer-header";
 
 // Симуляторы грузятся лениво: на экране всегда только один модуль
 const TypingSimulator = lazy(() =>
@@ -58,9 +62,12 @@ export function SandboxPage() {
   const navigate = useNavigate();
 
   const activeTopic = useSessionStore((s) => s.activeTopic);
+  const typingMode = useSessionStore((s) => s.typingMode);
   const topicIndices = useSessionStore((s) => s.topicIndices);
   const completedLevelIds = useSessionStore((s) => s.completedLevelIds);
+  const combo = useSessionStore((s) => s.combo);
   const examMode = useSessionStore((s) => s.examMode);
+  const mascotEnabled = useSessionStore((s) => s.mascotEnabled);
   const virtualModifiers = useSessionStore((s) => s.virtualModifiers);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const summaryVisible = useSessionStore((s) => s.summaryVisible);
@@ -79,17 +86,23 @@ export function SandboxPage() {
     (s) => s.clearVirtualModifiers
   );
   const setFullscreenLocked = useSessionStore((s) => s.setFullscreenLocked);
+  const goToLevel = useSessionStore((s) => s.goToLevel);
+
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const topicLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
-  const currentLevel =
-    topicLevels[topicIndices[activeTopic] ?? 0] ?? topicLevels[0];
+  const currentIdx = topicIndices[activeTopic] ?? 0;
+  const currentLevel = topicLevels[currentIdx] ?? topicLevels[0];
 
   const [statusKind, setStatusKind] = useState<"idle" | "success" | "error">(
     "idle"
   );
   const [statusText, setStatusText] = useState("Выполните задачу");
+  const [isIdleHint, setIsIdleHint] = useState(false);
   const transitionTimerRef = useRef<number | null>(null);
   const errorTimerRef = useRef<number | null>(null);
+  const idleHintTimerRef = useRef<number | null>(null);
 
   // Редирект на экран результатов, если курс полностью завершен
   useEffect(() => {
@@ -103,12 +116,29 @@ export function SandboxPage() {
   if (statusLevelId !== currentLevel.id) {
     setStatusLevelId(currentLevel.id);
     setStatusKind("idle");
+    setIsIdleHint(false);
     setStatusText(
       completedLevelIds.includes(currentLevel.id)
         ? "Пройдено ранее · можно повторить"
         : "Выполните задачу"
     );
   }
+
+  // Через 10 секунд бездействия на уровне маскот мягко предлагает подсказку
+  useEffect(() => {
+    if (statusKind !== "idle") return;
+    if (idleHintTimerRef.current !== null) {
+      window.clearTimeout(idleHintTimerRef.current);
+    }
+    idleHintTimerRef.current = window.setTimeout(() => {
+      setIsIdleHint(true);
+    }, 10_000);
+    return () => {
+      if (idleHintTimerRef.current !== null) {
+        window.clearTimeout(idleHintTimerRef.current);
+      }
+    };
+  }, [currentLevel.id, statusKind]);
 
   // Любое действие в тренажёре запускает секундомер (или снимает с паузы).
   // Клики по шапке и по самому таймеру не считаются.
@@ -217,93 +247,141 @@ export function SandboxPage() {
     }, 500);
   }, [statusKind, completeLevel, currentLevel, navigate]);
 
-  return (
-    <div className="min-h-screen bg-bg-primary px-4 py-3 text-text-primary sm:px-5 sm:pb-10">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3">
-        <TrainerHeader onToggleFullscreen={toggleFullIntercept} />
+  const hasVirtualMod =
+    virtualModifiers.ctrl ||
+    virtualModifiers.shift ||
+    virtualModifiers.alt ||
+    virtualModifiers.meta;
 
-        <TaskBanner
-          level={currentLevel}
-          totalInTopic={topicLevels.length}
-          pressedCodes={pressedCodes}
-          examMode={examMode}
-          virtualModifiers={virtualModifiers}
-          onToggleVirtualModifier={toggleVirtualModifier}
-          statusKind={statusKind}
-          statusText={statusText}
+  const mascotState = resolveMascotState({
+    statusKind,
+    combo,
+    examMode,
+    isIdleHint,
+    hasVirtualMod,
+    levelId: currentLevel.id,
+  });
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-bg-primary text-text-primary">
+      <TrainerHeader
+        onToggleFullscreen={toggleFullIntercept}
+        onOpenLevels={() => setMobileSidebarOpen(true)}
+        profileOpen={profileOpen}
+        onToggleProfile={() => setProfileOpen((prev) => !prev)}
+      />
+
+      <div className="flex min-h-0 flex-1">
+        <LevelSidebar
+          mobileOpen={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+          footer={
+            mascotEnabled ? (
+              <KeycapMascot
+                mood={mascotState.mood}
+                phrase={mascotState.phrase}
+              />
+            ) : undefined
+          }
         />
 
-        {!keysCaptured && needsCaptureMode(currentLevel) && (
-          <CaptureModeBanner onEnable={toggleFullIntercept} />
-        )}
+        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+          {!(activeTopic === "typing" && typingMode === "inspector") && (
+            <TaskBanner
+              level={currentLevel}
+              totalInTopic={topicLevels.length}
+              pressedCodes={pressedCodes}
+              examMode={examMode}
+              virtualModifiers={virtualModifiers}
+              onToggleVirtualModifier={toggleVirtualModifier}
+              statusKind={statusKind}
+              statusText={statusText}
+              canPrev={currentIdx > 0}
+              canNext={currentIdx < topicLevels.length - 1}
+              onPrevLevel={() => goToLevel(currentIdx - 1)}
+              onNextLevel={() => goToLevel(currentIdx + 1)}
+              showCaptureHint={!keysCaptured && needsCaptureMode(currentLevel)}
+              onEnableCapture={toggleFullIntercept}
+            />
+          )}
 
-        <Suspense fallback={<PageLoader label="Загружаем модуль…" />}>
-        {activeTopic === "typing" && (
-          <TypingSimulator
-            level={currentLevel}
-            isSolved={statusKind === "success"}
-            examMode={examMode}
-            pressedCodes={pressedCodes}
-            onStartTimer={ensureTimer}
-            onSolved={(stats) => {
-              recordTypingResult(stats.chars, stats.errors, stats.timeMs);
-              handleSolved();
-            }}
-          />
-        )}
+          <main className="mx-auto w-full max-w-[1160px] flex-1 p-4 sm:p-5">
+            <Suspense fallback={<PageLoader label="Загружаем модуль…" />}>
+              {activeTopic === "typing" && (
+                <TypingSimulator
+                  level={currentLevel}
+                  isSolved={statusKind === "success"}
+                  examMode={examMode}
+                  pressedCodes={pressedCodes}
+                  onStartTimer={ensureTimer}
+                  onSolved={(stats) => {
+                    recordTypingResult(stats.chars, stats.errors, stats.timeMs);
+                    handleSolved();
+                  }}
+                />
+              )}
 
-        {activeTopic === "notepad" && (
-          <DualWorkspace
-            level={currentLevel}
-            isSolved={statusKind === "success"}
-            onStartTimer={ensureTimer}
-            onSolved={handleSolved}
-            onContextMenuBlocked={blockContextMenu}
-          />
-        )}
+              {activeTopic === "notepad" && (
+                <DualWorkspace
+                  level={currentLevel}
+                  isSolved={statusKind === "success"}
+                  onStartTimer={ensureTimer}
+                  onSolved={handleSolved}
+                  onContextMenuBlocked={blockContextMenu}
+                />
+              )}
 
-        {activeTopic === "windows" && (
-          <WindowsSimulator
-            level={currentLevel}
-            isSolved={statusKind === "success"}
-            virtualModifiers={virtualModifiers}
-            onToggleWinSticky={toggleWinSticky}
-            onStartTimer={ensureTimer}
-            onSolved={handleSolved}
-            onMistake={handleMistake}
-            onContextMenuBlocked={blockContextMenu}
-          />
-        )}
+              {activeTopic === "windows" && (
+                <WindowsSimulator
+                  level={currentLevel}
+                  isSolved={statusKind === "success"}
+                  virtualModifiers={virtualModifiers}
+                  onToggleWinSticky={toggleWinSticky}
+                  onStartTimer={ensureTimer}
+                  onSolved={handleSolved}
+                  onMistake={handleMistake}
+                  onContextMenuBlocked={blockContextMenu}
+                />
+              )}
 
-        {activeTopic === "browser" && (
-          <BrowserSimulator
-            level={currentLevel}
-            isSolved={statusKind === "success"}
-            virtualModifiers={virtualModifiers}
-            onStartTimer={ensureTimer}
-            onSolved={handleSolved}
-            onContextMenuBlocked={blockContextMenu}
-          />
-        )}
+              {activeTopic === "browser" && (
+                <BrowserSimulator
+                  level={currentLevel}
+                  isSolved={statusKind === "success"}
+                  virtualModifiers={virtualModifiers}
+                  onStartTimer={ensureTimer}
+                  onSolved={handleSolved}
+                  onContextMenuBlocked={blockContextMenu}
+                />
+              )}
 
-        {activeTopic === "mouse" && (
-          <MouseSimulator
-            level={currentLevel}
-            isSolved={statusKind === "success"}
-            onStartTimer={ensureTimer}
-            onSolved={handleSolved}
-          />
-        )}
+              {activeTopic === "mouse" && (
+                <MouseSimulator
+                  level={currentLevel}
+                  isSolved={statusKind === "success"}
+                  onStartTimer={ensureTimer}
+                  onSolved={handleSolved}
+                />
+              )}
 
-        {activeTopic === "touchpad" && (
-          <TouchpadSimulator
-            level={currentLevel}
-            isSolved={statusKind === "success"}
-            onStartTimer={ensureTimer}
-            onSolved={handleSolved}
-          />
-        )}
-        </Suspense>
+              {activeTopic === "touchpad" && (
+                <TouchpadSimulator
+                  level={currentLevel}
+                  isSolved={statusKind === "success"}
+                  onStartTimer={ensureTimer}
+                  onSolved={handleSolved}
+                />
+              )}
+            </Suspense>
+          </main>
+        </div>
+
+        <ProfileDrawer
+          docked
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          onToggleFullscreen={toggleFullIntercept}
+        />
       </div>
     </div>
   );

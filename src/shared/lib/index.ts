@@ -14,4 +14,18 @@ export {
   useTheme,
   type Theme,
 } from "./theme";
+export {
+  applyFont,
+  applyPalette,
+  applyRadius,
+  FONT_STORAGE_KEY,
+  PALETTE_STORAGE_KEY,
+  RADIUS_STORAGE_KEY,
+  THEME_PRESETS,
+  useAppearance,
+  type FontPreset,
+  type PaletteId,
+  type RadiusPreset,
+  type ThemePreset,
+} from "./appearance";
 export * from "./layoutConvert";

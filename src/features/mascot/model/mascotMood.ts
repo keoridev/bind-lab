@@ -1,0 +1,102 @@
+export type MascotMood = "idle" | "hint" | "happy" | "oops";
+
+export interface MascotState {
+  mood: MascotMood;
+  phrase: string;
+}
+
+export interface MascotInput {
+  statusKind: "idle" | "success" | "error";
+  combo: number;
+  examMode: boolean;
+  isIdleHint: boolean;
+  hasVirtualMod: boolean;
+  levelId: string;
+}
+
+const IDLE_PHRASES = [
+  "Я рядом, пробуй спокойно!",
+  "Готов? Жми клавиши смело.",
+  "Не спеши, всё получится!",
+] as const;
+
+const HINT_PHRASES = [
+  "Посмотри на подсветку клавиш рядом.",
+  "Сначала зажми модификатор, потом клавишу.",
+  "Кликай по кейкапам, если нужна помощь.",
+] as const;
+
+const OOPS_PHRASES = [
+  "Ничего страшного, попробуй ещё раз!",
+  "Почти вышло — проверь комбинацию.",
+  "Без спешки, сделай ещё попытку.",
+] as const;
+
+function pickStable(list: readonly string[], seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return list[hash % list.length];
+}
+
+/**
+ * Вычисляет текущую эмоцию и короткую реплику маскота.
+ * В режиме экзамена (examMode) никогда не выдаёт подсказки по клавишам.
+ */
+export function resolveMascotState(input: MascotInput): MascotState {
+  const { statusKind, combo, examMode, isIdleHint, hasVirtualMod, levelId } =
+    input;
+
+  if (statusKind === "success") {
+    if (combo >= 5) {
+      return {
+        mood: "happy",
+        phrase: `Серия x${combo}! Отличный ритм!`,
+      };
+    }
+    if (combo >= 2) {
+      return {
+        mood: "happy",
+        phrase: `Класс! Комбо x${combo}, так держать!`,
+      };
+    }
+    return {
+      mood: "happy",
+      phrase: "Точно в цель! Идём дальше.",
+    };
+  }
+
+  if (statusKind === "error") {
+    return {
+      mood: "oops",
+      phrase: pickStable(OOPS_PHRASES, `${levelId}-${combo}`),
+    };
+  }
+
+  if (examMode) {
+    return {
+      mood: "idle",
+      phrase: "Режим экзамена — верю в тебя!",
+    };
+  }
+
+  if (hasVirtualMod) {
+    return {
+      mood: "hint",
+      phrase: "Модификатор зажат — жми вторую клавишу!",
+    };
+  }
+
+  if (isIdleHint) {
+    return {
+      mood: "hint",
+      phrase: pickStable(HINT_PHRASES, levelId),
+    };
+  }
+
+  return {
+    mood: "idle",
+    phrase: pickStable(IDLE_PHRASES, levelId),
+  };
+}

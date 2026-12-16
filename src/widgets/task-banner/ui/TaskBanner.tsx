@@ -1,12 +1,22 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Check, CheckCircle2, Info, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Keyboard,
+  Maximize2,
+  XCircle,
+} from "lucide-react";
 import {
   TOPIC_COLOR_CLASSES,
   TOPIC_META,
   type TopicLevel,
 } from "@/entities/level";
 import type { VirtualModifierKey, VirtualModifiers } from "@/entities/session";
-import { isTokenPressed } from "@/features/keyboard-engine";
+import { isKeyboardLockSupported, isTokenPressed } from "@/features/keyboard-engine";
 import { cn } from "@/shared/lib";
 import { Keycap, type KeycapState } from "@/shared/ui";
 import { HighlightedDescription } from "./HighlightedDescription";
@@ -20,6 +30,12 @@ interface TaskBannerProps {
   onToggleVirtualModifier: (mod: VirtualModifierKey) => void;
   statusKind: "idle" | "success" | "error";
   statusText: string;
+  canPrev?: boolean;
+  canNext?: boolean;
+  onPrevLevel?: () => void;
+  onNextLevel?: () => void;
+  showCaptureHint?: boolean;
+  onEnableCapture?: () => void;
 }
 
 interface KeyGroup {
@@ -42,7 +58,6 @@ const MODIFIER_LABELS: Record<VirtualModifierKey, string> = {
   meta: "Win",
 };
 
-
 export function TaskBanner({
   level,
   totalInTopic,
@@ -52,6 +67,12 @@ export function TaskBanner({
   onToggleVirtualModifier,
   statusKind,
   statusText,
+  canPrev = false,
+  canNext = false,
+  onPrevLevel,
+  onNextLevel,
+  showCaptureHint = false,
+  onEnableCapture,
 }: TaskBannerProps) {
   const topicTitle = TOPIC_META[level.topic].title;
   const topicColor = TOPIC_COLOR_CLASSES[level.topic];
@@ -247,91 +268,135 @@ export function TaskBanner({
     .filter((k) => virtualModifiers[k])
     .map((k) => MODIFIER_LABELS[k]);
 
+  const lockSupported = showCaptureHint ? isKeyboardLockSupported() : false;
+
   return (
     <section
       className={cn(
-        "grid grid-cols-1 items-center gap-4 rounded-[14px] border bg-bg-card shadow-card px-5 py-3.5 transition-all",
-        level.topic !== "typing" && "lg:grid-cols-[1fr_auto]",
-        statusKind === "success" &&
-          "border-success shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-success)_35%,transparent),0_14px_36px_-14px_color-mix(in_oklab,var(--bl-success)_25%,transparent)]",
-        statusKind === "error" &&
-          "border-error shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-error)_30%,transparent)]",
+        "border-b bg-bg-card transition-colors",
+        statusKind === "success" && "border-success/60 bg-success/[0.04]",
+        statusKind === "error" && "border-error/60 bg-error/[0.04]",
         statusKind === "idle" && "border-border-subtle"
       )}
     >
-      <div>
-        <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary",
-              topicColor.border,
-              topicColor.bg
+      <div
+        className={cn(
+          "mx-auto grid w-full max-w-[1160px] grid-cols-1 items-center gap-4 px-4 py-3.5 sm:px-5",
+          level.topic !== "typing" && "lg:grid-cols-[1fr_auto]"
+        )}
+      >
+        <div className="min-w-0">
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            {/* Навигация шагов с ровным выравниванием и хлебными крошками */}
+            {onPrevLevel && onNextLevel && (
+              <div
+                data-timer-ignore
+                className="inline-flex h-6 items-center rounded-md border border-border-subtle bg-bg-elevated"
+              >
+                <button
+                  type="button"
+                  disabled={!canPrev}
+                  onClick={onPrevLevel}
+                  title="Предыдущий уровень"
+                  aria-label="Предыдущий уровень"
+                  className="inline-flex h-full w-6 cursor-pointer items-center justify-center rounded-l-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="flex h-full items-center border-x border-border-subtle px-2 font-mono text-[11px] font-semibold text-text-primary tabular-nums">
+                  {level.order}/{totalInTopic}
+                </span>
+                <button
+                  type="button"
+                  disabled={!canNext}
+                  onClick={onNextLevel}
+                  title="Следующий уровень"
+                  aria-label="Следующий уровень"
+                  className="inline-flex h-full w-6 cursor-pointer items-center justify-center rounded-r-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             )}
-          >
-            <span
-              aria-hidden="true"
-              className={cn("h-2 w-2 rounded-full", topicColor.dot)}
-            />
-            {topicTitle} · Уровень {level.order} / {totalInTopic}
-          </span>
 
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 text-xs",
-              statusKind === "success" && "text-success",
-              statusKind === "error" && "text-error",
-              statusKind === "idle" && "text-text-secondary"
-            )}
-          >
-            {statusKind === "success" ? (
-              <CheckCircle2 className="h-3.5 w-3.5" />
-            ) : statusKind === "error" ? (
-              <XCircle className="h-3.5 w-3.5" />
-            ) : (
-              <AlertCircle className="h-3.5 w-3.5" />
-            )}
-            <span>{statusText}</span>
-          </span>
+            <div className="inline-flex items-center gap-1.5 text-xs">
+              <ChevronRight
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-text-faint"
+              />
+              <span className={cn("font-semibold", topicColor.text)}>
+                {topicTitle}
+              </span>
+              <span aria-hidden="true" className="text-text-faint">
+                ·
+              </span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-medium",
+                  statusKind === "success" && "text-success",
+                  statusKind === "error" && "text-error",
+                  statusKind === "idle" && "text-text-muted"
+                )}
+              >
+                {statusKind === "success" ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : statusKind === "error" ? (
+                  <XCircle className="h-3.5 w-3.5" />
+                ) : (
+                  <AlertCircle className="h-3.5 w-3.5" />
+                )}
+                <span>{statusText}</span>
+              </span>
+            </div>
+          </div>
+
+          <h1 className="text-base font-bold tracking-tight text-text-primary sm:text-[17px]">
+            {level.title}
+          </h1>
+          <p className="mt-0.5 max-w-[66ch] text-sm leading-relaxed text-text-secondary">
+            <HighlightedDescription text={level.desc} />
+          </p>
+          <p className="mt-1 flex items-start gap-1.5 text-xs leading-snug text-text-muted">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-muted" />
+            <span>
+              <strong className="font-medium text-text-secondary">
+                Зачем:
+              </strong>{" "}
+              {level.life}
+            </span>
+          </p>
+
+          {showCaptureHint && (
+            <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-md border border-border-subtle bg-bg-elevated px-2.5 py-1 text-[11px] text-text-secondary">
+              <Keyboard
+                className="h-3.5 w-3.5 shrink-0 text-text-muted"
+                aria-hidden="true"
+              />
+              <span>
+                {lockSupported
+                  ? "Системные сочетания перехватываются ОС — включите полный экран или кликните по модификатору справа."
+                  : "Системные клавиши блокируются браузером — используйте эмуляцию или кликните по модификатору справа."}
+              </span>
+              {lockSupported && onEnableCapture && (
+                <button
+                  type="button"
+                  onClick={onEnableCapture}
+                  className="inline-flex cursor-pointer items-center gap-1 font-semibold text-accent-soft hover:underline"
+                >
+                  <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                  Полный экран
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        <h1 className="mb-1 text-lg font-semibold tracking-tight text-text-primary">
-          {level.title}
-        </h1>
-        <ol className="mb-2 flex max-w-[72ch] flex-col gap-1.5" aria-label="Шаги задания">
-          {level.steps.map((step, idx) => (
-            <li
-              key={idx}
-              className="flex items-start gap-2.5 text-base leading-snug text-text-primary"
-            >
-              <span
-                aria-hidden="true"
-                className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white"
-              >
-                {idx + 1}
-              </span>
-              <span>
-                <HighlightedDescription text={step} />
-              </span>
-            </li>
-          ))}
-        </ol>
-        <p className="flex items-start gap-1.5 text-xs leading-snug text-text-muted">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            <strong className="font-medium text-text-secondary">
-              Зачем в жизни:
-            </strong>{" "}
-            {level.life}
-          </span>
-        </p>
-      </div>
-
-      {/* Для модуля «Печать» скрываем правый блок комбинации */}
-      {level.topic !== "typing" && (
-        <div className="flex min-w-[280px] flex-col items-center gap-2 rounded-xl border border-border-subtle bg-bg-primary px-4 py-3">
-        <span className="text-[11px] uppercase tracking-wider text-text-muted">
-          Целевая комбинация
-        </span>
+        {/* Для модуля «Печать» скрываем правый блок комбинации */}
+        {level.topic !== "typing" && (
+          <div className="flex min-w-[260px] flex-col items-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated/60 px-4 py-2.5">
+            <span className="text-[11px] font-medium tracking-wide text-text-muted">
+              Целевая комбинация
+            </span>
 
         <div className="flex flex-wrap items-start justify-center gap-2">
           {groups.map((group) => {
@@ -524,6 +589,7 @@ export function TaskBanner({
         ) : null}
       </div>
       )}
+      </div>
     </section>
   );
 }

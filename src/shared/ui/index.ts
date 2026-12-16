@@ -1,3 +1,4 @@
+export { BootLoader } from "./BootLoader";
 export { Button, type ButtonSize, type ButtonVariant } from "./Button";
 export { Keycap, type KeycapState, type KeycapSize } from "./Keycap";
 export { PageLoader } from "./PageLoader";

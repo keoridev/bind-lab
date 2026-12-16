@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BindLab — Тренажер горячих клавиш</title>
     <script>
-      // Ставим тему до отрисовки, чтобы не было мигания. Логика совпадает с src/shared/lib/theme.ts
+      // Ставим тему и кастомизацию до отрисовки, чтобы не было мигания.
       (function () {
         var theme = null;
         try {
@@ -20,6 +20,24 @@
           }
         }
         document.documentElement.dataset.theme = theme;
+        try {
+          var palette = localStorage.getItem("bindlab-palette");
+          if (
+            palette &&
+            palette !== "mono-light" &&
+            palette !== "mono-dark"
+          ) {
+            document.documentElement.dataset.palette = palette;
+          }
+          var radius = localStorage.getItem("bindlab-radius");
+          if (radius === "none" || radius === "sm") {
+            document.documentElement.dataset.radius = radius;
+          }
+          var font = localStorage.getItem("bindlab-font");
+          if (font === "mono") {
+            document.documentElement.dataset.font = font;
+          }
+        } catch (e) {}
       })();
     </script>
   </head>

@@ -140,8 +140,9 @@ export const KEY_GUIDE_DESCRIPTIONS: Record<string, string> = {
 };
 
 export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
-  // Цифровой ряд + Backspace + Delete
+  // Esc + Цифровой ряд + Backspace + Delete
   [
+    { code: "Escape", ru: "Esc", en: "Esc", finger: "lp", widthClass: "w-11" },
     { code: "Digit1", ru: "1", ruShift: "!", en: "1", enShift: "!", finger: "lp" },
     { code: "Digit2", ru: "2", ruShift: '"', en: "2", enShift: "@", finger: "lr" },
     { code: "Digit3", ru: "3", ruShift: "№", en: "3", enShift: "#", finger: "lm" },
@@ -154,8 +155,8 @@ export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
     { code: "Digit0", ru: "0", ruShift: ")", en: "0", enShift: ")", finger: "rp" },
     { code: "Minus", ru: "-", ruShift: "_", en: "-", enShift: "_", finger: "rp" },
     { code: "Equal", ru: "=", ruShift: "+", en: "=", enShift: "+", finger: "rp" },
-    { code: "Backspace", ru: "Backspace", en: "Backspace", finger: "rp", widthClass: "w-24" },
-    { code: "Delete", ru: "Del", en: "Del", finger: "rp", widthClass: "w-12" },
+    { code: "Backspace", ru: "Backspace", en: "Backspace", finger: "rp", widthClass: "w-22" },
+    { code: "Delete", ru: "Del", en: "Del", finger: "rp", widthClass: "w-11" },
   ],
   // Tab + Верхний буквенный ряд
   [
@@ -204,9 +205,17 @@ export const KEYBOARD_ROWS: VirtualKeyDef[][] = [
     { code: "Slash", ru: ".", ruShift: ",", en: "/", enShift: "?", finger: "rp" },
     { code: "ShiftRight", ru: "Shift", en: "Shift", finger: "rp", widthClass: "w-20" },
   ],
-  // Пробел
+  // Нижний ряд управления: Ctrl, Alt, Пробел, стрелки
   [
-    { code: "Space", ru: "Пробел", en: "Space", finger: "thumb", widthClass: "w-72" },
+    { code: "ControlLeft", ru: "Ctrl", en: "Ctrl", finger: "lp", widthClass: "w-14" },
+    { code: "AltLeft", ru: "Alt", en: "Alt", finger: "thumb", widthClass: "w-12" },
+    { code: "Space", ru: "Пробел", en: "Space", finger: "thumb", widthClass: "w-64" },
+    { code: "AltRight", ru: "Alt", en: "Alt", finger: "thumb", widthClass: "w-12" },
+    { code: "ControlRight", ru: "Ctrl", en: "Ctrl", finger: "rp", widthClass: "w-14" },
+    { code: "ArrowLeft", ru: "←", en: "←", finger: "rm", widthClass: "w-9" },
+    { code: "ArrowUp", ru: "↑", en: "↑", finger: "rr", widthClass: "w-9" },
+    { code: "ArrowDown", ru: "↓", en: "↓", finger: "rr", widthClass: "w-9" },
+    { code: "ArrowRight", ru: "→", en: "→", finger: "rp", widthClass: "w-9" },
   ],
 ];
 
@@ -268,21 +277,31 @@ export function findKeyForChar(
   return null;
 }
 
+export interface KeySequenceStep {
+  code: string;
+  /** Допустимые альтернативные коды (например ControlLeft или ControlRight) */
+  altCodes?: string[];
+  label: string;
+  prompt: string;
+  finger: FingerId;
+}
+
 export interface TypingExercise {
   ru: string;
   en: string;
   forcedLayout?: TypingLayout;
-  callout?: string;
-  mode?: "standard" | "backspace_fix" | "capslock_word";
+  mode?: "standard" | "backspace_fix" | "capslock_word" | "key_sequence";
   initialTextRu?: string;
   initialTextEn?: string;
+  /** Для уроков/экзаменов на функциональные клавиши */
+  sequence?: KeySequenceStep[];
 }
 
 export const TYPING_EXERCISES: Record<string, TypingExercise> = {
+  // ===== РЕЖИМ 1: ИЗУЧЕНИЕ КЛАВИШ =====
   typ_space: {
     ru: "кот дом",
     en: "cat dog",
-    callout: "Самая длинная клавиша внизу — делает отступ между словами",
   },
   typ_backspace: {
     ru: "кот",
@@ -290,104 +309,101 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     mode: "backspace_fix",
     initialTextRu: "котт",
     initialTextEn: "catt",
-    callout: "Стирает лишнюю букву слева от курсора",
   },
   typ_enter: {
     ru: "Привет\nМир",
     en: "Hello\nWorld",
-    callout: "Переносит курсор на новую строку",
+  },
+  typ_exam_keys_1: {
+    ru: "кот спит\nдом ждет",
+    en: "cat runs\ndog sits",
   },
   typ_shift: {
-    ru: "Анна",
-    en: "Anna",
-    callout: "Зажми Shift и нажми букву, чтобы написать её заглавной",
+    ru: "Анна и Олег",
+    en: "Anna and Max",
   },
   typ_capslock: {
     ru: "КОД",
     en: "CODE",
     mode: "capslock_word",
-    callout: "Включает режим всех заглавных букв (не забудь выключить после слова)",
   },
-  typ1: {
-    ru: "аоао оаоа аоао",
-    en: "fjfj jfjf fjfj",
+  typ_punct: {
+    ru: "Уровень 2: привет, мир! Готов?",
+    en: "Level 2: hello, world! Ready?",
   },
-  typ2: {
-    ru: "ао оа аоа оао ао оа",
-    en: "fj jf fjf jfj fj jf",
+  typ_exam_keys_2: {
+    ru: "Привет, Анна! Тест 5: готово?",
+    en: "Hello, Anna! Test 5: ready?",
   },
-  typ3: {
-    ru: "фыва олдж фыва олдж",
-    en: "asdf jkl; asdf jkl;",
+  typ_nav_del_tab: {
+    ru: "ок",
+    en: "ok",
+    mode: "key_sequence",
+    sequence: [
+      { code: "Tab", label: "Tab", prompt: "Сделай отступ клавишей Tab", finger: "lp" },
+      { code: "Delete", label: "Delete", prompt: "Удали символ справа клавишей Delete (Del)", finger: "rp" },
+      { code: "Escape", label: "Esc", prompt: "Закрой диалог отмены клавишей Esc", finger: "lp" },
+      { code: "Tab", label: "Tab", prompt: "Перейди к следующему полю через Tab", finger: "lp" },
+    ],
   },
-  typ4: {
-    ru: "фасад алло дала жажда лава",
-    en: "fall sad dad lad ask flask",
+  typ_nav_arrows_mods: {
+    ru: "ок",
+    en: "ok",
+    mode: "key_sequence",
+    sequence: [
+      { code: "ArrowRight", label: "→", prompt: "Сдвинь курсор вправо стрелкой →", finger: "rp" },
+      { code: "ArrowLeft", label: "←", prompt: "Верни курсор влево стрелкой ←", finger: "rm" },
+      { code: "ArrowUp", label: "↑", prompt: "Поднимись на строку выше стрелкой ↑", finger: "rr" },
+      { code: "ArrowDown", label: "↓", prompt: "Опустись на строку ниже стрелкой ↓", finger: "rr" },
+      { code: "ControlLeft", altCodes: ["ControlRight"], label: "Ctrl", prompt: "Нажми модификатор Ctrl", finger: "lp" },
+      { code: "AltLeft", altCodes: ["AltRight"], label: "Alt", prompt: "Нажми модификатор Alt", finger: "thumb" },
+    ],
   },
-  typ5: {
-    ru: "йцукен гшщз йцук гшщз",
-    en: "qwerty uiop qwer uiop",
+  typ_exam_keys_3: {
+    ru: "ок",
+    en: "ok",
+    mode: "key_sequence",
+    sequence: [
+      { code: "Tab", label: "Tab", prompt: "Шаг 1: отступ или переход поля", finger: "lp" },
+      { code: "Delete", label: "Delete", prompt: "Шаг 2: удалить символ справа", finger: "rp" },
+      { code: "ArrowLeft", label: "←", prompt: "Шаг 3: шаг курсора влево", finger: "rm" },
+      { code: "ArrowRight", label: "→", prompt: "Шаг 4: шаг курсора вправо", finger: "rp" },
+      { code: "ControlLeft", altCodes: ["ControlRight"], label: "Ctrl", prompt: "Шаг 5: главный модификатор команд", finger: "lp" },
+      { code: "Escape", label: "Esc", prompt: "Шаг 6: отмена / выход", finger: "lp" },
+    ],
   },
-  typ6: {
-    ru: "код экран урок кибер игра",
-    en: "code typing power input query",
+
+  // ===== РЕЖИМ 2: СЛЕПАЯ ПЕЧАТЬ =====
+  typ_touch_pos: {
+    ru: "аоао оаоа ао оа аоа оао",
+    en: "fjfj jfjf fj jf fjf jfj",
   },
-  typ7: {
-    ru: "ячсмит ьбю ячсм ьбю",
-    en: "zxcvbnm zxcv bnm",
+  typ_touch_home: {
+    ru: "фыва олдж фыва олдж фасад алло дала",
+    en: "asdf jkl; asdf jkl; fall sad lad ask",
   },
-  typ8: {
-    ru: "быстрая слепая печать экономит время",
-    en: "quick brown fox jumps over lazy dog",
+  typ_exam_home: {
+    ru: "фасад алло дала лава жажда овал вода",
+    en: "fall flask dad sad lad ask all dad",
   },
-  typ9: {
-    ru: "Привет Мир Код Игры",
-    en: "Hello World Code Lab",
+  typ_touch_top: {
+    ru: "йцукен гшщз код экран урок кибер игра",
+    en: "qwerty uiop code power input query work",
   },
-  typ10: {
-    ru: "Уровень 10: привет, мир! Готов?",
-    en: "Level 10: hello, world! Ready?",
+  typ_exam_top: {
+    ru: "урок кибер экран код игра куратор проект",
+    en: "power query write route topic editor type",
   },
-  typ11: {
-    ru: "Напиши короткий план изучения программирования для школьника.",
-    en: "Напиши короткий план изучения программирования для школьника.",
-    forcedLayout: "RU",
+  typ_touch_bottom: {
+    ru: "ячсмит ьбю мяч время мысль быстрый путь",
+    en: "zxcvbnm zebra cabin mixer next move box",
   },
-  typ12: {
-    ru: '<div class="card">Hello</div>',
-    en: '<div class="card">Hello</div>',
-    forcedLayout: "EN",
+  typ_touch_full: {
+    ru: "Быстрая слепая печать экономит время на учебе и в проектах.",
+    en: "Quick touch typing saves time during study and coding projects.",
   },
-  typ13: {
-    ru: "съел подъезд объявление пьеса семья вьюга",
-    en: "съел подъезд объявление пьеса семья вьюга",
-    forcedLayout: "RU",
-    callout: "Ъ — правый мизинец, Ь — правый указательный",
-  },
-  typ14: {
-    ru: "Ура, каникулы! Ты поедешь на море?",
-    en: "Hooray, holidays! Are you going to the sea?",
-    callout: "! — Shift + 1, ? — Shift + 7 (RU) или Shift + / (EN)",
-  },
-  typ15: {
-    ru: "Тетрадь по математике ученицы 6А класса Анны Ивановой",
-    en: "Тетрадь по математике ученицы 6А класса Анны Ивановой",
-    forcedLayout: "RU",
-  },
-  typ16: {
-    ru: "anna.ivanova@school.ru",
-    en: "anna.ivanova@school.ru",
-    forcedLayout: "EN",
-    callout: "@ — Shift + 2 в английской раскладке",
-  },
-  typ17: {
-    ru: "Делу время, потехе час. Без труда не выловишь и рыбку из пруда.",
-    en: "Делу время, потехе час. Без труда не выловишь и рыбку из пруда.",
-    forcedLayout: "RU",
-  },
-  typ18: {
-    ru: "Здравствуйте, Мария Петровна! Можно сдать доклад в пятницу?",
-    en: "Здравствуйте, Мария Петровна! Можно сдать доклад в пятницу?",
-    forcedLayout: "RU",
+  typ_exam_speed: {
+    ru: "Навык слепой печати помогает думать о задаче, а не искать глазами буквы на клавиатуре.",
+    en: "Touch typing lets you focus on your ideas instead of looking down at the keyboard keys.",
   },
 };

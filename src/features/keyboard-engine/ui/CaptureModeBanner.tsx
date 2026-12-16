@@ -5,33 +5,38 @@ interface CaptureModeBannerProps {
   onEnable: () => void;
 }
 
-/** Просьба включить режим тренажёра, пока Windows и браузер забирают сочетания себе. */
+/** Компактная полоса уведомления, пока Windows и браузер забирают сочетания себе. */
 export function CaptureModeBanner({ onEnable }: CaptureModeBannerProps) {
   const supported = isKeyboardLockSupported();
   return (
     <div
       role="note"
-      className="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-warning/50 bg-warning/10 px-4 py-3"
+      className="border-b border-warning/30 bg-warning/8 px-4 py-2 sm:px-5"
     >
-      <Keyboard className="h-6 w-6 shrink-0 text-warning" aria-hidden="true" />
-      <div className="min-w-[240px] flex-1 text-sm leading-snug text-text-primary">
-        <strong className="block text-base">
-          Windows и браузер забирают сочетания себе
-        </strong>
-        {supported
-          ? "Win + E откроет настоящий Проводник, а Ctrl + W закроет эту вкладку. Включи режим тренажёра — экран развернётся, и все клавиши будут работать здесь. Выйти — зажми Esc."
-          : "Этот браузер не умеет отдавать системные клавиши сайту. Открой тренажёр в Google Chrome или Microsoft Edge, а пока нажимай варианты с Alt из шагов задания."}
+      <div className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center gap-2.5 text-xs text-text-primary">
+        <Keyboard
+          className="h-4 w-4 shrink-0 text-warning"
+          aria-hidden="true"
+        />
+        <span className="min-w-[220px] flex-1 leading-snug text-text-secondary">
+          <strong className="font-semibold text-text-primary">
+            Системные клавиши перехватываются ОС.
+          </strong>{" "}
+          {supported
+            ? "Включите полноэкранный режим тренажёра, чтобы Win и Ctrl работали внутри окна (выход — зажать Esc)."
+            : "Для системных сочетаний используйте Chrome/Edge или нажимайте виртуальные модификаторы выше."}
+        </span>
+        {supported && (
+          <button
+            type="button"
+            onClick={onEnable}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+          >
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Включить режим
+          </button>
+        )}
       </div>
-      {supported && (
-        <button
-          type="button"
-          onClick={onEnable}
-          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-card hover:bg-accent-hover"
-        >
-          <Maximize2 className="h-4 w-4" aria-hidden="true" />
-          Включить режим тренажёра
-        </button>
-      )}
     </div>
   );
 }

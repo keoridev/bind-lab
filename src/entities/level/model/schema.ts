@@ -36,6 +36,16 @@ export const TopicLevelSchema = z.object({
   initialCursorPos: z.number().int().min(0).optional(),
   initialSelectionStart: z.number().int().min(0).optional(),
   initialSelectionEnd: z.number().int().min(0).optional(),
+  /** Подрежим модуля «Печать»: изучение клавиш или слепая печать */
+  typingTrack: z.enum(["keys", "touch"]).optional(),
+  /** Название этапа внутри подрежима (для группировки в сайдбаре) */
+  stageLabel: z.string().min(1).optional(),
+  /** Экзаменационный уровень (без подсказок пальцев, с порогом зачёта) */
+  isExam: z.boolean().optional(),
+  /** Минимальная точность (%) для зачёта экзамена */
+  minAccuracy: z.number().int().min(50).max(100).optional(),
+  /** Минимальная скорость (Зн/мин) для зачёта экзамена */
+  minCpm: z.number().int().min(0).optional(),
 });
 
 export type TopicLevel = z.infer<typeof TopicLevelSchema>;

@@ -12,7 +12,7 @@ describe("режим тренажёра (перехват системных к�
   });
 
   it("не нужен для печати и обычной правки текста", () => {
-    expect(needsCaptureMode(level("typ1"))).toBe(false);
+    expect(needsCaptureMode(level("typ_touch_pos"))).toBe(false);
     expect(needsCaptureMode(level("np2"))).toBe(false); // Ctrl + A
   });
 });

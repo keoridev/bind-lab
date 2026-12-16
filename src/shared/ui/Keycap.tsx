@@ -31,7 +31,7 @@ const SIZE_CLASSES: Record<KeycapSize, string> = {
 };
 
 const STATE_CLASSES: Record<KeycapState, string> = {
-  idle: "bg-surface-hover text-text-primary border-border-strong border-b-[3px] border-b-border-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_0_color-mix(in_oklab,var(--bl-text-primary)_25%,transparent)]",
+  idle: "bg-bg-card text-text-primary border-border-strong border-b-[3px] border-b-border-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_color-mix(in_oklab,var(--bl-text-primary)_16%,transparent)]",
   active:
     "bg-gradient-to-b from-accent/30 to-accent/15 text-text-primary border-accent border-b-[3px] border-b-accent-hover shadow-[0_1px_0_color-mix(in_oklab,var(--bl-accent)_45%,var(--bl-bg-card)),0_0_14px_color-mix(in_oklab,var(--bl-accent)_28%,transparent)]",
   ready:

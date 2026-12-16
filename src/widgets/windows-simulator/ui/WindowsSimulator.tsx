@@ -615,35 +615,35 @@ export function WindowsSimulator({
 
   return (
     <section className="flex h-[350px] flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-elevated">
-      {/* Верхняя строка статуса + баннер эмуляции Win */}
+      {/* Верхняя строка статуса + эмуляция Win */}
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2 text-xs transition-colors",
+          "flex min-w-0 flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2 text-xs transition-colors",
           winStickyActive
-            ? "border-accent/50 bg-accent/15 text-accent-faint"
+            ? "border-border-strong bg-surface-hover text-text-primary"
             : "border-border-subtle bg-bg-elevated text-text-secondary"
         )}
       >
-        <span className="font-medium">
+        <span className="min-w-0 flex-1 truncate font-medium">
           {winStickyActive
             ? "Клавиша Win активна — нажмите нужную букву на клавиатуре"
             : statusLine}
         </span>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onToggleWinSticky}
             className={cn(
-              "h-6 rounded-md border px-2 text-[11px] font-medium transition-colors",
+              "h-6 shrink-0 cursor-pointer rounded-md border px-2 text-[11px] font-medium transition-colors",
               winStickyActive
-                ? "border-accent bg-accent text-white shadow-[0_0_12px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]"
-                : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
+                ? "border-accent bg-accent text-white"
+                : "border-border-subtle bg-bg-card text-text-primary hover:border-border-strong hover:bg-surface-hover"
             )}
           >
             Win (эмуляция): {winStickyActive ? "ВКЛ" : "выкл"}
           </button>
-          <span className="hidden font-mono text-[11px] sm:inline">
+          <span className="hidden font-mono text-[11px] text-text-muted xl:inline">
             или Alt + клавиша
           </span>
         </div>
@@ -991,9 +991,9 @@ export function WindowsSimulator({
             title="Пуск (нажмите, чтобы эмулировать клавишу Win)"
             aria-label="Пуск (нажмите, чтобы эмулировать клавишу Win)"
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-all",
+              "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors",
               winStickyActive
-                ? "border-accent bg-accent text-white shadow-[0_0_12px_color-mix(in_oklab,var(--bl-accent)_55%,transparent)]"
+                ? "border-accent bg-accent text-white"
                 : "border-border-subtle bg-bg-card text-text-primary hover:border-border-strong"
             )}
           >

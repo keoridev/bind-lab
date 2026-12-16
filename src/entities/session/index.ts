@@ -7,6 +7,7 @@ export {
   type SessionState,
   type MistakeEntry,
   type TypingStats,
+  type TypingHubMode,
   type SpeedTestRecord,
   type VirtualModifierKey,
   type VirtualModifiers,

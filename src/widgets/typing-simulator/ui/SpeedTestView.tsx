@@ -191,6 +191,9 @@ export function SpeedTestView() {
   // Перехват клавиш (печать, Backspace, Tab + Enter для рестарта)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.activeElement instanceof HTMLButtonElement) {
+        document.activeElement.blur();
+      }
       // Быстрый рестарт Tab + Enter
       if (e.code === "Tab") {
         e.preventDefault();

@@ -1,0 +1,198 @@
+import { cn } from "@/shared/lib";
+import type { MascotMood } from "../model/mascotMood";
+
+interface KeycapMascotProps {
+  mood: MascotMood;
+  phrase: string;
+  className?: string;
+}
+
+const MOOD_ACCENT: Record<
+  MascotMood,
+  { stroke: string; glow: string; bubble: string; text: string }
+> = {
+  idle: {
+    stroke: "var(--bl-border-strong)",
+    glow: "var(--bl-accent)",
+    bubble: "border-border-subtle bg-bg-elevated",
+    text: "text-text-secondary",
+  },
+  hint: {
+    stroke: "var(--bl-accent)",
+    glow: "var(--bl-accent)",
+    bubble: "border-accent/40 bg-accent/10",
+    text: "text-accent-pale",
+  },
+  happy: {
+    stroke: "var(--bl-success)",
+    glow: "var(--bl-success)",
+    bubble: "border-success/40 bg-success/10",
+    text: "text-success",
+  },
+  oops: {
+    stroke: "var(--bl-error)",
+    glow: "var(--bl-error)",
+    bubble: "border-error/40 bg-error/10",
+    text: "text-error",
+  },
+};
+
+export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
+  const palette = MOOD_ACCENT[mood];
+
+  return (
+    <div
+      data-timer-ignore
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "flex items-center gap-2.5 select-none",
+        className
+      )}
+    >
+      {/* Компактный SVG-маскот «живой кейкап» */}
+      <svg
+        viewBox="0 0 48 48"
+        className={cn(
+          "h-11 w-11 shrink-0 transition-transform duration-200",
+          mood === "happy" && "-translate-y-0.5 scale-105",
+          mood === "oops" && "translate-y-[1px]"
+        )}
+        aria-hidden="true"
+      >
+        {/* Нижняя 3D-подложка кейкапа */}
+        <rect
+          x="5"
+          y="10"
+          width="38"
+          height="34"
+          rx="10"
+          fill="var(--bl-bg-elevated)"
+          stroke={palette.stroke}
+          strokeWidth="2"
+        />
+        {/* Верхняя грань кейкапа */}
+        <rect
+          x="7"
+          y="6"
+          width="34"
+          height="31"
+          rx="8"
+          fill="var(--bl-bg-card)"
+          stroke={palette.stroke}
+          strokeWidth="1.8"
+        />
+
+        {/* Искры радости / лампочка подсказки */}
+        {mood === "happy" && (
+          <g stroke="var(--bl-success)" strokeWidth="2" strokeLinecap="round">
+            <path d="M24 1v3" />
+            <path d="M12 3l2 2" />
+            <path d="M36 3l-2 2" />
+          </g>
+        )}
+        {mood === "hint" && (
+          <circle cx="37" cy="11" r="3" fill="var(--bl-accent)" />
+        )}
+
+        {/* Глаза */}
+        {mood === "happy" ? (
+          <g
+            fill="none"
+            stroke="var(--bl-text-primary)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          >
+            <path d="M15 20q2.5-3 5 0" />
+            <path d="M28 20q2.5-3 5 0" />
+          </g>
+        ) : mood === "oops" ? (
+          <g
+            fill="none"
+            stroke="var(--bl-text-primary)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <circle cx="17.5" cy="19.5" r="2.2" fill="var(--bl-text-primary)" />
+            <circle cx="30.5" cy="19.5" r="2.2" fill="var(--bl-text-primary)" />
+            <path d="M14.5 15l4 1.5" />
+            <path d="M33.5 15l-4 1.5" />
+          </g>
+        ) : (
+          <g fill="var(--bl-text-primary)">
+            <circle cx="17.5" cy="19.5" r="2.3" />
+            <circle cx="30.5" cy="19.5" r="2.3" />
+            {mood === "hint" && (
+              <>
+                <circle cx="18.2" cy="18.8" r="0.8" fill="var(--bl-bg-card)" />
+                <circle cx="31.2" cy="18.8" r="0.8" fill="var(--bl-bg-card)" />
+              </>
+            )}
+          </g>
+        )}
+
+        {/* Рот / эмоция */}
+        {mood === "happy" && (
+          <path
+            d="M19 26q5 4.5 10 0"
+            fill="none"
+            stroke="var(--bl-success)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        )}
+        {mood === "idle" && (
+          <path
+            d="M20.5 26.5q3.5 2.5 7 0"
+            fill="none"
+            stroke="var(--bl-text-secondary)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        )}
+        {mood === "hint" && (
+          <path
+            d="M21 26.5h6"
+            fill="none"
+            stroke="var(--bl-accent)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        )}
+        {mood === "oops" && (
+          <circle
+            cx="24"
+            cy="27"
+            r="2.4"
+            fill="none"
+            stroke="var(--bl-error)"
+            strokeWidth="2"
+          />
+        )}
+
+        {/* Тактильная насечка снизу клавиши */}
+        <line
+          x1="20"
+          y1="33"
+          x2="28"
+          y2="33"
+          stroke={palette.glow}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
+      </svg>
+
+      {/* Компактная реплика */}
+      <div
+        className={cn(
+          "rounded-xl border px-3 py-1.5 text-xs font-medium leading-snug transition-colors",
+          palette.bubble,
+          palette.text
+        )}
+      >
+        {phrase}
+      </div>
+    </div>
+  );
+}
