@@ -1,19 +1,10 @@
 import {
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  EyeOff,
   FileText,
   Globe,
   Keyboard,
   LayoutGrid,
-  Maximize2,
-  Minimize2,
-  Moon,
   Pause,
   Mouse,
-  RotateCcw,
-  Sun,
   Timer,
   Touchpad,
   Type,
@@ -29,7 +20,9 @@ import {
   type TopicKey,
 } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
-import { cn, useTheme } from "@/shared/lib";
+import { cn } from "@/shared/lib";
+import { LevelPicker } from "./LevelPicker";
+import { SettingsMenu } from "./SettingsMenu";
 
 interface TrainerHeaderProps {
   onToggleFullscreen?: () => void;
@@ -62,15 +55,11 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
   const combo = useSessionStore((s) => s.combo);
   const examMode = useSessionStore((s) => s.examMode);
   const soundEnabled = useSessionStore((s) => s.soundEnabled);
-  const isFullscreenLocked = useSessionStore((s) => s.isFullscreenLocked);
 
   const switchTopic = useSessionStore((s) => s.switchTopic);
   const goToLevel = useSessionStore((s) => s.goToLevel);
-  const toggleExamMode = useSessionStore((s) => s.toggleExamMode);
   const toggleSound = useSessionStore((s) => s.toggleSound);
-  const resetAllProgress = useSessionStore((s) => s.resetAllProgress);
   const stopTimer = useSessionStore((s) => s.stopTimer);
-  const { theme, toggleTheme } = useTheme();
 
   const currentLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
   const currentIdx = topicIndices[activeTopic] ?? 0;
@@ -81,11 +70,9 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
     (topicDoneCount / currentLevels.length) * 100
   );
 
-  const isFirst = currentIdx <= 0;
-  const isLast = currentIdx >= currentLevels.length - 1;
 
   return (
-    <header data-timer-ignore className="overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
+    <header data-timer-ignore className="relative z-20 rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
       <div className="flex flex-col gap-2.5 px-3.5 py-2.5">
         {/* Строка 1: Логотип + Табы модулей + Таймер/Комбо + Иконки действий */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -165,6 +152,15 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
               </strong>
             </div>
 
+            {examMode && (
+              <span
+                title="Режим экзамена: подсказки по клавишам скрыты. Выключить — в настройках"
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-accent/50 bg-accent/15 px-2 text-[11px] font-semibold text-accent-faint"
+              >
+                Экзамен
+              </span>
+            )}
+
             <button
               type="button"
               onClick={toggleSound}
@@ -180,133 +176,18 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-              aria-label="Тёмная тема"
-              aria-pressed={theme === "dark"}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border-subtle bg-surface-hover text-text-primary transition-colors hover:border-border-strong"
-            >
-              {theme === "dark" ? (
-                <Moon className="h-3.5 w-3.5 text-accent-soft" />
-              ) : (
-                <Sun className="h-3.5 w-3.5 text-warning" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleExamMode}
-              title={examMode ? "Показать подсказку" : "Скрыть подсказку"}
-              aria-label="Скрыть подсказку"
-              aria-pressed={examMode}
-              className={cn(
-                "inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors",
-                examMode
-                  ? "border-accent/50 bg-accent/15 text-accent-faint"
-                  : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
-              )}
-            >
-              {examMode ? (
-                <Eye className="h-3.5 w-3.5" />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5" />
-              )}
-            </button>
-
-            {onToggleFullscreen && (
-              <button
-                type="button"
-                onClick={onToggleFullscreen}
-                title={isFullscreenLocked ? "Выйти из режима тренажёра (или зажми Esc)" : "Режим тренажёра: все клавиши работают здесь"}
-                aria-label="Режим тренажёра"
-                aria-pressed={isFullscreenLocked}
-                className={cn(
-                  "inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors",
-                  isFullscreenLocked
-                    ? "border-success/50 bg-success/15 text-success"
-                    : "border-border-subtle bg-surface-hover text-text-primary hover:border-border-strong"
-                )}
-              >
-                {isFullscreenLocked ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
-                )}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={resetAllProgress}
-              title="Сбросить прогресс"
-              aria-label="Сброс"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border-subtle bg-surface-hover text-text-primary transition-colors hover:border-border-strong"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
+            <SettingsMenu onToggleFullscreen={onToggleFullscreen} />
           </div>
         </div>
 
-        {/* Строка 2: Полноценная пагинация уровней + индикатор прогресса модуля */}
+        {/* Строка 2: компактная навигация по уровням + прогресс модуля */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/80 pt-2">
-          <div className="flex flex-1 flex-wrap items-center justify-center gap-1.5 sm:justify-start">
-            <button
-              type="button"
-              disabled={isFirst}
-              onClick={() => goToLevel(currentIdx - 1)}
-              title="Предыдущий уровень"
-              aria-label="Предыдущий уровень"
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-border-subtle bg-surface-hover px-2 text-xs font-medium text-text-primary transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Назад</span>
-            </button>
-
-            <div className="flex flex-wrap items-center gap-1">
-              {currentLevels.map((lvl, idx) => {
-                const isCurrent = idx === currentIdx;
-                const isDone = completedLevelIds.includes(lvl.id);
-
-                return (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    title={`${idx + 1}. ${lvl.title}`}
-                    aria-label={`${idx + 1}. ${lvl.title}`}
-                    onClick={() => goToLevel(idx)}
-                    className={cn(
-                      "h-7 min-w-7 rounded-lg border px-2 font-mono text-xs font-semibold transition-all",
-                      isCurrent &&
-                        "border-accent bg-accent text-white shadow-[0_0_12px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]",
-                      !isCurrent &&
-                        isDone &&
-                        "border-success/50 bg-success/15 text-success hover:bg-success/25",
-                      !isCurrent &&
-                        !isDone &&
-                        "border-border-subtle bg-bg-primary text-text-secondary hover:border-border-strong hover:text-text-primary"
-                    )}
-                  >
-                    {idx + 1}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              disabled={isLast}
-              onClick={() => goToLevel(currentIdx + 1)}
-              title="Следующий / Пропустить уровень"
-              aria-label="Следующий уровень"
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-border-subtle bg-surface-hover px-2 text-xs font-medium text-text-primary transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <span className="hidden md:inline">Далее</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
+          <LevelPicker
+            levels={currentLevels}
+            currentIdx={currentIdx}
+            completedLevelIds={completedLevelIds}
+            onGo={goToLevel}
+          />
           <span className="shrink-0 font-mono text-xs text-text-secondary">
             Пройдено{" "}
             <strong className="text-text-primary">{topicDoneCount}</strong> из{" "}
@@ -316,7 +197,7 @@ export function TrainerHeader({ onToggleFullscreen }: TrainerHeaderProps) {
       </div>
 
       {/* Тонкая сплошная линия прогресса 3px на всю ширину шапки */}
-      <div className="h-[3px] w-full bg-bg-primary">
+      <div className="h-[3px] w-full overflow-hidden rounded-b-[14px] bg-bg-primary">
         <div
           style={{ width: `${progressPercent}%` }}
           className="h-full bg-gradient-to-r from-accent to-success transition-all duration-300"

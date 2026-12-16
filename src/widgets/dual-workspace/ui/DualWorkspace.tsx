@@ -153,6 +153,12 @@ export function DualWorkspace({
     let initialRedo: HistorySnapshot[] = [];
 
     switch (level.id) {
+      case "np_layout":
+        src = "Ожидаемый результат в Блокноте:\nПривет World";
+        ed = "Привет ";
+        selStart = ed.length;
+        selEnd = ed.length;
+        break;
       case "np1":
         src = "Ожидаемый результат в Блокноте:\nПривет World";
         break;
@@ -330,6 +336,7 @@ export function DualWorkspace({
       let passed = false;
 
       switch (level.id) {
+        case "np_layout":
         case "np1":
           passed = val.trim() === "Привет World";
           break;

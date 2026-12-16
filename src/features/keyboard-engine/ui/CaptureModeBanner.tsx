@@ -1,37 +1,47 @@
-import { Keyboard, Maximize2 } from "lucide-react";
+import { Keyboard, Maximize2, X } from "lucide-react";
 import { isKeyboardLockSupported } from "../model/captureMode";
 
 interface CaptureModeBannerProps {
   onEnable: () => void;
+  onDismiss: () => void;
 }
 
-/** Просьба включить режим тренажёра, пока Windows и браузер забирают сочетания себе. */
-export function CaptureModeBanner({ onEnable }: CaptureModeBannerProps) {
+/**
+ * Тонкая полоса: Windows и браузер забирают сочетания себе, пока не включён режим тренажёра.
+ * Занимает одну строку и закрывается крестиком.
+ */
+export function CaptureModeBanner({ onEnable, onDismiss }: CaptureModeBannerProps) {
   const supported = isKeyboardLockSupported();
   return (
     <div
       role="note"
-      className="flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-warning/50 bg-warning/10 px-4 py-3"
+      className="flex items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 py-1.5 pl-3.5 pr-2"
     >
-      <Keyboard className="h-6 w-6 shrink-0 text-warning" aria-hidden="true" />
-      <div className="min-w-[240px] flex-1 text-sm leading-snug text-text-primary">
-        <strong className="block text-base">
-          Windows и браузер забирают сочетания себе
-        </strong>
+      <Keyboard className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+      <p className="min-w-0 flex-1 text-xs leading-snug text-text-primary">
         {supported
-          ? "Win + E откроет настоящий Проводник, а Ctrl + W закроет эту вкладку. Включи режим тренажёра — экран развернётся, и все клавиши будут работать здесь. Выйти — зажми Esc."
-          : "Этот браузер не умеет отдавать системные клавиши сайту. Открой тренажёр в Google Chrome или Microsoft Edge, а пока нажимай варианты с Alt из шагов задания."}
-      </div>
+          ? "Win и Ctrl + W без режима тренажёра уйдут в систему. Нажми «Включить»; выйти — зажать Esc."
+          : "Win-сочетания работают только в Google Chrome и Microsoft Edge. Пока нажимай варианты с Alt."}
+      </p>
       {supported && (
         <button
           type="button"
           onClick={onEnable}
-          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-card hover:bg-accent-hover"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
         >
-          <Maximize2 className="h-4 w-4" aria-hidden="true" />
-          Включить режим тренажёра
+          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+          Включить
         </button>
       )}
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Скрыть подсказку"
+        title="Скрыть (режим можно включить в настройках)"
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+      >
+        <X className="h-4 w-4" />
+      </button>
     </div>
   );
 }

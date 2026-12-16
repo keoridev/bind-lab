@@ -12,3 +12,4 @@ export {
   TOTAL_ALL_LEVELS,
 } from "./model/levels";
 export { TOPIC_COLOR_CLASSES } from "./model/topicColors";
+export { getLevelTier, TIER_LABELS, type LevelTier } from "./model/levelTier";

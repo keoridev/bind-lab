@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, CheckCircle2, Info, XCircle } from "lucide-react";
 import {
+  getLevelTier,
+  TIER_LABELS,
   TOPIC_COLOR_CLASSES,
   TOPIC_META,
   type TopicLevel,
@@ -9,6 +11,7 @@ import type { VirtualModifierKey, VirtualModifiers } from "@/entities/session";
 import { isTokenPressed } from "@/features/keyboard-engine";
 import { cn } from "@/shared/lib";
 import { Keycap, type KeycapState } from "@/shared/ui";
+import { computeStepStates, type GroupProgress } from "../lib/stepProgress";
 import { HighlightedDescription } from "./HighlightedDescription";
 
 interface TaskBannerProps {
@@ -98,6 +101,8 @@ export function TaskBanner({
     () => new Set()
   );
   const [flashedGroup, setFlashedGroup] = useState<number | null>(null);
+  // Комбинации, которые уже нажимались (нужно для вариантов «или», где зелёный гаснет)
+  const [seenGroups, setSeenGroups] = useState<Set<number>>(() => new Set());
   const flashTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -168,6 +173,7 @@ export function TaskBanner({
         )
       ) {
         setFlashedGroup(g.index);
+        setSeenGroups((prev) => (prev.has(g.index) ? prev : new Set(prev).add(g.index)));
         if (flashTimerRef.current !== null) {
           window.clearTimeout(flashTimerRef.current);
         }
@@ -239,6 +245,22 @@ export function TaskBanner({
     .filter((k) => virtualModifiers[k])
     .map((k) => MODIFIER_LABELS[k]);
 
+  const stepStates = computeStepStates(
+    level.steps,
+    groups.map((g) => ({ labels: g.tokens.map((t) => t.label) })),
+    groups.map((g): GroupProgress => {
+      if (completedGroups.has(g.index) || seenGroups.has(g.index)) return "done";
+      return g.tokens.some((t) =>
+        isTokenPressed(t.id, pressedCodes, virtualModifiers)
+      )
+        ? "touched"
+        : "none";
+    }),
+    statusKind === "success"
+  );
+  const tier = getLevelTier(level.order, totalInTopic);
+  const isPointerTopic = level.topic === "mouse" || level.topic === "touchpad";
+
   return (
     <section
       className={cn(
@@ -268,6 +290,18 @@ export function TaskBanner({
           </span>
 
           <span
+            title="Ступень сложности: модуль идёт от простого к сложному"
+            className={cn(
+              "rounded-md border px-2 py-0.5 text-[11px] font-medium",
+              tier === "beginner" && "border-success/40 bg-success/10 text-success",
+              tier === "confident" && "border-warning/40 bg-warning/10 text-warning",
+              tier === "pro" && "border-error/40 bg-error/10 text-error"
+            )}
+          >
+            {TIER_LABELS[tier]}
+          </span>
+
+          <span
             className={cn(
               "inline-flex items-center gap-1.5 text-xs",
               statusKind === "success" && "text-success",
@@ -290,22 +324,40 @@ export function TaskBanner({
           {level.title}
         </h1>
         <ol className="mb-2 flex max-w-[72ch] flex-col gap-1.5" aria-label="Шаги задания">
-          {level.steps.map((step, idx) => (
+          {level.steps.map((step, idx) => {
+            const state = stepStates?.[idx] ?? "current";
+            return (
             <li
               key={idx}
-              className="flex items-start gap-2.5 text-base leading-snug text-text-primary"
+              aria-current={stepStates && state === "current" ? "step" : undefined}
+              className={cn(
+                "flex items-start gap-2.5 leading-snug transition-opacity",
+                state === "current" && "text-base text-text-primary",
+                state === "upcoming" && "text-base text-text-primary opacity-40",
+                state === "done" && "text-sm text-text-muted"
+              )}
             >
               <span
                 aria-hidden="true"
-                className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white"
+                className={cn(
+                  "mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                  state === "done"
+                    ? "bg-success/20 text-success"
+                    : "bg-accent text-white"
+                )}
               >
-                {idx + 1}
+                {state === "done" && stepStates ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  idx + 1
+                )}
               </span>
               <span>
                 <HighlightedDescription text={step} />
               </span>
             </li>
-          ))}
+            );
+          })}
         </ol>
         <p className="flex items-start gap-1.5 text-xs leading-snug text-text-muted">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -319,7 +371,29 @@ export function TaskBanner({
       </div>
 
       {/* Для модуля «Печать» скрываем правый блок комбинации */}
-      {level.topic !== "typing" && (
+      {isPointerTopic && (
+        <div className="flex min-w-[280px] flex-col items-center gap-2 rounded-xl border border-border-subtle bg-bg-primary px-4 py-3">
+          <span className="text-[11px] uppercase tracking-wider text-text-muted">
+            {level.topic === "mouse" ? "Действие мышью" : "Жест на тачпаде"}
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {level.keys.map((token, i) => (
+              <Fragment key={token.id}>
+                {i > 0 && (
+                  <span aria-hidden="true" className="text-text-muted">
+                    →
+                  </span>
+                )}
+                <span className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-semibold text-text-primary">
+                  {token.label}
+                </span>
+              </Fragment>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {level.topic !== "typing" && !isPointerTopic && (
         <div className="flex min-w-[280px] flex-col items-center gap-2 rounded-xl border border-border-subtle bg-bg-primary px-4 py-3">
         <span className="text-[11px] uppercase tracking-wider text-text-muted">
           Целевая комбинация

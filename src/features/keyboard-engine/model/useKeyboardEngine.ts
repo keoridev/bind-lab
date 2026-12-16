@@ -150,7 +150,8 @@ export function useKeyboardEngine({
 
           const isTargetKey = targetTokens.some((t) => t.id === event.code);
           const isTypingSpaceInNp1 =
-            currentLevel.id === "np1" && event.code === "Space";
+            (currentLevel.id === "np1" || currentLevel.id === "np_layout") &&
+            event.code === "Space";
 
           if (
             modifierTokens.length > 0 &&

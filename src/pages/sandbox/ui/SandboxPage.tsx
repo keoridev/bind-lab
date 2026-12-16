@@ -53,6 +53,8 @@ const TouchpadSimulator = lazy(() =>
 );
 
 
+const CAPTURE_HINT_KEY = "bindlab-capture-hint-dismissed";
+
 /** Через сколько секунд бездействия секундомер встаёт на паузу. */
 const IDLE_PAUSE_MS = 15_000;
 export function SandboxPage() {
@@ -84,6 +86,19 @@ export function SandboxPage() {
   const topicLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
   const currentLevel =
     topicLevels[topicIndices[activeTopic] ?? 0] ?? topicLevels[0];
+
+  // Подсказку про режим тренажёра можно закрыть: помним выбор до конца сессии вкладки
+  const [captureHintDismissed, setCaptureHintDismissed] = useState(
+    () => sessionStorage.getItem(CAPTURE_HINT_KEY) === "1"
+  );
+  const dismissCaptureHint = useCallback(() => {
+    setCaptureHintDismissed(true);
+    try {
+      sessionStorage.setItem(CAPTURE_HINT_KEY, "1");
+    } catch {
+      // без хранилища подсказка вернётся после перезагрузки
+    }
+  }, []);
 
   const [statusKind, setStatusKind] = useState<"idle" | "success" | "error">(
     "idle"
@@ -236,8 +251,11 @@ export function SandboxPage() {
           statusText={statusText}
         />
 
-        {!keysCaptured && needsCaptureMode(currentLevel) && (
-          <CaptureModeBanner onEnable={toggleFullIntercept} />
+        {!keysCaptured && !captureHintDismissed && needsCaptureMode(currentLevel) && (
+          <CaptureModeBanner
+            onEnable={toggleFullIntercept}
+            onDismiss={dismissCaptureHint}
+          />
         )}
 
         <Suspense fallback={<PageLoader label="Загружаем модуль…" />}>
