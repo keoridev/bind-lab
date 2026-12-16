@@ -68,15 +68,14 @@ export function useKeyboardEngine({
   const [pressedCodes, setPressedCodes] = useState<Set<string>>(new Set());
   const lastHintTimeRef = useRef(0);
 
-  // Автосброс виртуальных модификаторов через 8 секунд
+  // Автосброс виртуальных Ctrl/Shift/Alt через 8 секунд.
+  // Виртуальный Win не сбрасываем по таймеру: в браузере это единственный способ нажать
+  // Win-сочетание, он гаснет после второй клавиши или по повторному нажатию кнопки.
   useEffect(() => {
     const anyActive =
-      virtualModifiers.ctrl ||
-      virtualModifiers.shift ||
-      virtualModifiers.alt ||
-      virtualModifiers.meta;
+      virtualModifiers.ctrl || virtualModifiers.shift || virtualModifiers.alt;
 
-    if (!anyActive || !onConsumeVirtualModifiers) return;
+    if (!anyActive || virtualModifiers.meta || !onConsumeVirtualModifiers) return;
 
     const timer = window.setTimeout(() => {
       onConsumeVirtualModifiers();
