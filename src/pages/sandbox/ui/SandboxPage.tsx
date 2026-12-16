@@ -333,6 +333,7 @@ export function SandboxPage() {
             level={currentLevel}
             isSolved={statusKind === "success"}
             virtualModifiers={virtualModifiers}
+            onToggleVirtualCtrl={() => toggleVirtualModifier("ctrl")}
             onStartTimer={ensureTimer}
             onSolved={handleSolved}
             onContextMenuBlocked={blockContextMenu}
