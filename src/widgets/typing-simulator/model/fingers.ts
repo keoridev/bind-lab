@@ -1,4 +1,4 @@
-import type { ExpectedKeyHint, FingerId } from "./typingData";
+import { FINGER_META, type ExpectedKeyHint, type FingerId } from "./typingData";
 
 /** Ключ localStorage для переключателя «Зоны пальцев». */
 export const FINGER_ZONE_STORAGE_KEY = "bindlab-finger-zones";
@@ -19,3 +19,12 @@ export function getActiveFingers(hint: ExpectedKeyHint | null): FingerId[] {
   }
   return [hint.finger];
 }
+
+/** Рука и палец словами: «Левая рука · указательный». */
+export function fingerCaption(id: FingerId): string {
+  const meta = FINGER_META[id];
+  if (meta.hand === "thumb") return "Большой палец";
+  const [hand, ...rest] = meta.label.split(" ");
+  return `${hand === "Левый" ? "Левая" : "Правая"} рука · ${rest.join(" ")}`;
+}
+

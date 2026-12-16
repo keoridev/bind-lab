@@ -67,6 +67,7 @@ export function SandboxPage() {
   const virtualModifiers = useSessionStore((s) => s.virtualModifiers);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const summaryVisible = useSessionStore((s) => s.summaryVisible);
+  const typingView = useSessionStore((s) => s.typingView);
   const needsOnboarding = useSessionStore(
     (s) =>
       s.trackId === null &&
@@ -253,17 +254,20 @@ export function SandboxPage() {
       <div className="mx-auto flex max-w-[1200px] flex-col gap-3">
         <TrainerHeader onToggleFullscreen={toggleFullIntercept} />
 
-        <TaskBanner
-          key={currentLevel.id}
-          level={currentLevel}
-          totalInTopic={topicLevels.length}
-          pressedCodes={pressedCodes}
-          examMode={examMode}
-          virtualModifiers={virtualModifiers}
-          onToggleVirtualModifier={toggleVirtualModifier}
-          statusKind={statusKind}
-          statusText={statusText}
-        />
+        {/* Режимы «Устройство клавиатуры» и «Что за клавиша?» без задания уровня */}
+        {(activeTopic !== "typing" || typingView === "blind") && (
+          <TaskBanner
+            key={currentLevel.id}
+            level={currentLevel}
+            totalInTopic={topicLevels.length}
+            pressedCodes={pressedCodes}
+            examMode={examMode}
+            virtualModifiers={virtualModifiers}
+            onToggleVirtualModifier={toggleVirtualModifier}
+            statusKind={statusKind}
+            statusText={statusText}
+          />
+        )}
 
         {!keysCaptured && !captureHintDismissed && needsCaptureMode(currentLevel) && (
           <CaptureModeBanner

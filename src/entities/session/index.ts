@@ -5,6 +5,7 @@ export {
   SESSION_STORAGE_VERSION,
   type PersistedSession,
   type SessionState,
+  type TypingView,
   type MistakeEntry,
   type TypingStats,
   type SpeedTestRecord,

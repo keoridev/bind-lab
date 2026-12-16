@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
+  CircleHelp,
   ClipboardCheck,
   Gauge,
   Keyboard,
@@ -8,6 +9,7 @@ import {
   Trophy,
   Users,
   Mouse,
+  Type,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -17,6 +19,7 @@ import {
 } from "@/entities/level";
 import {
   parseLaunchParams,
+  type TypingView,
   trackLevels,
   useSessionStore,
 } from "@/entities/session";
@@ -53,6 +56,7 @@ export function HomePage() {
   const switchTopic = useSessionStore((s) => s.switchTopic);
   const trackId = useSessionStore((s) => s.trackId);
   const skipOnboarding = useSessionStore((s) => s.skipOnboarding);
+  const setTypingView = useSessionStore((s) => s.setTypingView);
   const startScenario = useSessionStore((s) => s.startScenario);
 
   const [nameDraft, setNameDraft] = useState(studentName);
@@ -83,6 +87,13 @@ export function HomePage() {
   const startLinked = () => {
     // Дальше эффект выше сам откроет модуль из ссылки
     setStudentName(nameDraft);
+  };
+
+  const openKeyboard = (view: TypingView) => {
+    skipOnboarding();
+    setTypingView(view);
+    switchTopic("typing");
+    navigate(ROUTES.SANDBOX);
   };
 
   const runScenario = (
@@ -260,6 +271,31 @@ export function HomePage() {
               </article>
             );
           })}
+        </section>
+
+        <section aria-label="Клавиатура" className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold text-text-secondary">
+            Или просто разберитесь с клавиатурой
+          </h2>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {(
+              [
+                ["blind", "Слепая печать", Type],
+                ["layout", "Устройство клавиатуры", Keyboard],
+                ["keyinfo", "Что за клавиша?", CircleHelp],
+              ] as const
+            ).map(([view, title, Icon]) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() => openKeyboard(view)}
+                className="flex items-center gap-3 rounded-xl border border-border-subtle bg-bg-card px-4 py-3 text-left text-sm font-medium transition-colors hover:border-border-strong"
+              >
+                <Icon className="h-4 w-4 text-accent" aria-hidden="true" />
+                {title}
+              </button>
+            ))}
+          </div>
         </section>
 
         <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-text-secondary">

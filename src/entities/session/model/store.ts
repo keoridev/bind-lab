@@ -11,6 +11,10 @@ import { soundSynth } from "@/shared/lib";
 import { isTrackFinished, TRACK_IDS, TRACKS, trackLevels, type TrackId } from "./tracks";
 import { sanitizeGroupCode, sanitizeStudentName } from "./launchParams";
 
+/** Режим модуля «Печать»: цель пользователя */
+export type TypingView = "blind" | "layout" | "keyinfo";
+const TYPING_VIEWS: TypingView[] = ["blind", "layout", "keyinfo"];
+
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
 
 export type VirtualModifiers = Record<VirtualModifierKey, boolean>;
@@ -56,6 +60,7 @@ export interface SessionState {
   /** Порядок модулей выбранного сценария: идём по нему, затем по общему порядку */
   scenario: TopicKey[];
   trackId: TrackId | null;
+  typingView: TypingView;
   /** Ученик сам закрыл выбор пути: на /sandbox его больше не возвращаем */
   onboardingSkipped: boolean;
   /** Разовая просьба открыть модуль «Печать» сразу в тесте скорости (не сохраняется) */
@@ -90,6 +95,7 @@ export interface SessionState {
     options?: { exam?: boolean; typingMode?: "speed-test"; trackId?: TrackId }
   ) => void;
   skipOnboarding: () => void;
+  setTypingView: (view: TypingView) => void;
   toggleSound: () => void;
   toggleWinSticky: () => void;
   setWinSticky: (val: boolean) => void;
@@ -150,6 +156,7 @@ export type PersistedSession = Partial<
     | "studentName"
     | "scenario"
     | "trackId"
+    | "typingView"
     | "onboardingSkipped"
   >
 >;
@@ -186,6 +193,9 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
     ? (state.trackId as TrackId)
     : null;
   state.onboardingSkipped = state.onboardingSkipped === true;
+  state.typingView = TYPING_VIEWS.includes(state.typingView as TypingView)
+    ? (state.typingView as TypingView)
+    : "blind";
   state.scenario = Array.isArray(state.scenario)
     ? state.scenario.filter((t) => TOPIC_ORDER.includes(t))
     : [];
@@ -226,6 +236,7 @@ export const useSessionStore = create<SessionState>()(
       studentName: "",
       scenario: [],
       trackId: null,
+      typingView: "blind",
       onboardingSkipped: false,
       launchTypingMode: null,
       winStickyActive: false,
@@ -466,6 +477,8 @@ export const useSessionStore = create<SessionState>()(
         });
       },
 
+      setTypingView: (view) => set({ typingView: view }),
+
       skipOnboarding: () => set({ onboardingSkipped: true, trackId: null, scenario: [] }),
 
       setGroup: (code) => set({ groupCode: sanitizeGroupCode(code) }),
@@ -591,6 +604,7 @@ export const useSessionStore = create<SessionState>()(
         studentName: state.studentName,
         scenario: state.scenario,
         trackId: state.trackId,
+        typingView: state.typingView,
         onboardingSkipped: state.onboardingSkipped,
       }),
       onRehydrateStorage: () => (state) => {
