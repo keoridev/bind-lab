@@ -102,26 +102,26 @@ export function ProgressStrip() {
   return (
     <div
       data-timer-ignore
-      className="border-b border-border-subtle bg-bg-elevated/80 px-4 py-1.5 sm:px-5"
+      className="border-b border-border-subtle bg-bg-elevated/70 px-4 py-1 sm:px-5"
     >
-      <div className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Стрик дней подряд */}
           <button
             type="button"
             onClick={() => navigate(ROUTES.PROFILE)}
-            className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-text-primary transition-colors hover:text-accent-soft"
+            className="inline-flex cursor-pointer items-center gap-1 font-medium text-text-primary transition-colors hover:text-accent-soft"
           >
             <Flame
               className={cn(
-                "h-3.5 w-3.5",
+                "h-3 w-3",
                 streak.currentStreak > 0 ? "text-warning" : "text-text-faint"
               )}
             />
             <span className="font-mono font-semibold tabular-nums">
               {streak.currentStreak > 0
-                ? `${streak.currentStreak} дн. подряд`
-                : "Стрик: 0 дн."}
+                ? `${streak.currentStreak} дн.`
+                : "Стрик: 0"}
             </span>
           </button>
 
@@ -131,7 +131,6 @@ export function ProgressStrip() {
 
           {/* Общий прогресс */}
           <span className="font-mono text-text-secondary tabular-nums">
-            Пройдено{" "}
             <strong className="text-text-primary">
               {completedLevelIds.length}
             </strong>
@@ -144,7 +143,7 @@ export function ProgressStrip() {
 
           {/* Рекорд скорости и точности */}
           <span className="hidden items-center gap-1 font-mono text-text-secondary tabular-nums sm:inline-flex">
-            <Gauge className="h-3.5 w-3.5 text-text-muted" />
+            <Gauge className="h-3 w-3 text-text-muted" />
             <strong className="text-text-primary">{peakCpm}</strong> зн/м ·{" "}
             <strong className="text-success">{accuracy}%</strong>
           </span>
@@ -154,20 +153,20 @@ export function ProgressStrip() {
         <button
           type="button"
           onClick={() => navigate(ROUTES.PROFILE)}
-          className="inline-flex cursor-pointer items-center gap-1.5 text-text-secondary transition-colors hover:text-text-primary"
+          className="inline-flex cursor-pointer items-center gap-1 text-text-secondary transition-colors hover:text-text-primary"
         >
           {nextMilestone.kind === "exam" ? (
-            <Award className="h-3.5 w-3.5 text-warning" />
+            <Award className="h-3 w-3 text-warning" />
           ) : (
-            <Trophy className="h-3.5 w-3.5 text-text-muted" />
+            <Trophy className="h-3 w-3 text-text-muted" />
           )}
-          <span className="truncate max-w-[260px] sm:max-w-none">
+          <span className="max-w-[240px] truncate sm:max-w-none">
             {nextMilestone.label}
           </span>
-          <span className="hidden font-mono text-[11px] text-text-faint md:inline">
+          <span className="hidden font-mono text-[10.5px] text-text-faint md:inline">
             ({unlockedCount}/{achievements.length})
           </span>
-          <ChevronRight className="h-3.5 w-3.5 text-text-faint" />
+          <ChevronRight className="h-3 w-3 text-text-faint" />
         </button>
       </div>
     </div>

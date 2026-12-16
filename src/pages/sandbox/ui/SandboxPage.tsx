@@ -9,10 +9,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { LEVELS_BY_TOPIC } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
-import {
-  needsCaptureMode,
-  useKeyboardEngine,
-} from "@/features/keyboard-engine";
+import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { KeycapMascot, resolveMascotState } from "@/features/mascot";
 import { ROUTES } from "@/shared/config";
 import { PageLoader } from "@/shared/ui";
@@ -339,12 +336,10 @@ export function SandboxPage() {
                   goToLevel(trackEntries[trackPos + 1].globalIdx);
                 }
               }}
-              showCaptureHint={!keysCaptured && needsCaptureMode(currentLevel)}
-              onEnableCapture={toggleFullIntercept}
             />
           )}
 
-          <main className="mx-auto w-full max-w-[1160px] flex-1 p-4 sm:p-5">
+          <main className="mx-auto w-full max-w-[1160px] flex-1 p-3 sm:p-4">
             <Suspense fallback={<PageLoader label="Загружаем модуль…" />}>
               {activeTopic === "typing" && (
                 <TypingSimulator
