@@ -274,7 +274,9 @@ export function TaskBanner({
       <div
         className={cn(
           "mx-auto grid w-full max-w-[1160px] grid-cols-1 items-center gap-3 px-4 py-2.5 sm:px-5",
-          level.topic !== "typing" && "lg:grid-cols-[1fr_auto]"
+          level.topic !== "typing" &&
+            level.topic !== "fixcode" &&
+            "lg:grid-cols-[1fr_auto]"
         )}
       >
         <div className="min-w-0">
@@ -360,7 +362,7 @@ export function TaskBanner({
         </div>
 
         {/* Для модуля «Печать» скрываем правый блок комбинации */}
-        {level.topic !== "typing" && (
+        {level.topic !== "typing" && level.topic !== "fixcode" && (
           <div className="flex min-w-[260px] flex-col items-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated/60 px-4 py-2.5">
             <span className="text-[11px] font-medium tracking-wide text-text-muted">
               Целевая комбинация

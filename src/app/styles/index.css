@@ -41,12 +41,14 @@
   --color-topic-browser: var(--bl-topic-browser);
   --color-topic-mouse: var(--bl-topic-mouse);
   --color-topic-touchpad: var(--bl-topic-touchpad);
+  --color-topic-fixcode: var(--bl-topic-fixcode);
   --color-topic-typing-ink: var(--bl-topic-typing-ink);
   --color-topic-notepad-ink: var(--bl-topic-notepad-ink);
   --color-topic-windows-ink: var(--bl-topic-windows-ink);
   --color-topic-browser-ink: var(--bl-topic-browser-ink);
   --color-topic-mouse-ink: var(--bl-topic-mouse-ink);
   --color-topic-touchpad-ink: var(--bl-topic-touchpad-ink);
+  --color-topic-fixcode-ink: var(--bl-topic-fixcode-ink);
 
   --color-finger-lp: var(--bl-finger-lp);
   --color-finger-lr: var(--bl-finger-lr);
@@ -94,6 +96,7 @@
   --bl-topic-browser: #15803d;
   --bl-topic-mouse: #b45309;
   --bl-topic-touchpad: #3f3f46;
+  --bl-topic-fixcode: #7c3aed;
 
   --bl-topic-typing-ink: #18181b;
   --bl-topic-notepad-ink: #3f3f46;
@@ -101,6 +104,7 @@
   --bl-topic-browser-ink: #15803d;
   --bl-topic-mouse-ink: #b45309;
   --bl-topic-touchpad-ink: #27272a;
+  --bl-topic-fixcode-ink: #6d28d9;
 
   --bl-finger-lp: #dc2626;
   --bl-finger-lr: #ea580c;
@@ -147,6 +151,7 @@
   --bl-topic-browser: #4ade80;
   --bl-topic-mouse: #fbbf24;
   --bl-topic-touchpad: #d4d4d8;
+  --bl-topic-fixcode: #a78bfa;
 
   --bl-topic-typing-ink: #e4e4e7;
   --bl-topic-notepad-ink: #d4d4d8;
@@ -154,6 +159,7 @@
   --bl-topic-browser-ink: #4ade80;
   --bl-topic-mouse-ink: #fbbf24;
   --bl-topic-touchpad-ink: #d4d4d8;
+  --bl-topic-fixcode-ink: #a78bfa;
 
   --bl-finger-lp: #f87171;
   --bl-finger-lr: #fb923c;

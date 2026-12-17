@@ -43,6 +43,13 @@ export const TOPIC_COLOR_CLASSES: Record<
     dot: "bg-topic-mouse",
     cssVar: "var(--bl-topic-mouse)",
   },
+  fixcode: {
+    text: "text-topic-fixcode-ink",
+    bg: "bg-topic-fixcode/15",
+    border: "border-topic-fixcode/40",
+    dot: "bg-topic-fixcode",
+    cssVar: "var(--bl-topic-fixcode)",
+  },
   touchpad: {
     text: "text-topic-touchpad-ink",
     bg: "bg-topic-touchpad/15",

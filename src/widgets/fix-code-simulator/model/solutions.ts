@@ -1,0 +1,158 @@
+import type { CodeState } from "./types";
+
+/**
+ * Эталонные решения для автотестов и проверки в браузере.
+ * Не импортируется из интерфейса, поэтому не попадает в бандл приложения.
+ * У каждой задачи 1–2 разных рабочих варианта: проверка не должна зависеть от формулировки.
+ */
+type Patch = (code: CodeState) => CodeState;
+
+const replaceIn =
+  (field: keyof CodeState, from: string, to: string): Patch =>
+  (code) => {
+    if (!code[field].includes(from)) {
+      throw new Error(`В ${field} нет фрагмента: ${from}`);
+    }
+    return { ...code, [field]: code[field].replace(from, to) };
+  };
+
+export const FIXCODE_SOLUTIONS: Record<string, Patch[]> = {
+  fc_early_close: [
+    (code) => ({
+      ...code,
+      html: `<div class="card">
+  <h3 class="title">Скидка 20%</h3>
+  <p class="text">Только до пятницы.</p>
+  <a class="btn" href="#">Забрать</a>
+</div>`,
+    }),
+  ],
+  fc_lost_child: [
+    (code) => ({
+      ...code,
+      html: `<ul class="menu">
+  <li class="item">Главная</li>
+  <li class="item">Курсы</li>
+  <li class="item">Контакты</li>
+</ul>`,
+    }),
+  ],
+  fc_heading_order: [
+    (code) => ({
+      ...code,
+      html: `<section class="hero">
+  <h2 class="title">Школа вёрстки</h2>
+  <p class="lead">Учим вёрстку на живых примерах.</p>
+  <div class="actions">
+    <a class="btn" href="#">Начать</a>
+  </div>
+</section>`,
+    }),
+  ],
+  fc_flex_wrong: [
+    (code) =>
+      replaceIn("css", "  gap: 12px;\n}", "  display: flex;\n  gap: 12px;\n}")(
+        replaceIn("css", ".box {\n  display: flex;\n", ".box {\n")(code)
+      ),
+    // другой допустимый вариант: grid в строку
+    (code) =>
+      replaceIn(
+        "css",
+        "  gap: 12px;\n}",
+        "  display: grid;\n  grid-auto-flow: column;\n  justify-content: start;\n  gap: 12px;\n}"
+      )(code),
+  ],
+  fc_grandchild: [
+    // 1) убрать обёртку
+    (code) => ({
+      ...code,
+      html: `<div class="row">
+  <div class="box">A</div>
+  <div class="box">B</div>
+  <div class="box">C</div>
+</div>`,
+    }),
+    // 2) перенести flex и gap на обёртку
+    (code) =>
+      replaceIn(
+        "css",
+        ".box {",
+        ".inner {\n  display: flex;\n  gap: 16px;\n}\n.box {"
+      )(code),
+  ],
+  fc_row_gap: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".tags {\n",
+        ".tags {\n  display: flex;\n  gap: 8px;\n"
+      )(code),
+    // тот же результат через margin у детей, без gap
+    (code) =>
+      replaceIn(
+        "css",
+        ".tags {\n",
+        ".tags {\n  display: flex;\n"
+      )(replaceIn("css", "margin-bottom: 0;", "margin-right: 10px;")(code)),
+  ],
+  fc_actions: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".actions { }",
+        ".actions {\n  display: flex;\n  gap: 8px;\n}"
+      )(
+        replaceIn(
+          "css",
+          ".panel {\n",
+          ".panel {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n"
+        )(code)
+      ),
+    // margin-left: auto вместо space-between
+    (code) =>
+      replaceIn(
+        "css",
+        ".actions { }",
+        ".actions {\n  display: flex;\n  gap: 8px;\n  margin-left: auto;\n}"
+      )(
+        replaceIn(
+          "css",
+          ".panel {\n",
+          ".panel {\n  display: flex;\n  align-items: center;\n"
+        )(code)
+      ),
+  ],
+  fc_profile: [
+    (code) =>
+      replaceIn(
+        "css",
+        "  gap: 8px;\n}",
+        "  flex-direction: column;\n  gap: 8px;\n}"
+      )(replaceIn("css", ".card {\n", ".card {\n  display: flex;\n")(code)),
+  ],
+  fc_combo: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".link {",
+        ".links {\n  display: flex;\n  gap: 12px;\n  margin-right: auto;\n}\n.link {"
+      )(
+        replaceIn(
+          "css",
+          ".bar {\n",
+          ".bar {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n"
+        )({
+          ...code,
+          html: `<header class="bar">
+  <div class="logo">BindLab</div>
+  <nav class="links">
+    <a class="link" href="#">Курсы</a>
+    <a class="link" href="#">Цены</a>
+    <a class="link" href="#">Блог</a>
+  </nav>
+  <button class="cta">Войти</button>
+</header>`,
+        })
+      ),
+  ],
+};

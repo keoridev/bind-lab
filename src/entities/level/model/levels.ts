@@ -1,5 +1,6 @@
 import { LEVEL_STEPS } from "./levelSteps";
 import type { TopicKey, TopicLevel } from "./schema";
+import { FIXCODE_LEVELS } from "./fixCodeLevels";
 import { TOUCH_LEVELS } from "./touchLevels";
 
 export const TOPIC_META: Record<TopicKey, { title: string }> = {
@@ -9,6 +10,7 @@ export const TOPIC_META: Record<TopicKey, { title: string }> = {
   browser: { title: "Браузер" },
   mouse: { title: "Мышь" },
   touchpad: { title: "Тачпад" },
+  fixcode: { title: "Почини код" },
 };
 
 export const TOPIC_ORDER: TopicKey[] = [
@@ -18,6 +20,7 @@ export const TOPIC_ORDER: TopicKey[] = [
   "browser",
   "mouse",
   "touchpad",
+  "fixcode",
 ];
 
 const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
@@ -1325,6 +1328,9 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
       { id: "ms_drop", label: "В папку" },
     ],
   },
+
+  // ==================== ПОЧИНИ КОД (9) — см. fixCodeLevels.ts ====================
+  ...FIXCODE_LEVELS,
 ];
 
 // Данные уровней проверяются схемой zod в тестах (levels.test.ts),
@@ -1341,6 +1347,7 @@ export const LEVELS_BY_TOPIC: Record<TopicKey, TopicLevel[]> = {
   browser: ALL_LEVELS.filter((l) => l.topic === "browser"),
   mouse: ALL_LEVELS.filter((l) => l.topic === "mouse"),
   touchpad: ALL_LEVELS.filter((l) => l.topic === "touchpad"),
+  fixcode: ALL_LEVELS.filter((l) => l.topic === "fixcode"),
 };
 
 export const TOTAL_ALL_LEVELS = ALL_LEVELS.length;

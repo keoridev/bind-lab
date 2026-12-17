@@ -12,6 +12,7 @@ import {
   Touchpad,
   Type,
   User,
+  Wrench,
   Zap,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -50,6 +51,7 @@ const TOPIC_ICONS: Record<TopicKey, typeof FileText> = {
   browser: Globe,
   mouse: Mouse,
   touchpad: Touchpad,
+  fixcode: Wrench,
 };
 
 export function TrainerHeader({

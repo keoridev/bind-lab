@@ -106,6 +106,7 @@ const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
   browser: 0,
   mouse: 0,
   touchpad: 0,
+  fixcode: 0,
 };
 
 /** Ключ localStorage, под которым хранится прогресс. */

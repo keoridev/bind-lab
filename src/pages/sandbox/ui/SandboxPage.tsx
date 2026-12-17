@@ -47,6 +47,11 @@ const MouseSimulator = lazy(() =>
     default: m.MouseSimulator,
   }))
 );
+const FixCodeSimulator = lazy(() =>
+  import("@/widgets/fix-code-simulator").then((m) => ({
+    default: m.FixCodeSimulator,
+  }))
+);
 const TouchpadSimulator = lazy(() =>
   import("@/widgets/touchpad-simulator").then((m) => ({
     default: m.TouchpadSimulator,
@@ -405,6 +410,17 @@ export function SandboxPage() {
                   isSolved={statusKind === "success"}
                   onStartTimer={ensureTimer}
                   onSolved={handleSolved}
+                />
+              )}
+
+              {activeTopic === "fixcode" && (
+                <FixCodeSimulator
+                  level={currentLevel}
+                  isSolved={statusKind === "success"}
+                  examMode={examMode}
+                  onStartTimer={ensureTimer}
+                  onSolved={handleSolved}
+                  onMistake={handleMistake}
                 />
               )}
             </Suspense>

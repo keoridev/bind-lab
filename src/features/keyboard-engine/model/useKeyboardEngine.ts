@@ -81,7 +81,8 @@ export function useKeyboardEngine({
         Boolean(target?.isContentEditable);
       const activeTopic = useSessionStore.getState().activeTopic;
 
-      if (activeTopic === "typing") {
+      // В «Печати» и «Почини код» ввод идёт в поля и редактор: движок не вмешивается
+      if (activeTopic === "typing" || activeTopic === "fixcode") {
         return;
       }
 

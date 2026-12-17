@@ -66,7 +66,7 @@ describe.each(Object.entries(themes))("тема %s", (_name, vars) => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(["typing", "notepad", "windows", "browser", "mouse", "touchpad"])(
+  it.each(["typing", "notepad", "windows", "browser", "mouse", "touchpad", "fixcode"])(
     "иконка модуля %s заметна на фоне (≥ 3)",
     (topic) => {
       const ink = vars[`topic-${topic}-ink`];

@@ -1,3 +1,4 @@
+import { FIXCODE_STEPS } from "./fixCodeLevels";
 import { TOUCH_STEPS } from "./touchLevels";
 
 /**
@@ -60,6 +61,9 @@ export const LEVEL_STEPS: Record<string, string[]> = {
   ],
   // Слепая печать — шаги описаны вместе с уровнями.
   ...TOUCH_STEPS,
+
+  // ==================== ПОЧИНИ КОД ====================
+  ...FIXCODE_STEPS,
 
   // ==================== БЛОКНОТ ====================
   np1: [

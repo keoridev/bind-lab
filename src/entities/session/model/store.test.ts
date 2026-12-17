@@ -255,3 +255,43 @@ describe("remapLegacyTypingIndex (курс «Печать» стал длинн�
     expect(result.completedLevelIds).not.toContain("typ_touch_left");
   });
 });
+
+describe("модуль «Почини код» и старые сохранения", () => {
+  it("старый стор без темы fixcode получает индекс 0 и не теряет остальное", () => {
+    const result = sanitizePersistedSession({
+      activeTopic: "windows",
+      topicIndices: { windows: 2, typing: 1 },
+      completedLevelIds: ["typ_space"],
+    });
+    expect(result.topicIndices?.fixcode).toBe(0);
+    expect(result.topicIndices?.windows).toBe(2);
+    expect(result.completedLevelIds).toEqual(["typ_space"]);
+  });
+
+  it("индекс fixcode за пределами списка приводится к допустимому", () => {
+    const max = LEVELS_BY_TOPIC.fixcode.length - 1;
+    expect(
+      sanitizePersistedSession({ topicIndices: { fixcode: 999 } }).topicIndices
+        ?.fixcode
+    ).toBe(max);
+    expect(
+      sanitizePersistedSession({ topicIndices: { fixcode: -4 } }).topicIndices
+        ?.fixcode
+    ).toBe(0);
+  });
+
+  it("активная тема fixcode допустима", () => {
+    expect(
+      sanitizePersistedSession({ activeTopic: "fixcode" }).activeTopic
+    ).toBe("fixcode");
+  });
+
+  it("прохождение уровня fixcode ведёт к следующему и считается в общем прогрессе", () => {
+    const levels = LEVELS_BY_TOPIC.fixcode;
+    useSessionStore.setState({ activeTopic: "fixcode" });
+    useSessionStore.getState().completeLevel(levels[0]);
+    const state = useSessionStore.getState();
+    expect(state.completedLevelIds).toContain(levels[0].id);
+    expect(state.topicIndices.fixcode).toBe(1);
+  });
+});

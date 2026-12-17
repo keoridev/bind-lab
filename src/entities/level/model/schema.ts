@@ -7,6 +7,7 @@ export const TopicKeySchema = z.enum([
   "browser",
   "mouse",
   "touchpad",
+  "fixcode",
 ]);
 
 export type TopicKey = z.infer<typeof TopicKeySchema>;
