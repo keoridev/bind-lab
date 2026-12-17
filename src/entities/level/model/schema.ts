@@ -12,6 +12,11 @@ export const TopicKeySchema = z.enum([
 
 export type TopicKey = z.infer<typeof TopicKeySchema>;
 
+/** Разделы вкладки «Тест» (лаборатория экспериментальных фич). */
+export const LabSectionSchema = z.enum(["fixcode", "languages"]);
+
+export type LabSection = z.infer<typeof LabSectionSchema>;
+
 export const KeyTokenSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),

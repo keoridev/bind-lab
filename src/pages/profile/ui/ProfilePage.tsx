@@ -19,6 +19,7 @@ import {
   TOPIC_META,
   TOPIC_ORDER,
   TOTAL_ALL_LEVELS,
+  countMainCompleted,
 } from "@/entities/level";
 import {
   computeAchievements,
@@ -223,7 +224,7 @@ export function ProfilePage() {
               Прогресс по модулям
             </span>
             <span className="font-mono text-xs text-text-secondary">
-              {completedLevelIds.length} / {TOTAL_ALL_LEVELS} уровней
+              {countMainCompleted(completedLevelIds)} / {TOTAL_ALL_LEVELS} уровней
             </span>
           </div>
 

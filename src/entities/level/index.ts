@@ -1,9 +1,15 @@
 export type {
+  LabSection,
   TopicKey,
   KeyToken,
   TopicLevel,
 } from "./model/schema";
+export { LabSectionSchema } from "./model/schema";
 export {
+  ALL_TOPIC_KEYS,
+  LAB_TOPICS,
+  countMainCompleted,
+  isLabTopic,
   TOPIC_META,
   TOPIC_ORDER,
   ALL_LEVELS,

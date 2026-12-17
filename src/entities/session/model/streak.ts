@@ -1,4 +1,8 @@
-import { LEVELS_BY_TOPIC, TOTAL_ALL_LEVELS } from "@/entities/level";
+import {
+  LEVELS_BY_TOPIC,
+  TOTAL_ALL_LEVELS,
+  countMainCompleted,
+} from "@/entities/level";
 import type { SpeedTestRecord, TypingStats } from "./store";
 
 export interface CalendarDay {
@@ -124,7 +128,7 @@ export function computeAchievements(input: {
   } = input;
 
   const doneSet = new Set(completedLevelIds);
-  const doneCount = doneSet.size;
+  const doneCount = countMainCompleted(completedLevelIds);
 
   const typingLevels = LEVELS_BY_TOPIC.typing;
   const keysLevels = typingLevels.filter((l) => l.typingTrack === "keys");

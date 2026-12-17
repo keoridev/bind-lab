@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
+  FileCode2,
   Lightbulb,
+  Lock,
+  Target,
   Play,
   RotateCcw,
   XCircle,
@@ -62,7 +65,7 @@ function TaskView({
   onMistake,
 }: FixCodeSimulatorProps & { task: FixCodeTask }) {
   const [code, setCode] = useState<CodeState>(
-    () => loadDraft(task.levelId) ?? task.starter
+    () => loadDraft(task.levelId) ?? task.starter,
   );
   const [tab, setTab] = useState<Tab>(task.editable.html ? "html" : "css");
   const [showBoxes, setShowBoxes] = useState(readBoxesPref);
@@ -127,14 +130,22 @@ function TaskView({
         ? [{ id: "css" as const, label: "CSS", editable: task.editable.css }]
         : []),
     ],
-    [task, hasCss]
+    [task, hasCss],
   );
-  const activeEditable = tab === "html" ? task.editable.html : task.editable.css;
+  const activeEditable =
+    tab === "html" ? task.editable.html : task.editable.css;
   const hintsLocked = examMode;
   const solved = result?.kind === "success" || isSolved;
 
   return (
     <section className="flex flex-col gap-3">
+      <div className="flex items-start gap-2.5 rounded-xl border border-topic-fixcode/30 bg-topic-fixcode/[0.07] px-4 py-3">
+        <Target className="mt-0.5 h-4 w-4 shrink-0 text-topic-fixcode-ink" />
+        <p className="text-[13px] font-medium leading-snug text-text-primary">
+          {task.goal}
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {/* ===== Слева: редактор ===== */}
         <div className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-bg-card p-3">
@@ -155,20 +166,31 @@ function TaskView({
                     "cursor-pointer rounded-md px-3 py-1 font-mono text-xs transition-colors",
                     tab === t.id
                       ? "bg-bg-card font-semibold text-text-primary shadow-card"
-                      : "text-text-secondary hover:text-text-primary"
+                      : "text-text-secondary hover:text-text-primary",
                   )}
                 >
-                  {t.label}
-                  {!t.editable && (
-                    <span className="ml-1 text-[10px] text-text-faint">
-                      · чтение
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    <FileCode2 className="h-3 w-3" />
+                    {t.id === "html" ? "index.html" : "style.css"}
+                    {!t.editable && (
+                      <Lock
+                        className="h-3 w-3 text-text-faint"
+                        aria-label="только чтение"
+                      />
+                    )}
+                  </span>
                 </button>
               ))}
             </div>
             <span className="text-[11px] text-text-faint">
-              Ctrl + Enter: проверить
+              <kbd className="rounded border border-border-subtle bg-bg-elevated px-1 font-mono">
+                Ctrl
+              </kbd>{" "}
+              +{" "}
+              <kbd className="rounded border border-border-subtle bg-bg-elevated px-1 font-mono">
+                Enter
+              </kbd>{" "}
+              — проверить
             </span>
           </div>
 
@@ -186,7 +208,7 @@ function TaskView({
             <button
               type="button"
               onClick={check}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-accent-hover"
             >
               <Play className="h-3.5 w-3.5" />
               Проверить
@@ -194,7 +216,9 @@ function TaskView({
             <button
               type="button"
               disabled={hintsLocked || hintCount >= task.hints.length}
-              onClick={() => setHintCount((n) => Math.min(n + 1, task.hints.length))}
+              onClick={() =>
+                setHintCount((n) => Math.min(n + 1, task.hints.length))
+              }
               title={
                 hintsLocked
                   ? "В режиме экзамена подсказки отключены"
@@ -204,8 +228,19 @@ function TaskView({
             >
               <Lightbulb className="h-3.5 w-3.5" />
               {hintCount === 0 ? "Подсказка" : "Ещё подсказка"}
-              <span className="font-mono text-[10px] text-text-faint">
-                {hintCount}/{task.hints.length}
+              <span
+                aria-label={`Показано ${hintCount} из ${task.hints.length}`}
+                className="inline-flex gap-0.5"
+              >
+                {task.hints.map((h, i) => (
+                  <span
+                    key={h}
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      i < hintCount ? "bg-warning" : "bg-border-strong",
+                    )}
+                  />
+                ))}
               </span>
             </button>
             <button
@@ -222,7 +257,12 @@ function TaskView({
         {/* ===== Справа: живая сцена ===== */}
         <div className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-text-primary">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-text-primary">
+              <span aria-hidden="true" className="inline-flex gap-1">
+                <span className="h-2 w-2 rounded-full bg-error/70" />
+                <span className="h-2 w-2 rounded-full bg-warning/70" />
+                <span className="h-2 w-2 rounded-full bg-success/70" />
+              </span>
               Живая сцена
             </span>
             <button
@@ -234,20 +274,20 @@ function TaskView({
                 "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors",
                 showBoxes
                   ? "border-accent bg-accent/10 text-text-primary"
-                  : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
+                  : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary",
               )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
                   "relative h-3.5 w-6 rounded-full transition-colors",
-                  showBoxes ? "bg-accent" : "bg-border-strong"
+                  showBoxes ? "bg-accent" : "bg-border-strong",
                 )}
               >
                 <span
                   className={cn(
                     "absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-all",
-                    showBoxes ? "left-3" : "left-0.5"
+                    showBoxes ? "left-3" : "left-0.5",
                   )}
                 />
               </span>
@@ -255,12 +295,14 @@ function TaskView({
             </button>
           </div>
 
-          <LiveScene
-            iframeRef={iframeRef}
-            code={code}
-            showBoxes={showBoxes}
-            focus={task.focus}
-          />
+          <div className="flex h-[clamp(320px,50vh,560px)] flex-col overflow-hidden rounded-lg border border-border-subtle">
+            <LiveScene
+              iframeRef={iframeRef}
+              code={code}
+              showBoxes={showBoxes}
+              focus={task.focus}
+            />
+          </div>
 
           {showBoxes && (
             <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-text-secondary">
@@ -290,10 +332,6 @@ function TaskView({
               </li>
             </ul>
           )}
-
-          <p className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs text-text-primary">
-            {task.goal}
-          </p>
         </div>
       </div>
 
@@ -304,7 +342,10 @@ function TaskView({
           className="flex flex-col gap-1.5 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3"
         >
           {task.hints.slice(0, hintCount).map((hint, i) => (
-            <li key={hint} className="text-[13px] leading-snug text-text-primary">
+            <li
+              key={hint}
+              className="text-[13px] leading-snug text-text-primary"
+            >
               <span className="mr-1.5 inline-flex items-center gap-1 text-xs font-semibold text-warning">
                 <Lightbulb className="h-3.5 w-3.5" />
                 {HINT_TITLES[i] ?? "Подсказка"}:

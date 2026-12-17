@@ -13,6 +13,7 @@ export const TOPIC_META: Record<TopicKey, { title: string }> = {
   fixcode: { title: "Почини код" },
 };
 
+/** Основной курс: эти модули стоят в шапке и входят в общий прогресс, результаты и достижения. */
 export const TOPIC_ORDER: TopicKey[] = [
   "typing",
   "notepad",
@@ -20,8 +21,20 @@ export const TOPIC_ORDER: TopicKey[] = [
   "browser",
   "mouse",
   "touchpad",
-  "fixcode",
 ];
+
+/**
+ * Экспериментальные модули вкладки «Тест». Их уровни и прогресс сохраняются как обычно,
+ * но не входят в счётчики основного курса и не открывают «Выпускника BindLab».
+ */
+export const LAB_TOPICS: TopicKey[] = ["fixcode"];
+
+/** Все темы, о которых знает хранилище (основные и экспериментальные). */
+export const ALL_TOPIC_KEYS: TopicKey[] = [...TOPIC_ORDER, ...LAB_TOPICS];
+
+export function isLabTopic(topic: TopicKey): boolean {
+  return LAB_TOPICS.includes(topic);
+}
 
 const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
   // ==================== ПЕЧАТЬ: РЕЖИМ 1 «ИЗУЧЕНИЕ КЛАВИШ» (13) ====================
@@ -1350,4 +1363,14 @@ export const LEVELS_BY_TOPIC: Record<TopicKey, TopicLevel[]> = {
   fixcode: ALL_LEVELS.filter((l) => l.topic === "fixcode"),
 };
 
-export const TOTAL_ALL_LEVELS = ALL_LEVELS.length;
+const MAIN_LEVEL_IDS: ReadonlySet<string> = new Set(
+  TOPIC_ORDER.flatMap((topic) => LEVELS_BY_TOPIC[topic].map((l) => l.id))
+);
+
+/** Сколько уровней в основном курсе (без вкладки «Тест»). */
+export const TOTAL_ALL_LEVELS = MAIN_LEVEL_IDS.size;
+
+/** Сколько из пройденных уровней относится к основному курсу. */
+export function countMainCompleted(completedIds: readonly string[]): number {
+  return new Set(completedIds.filter((id) => MAIN_LEVEL_IDS.has(id))).size;
+}

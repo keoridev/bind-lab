@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   FileText,
+  FlaskConical,
   Flame,
   Globe,
   LayoutGrid,
@@ -12,15 +13,15 @@ import {
   Touchpad,
   Type,
   User,
-  Wrench,
   Zap,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   TOPIC_COLOR_CLASSES,
   TOPIC_META,
+  LAB_TOPICS,
   TOPIC_ORDER,
-  type TopicKey,
+  isLabTopic,
 } from "@/entities/level";
 import { computeStreakStats, useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
@@ -44,14 +45,13 @@ function formatTimeMs(ms: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
 }
 
-const TOPIC_ICONS: Record<TopicKey, typeof FileText> = {
+const TOPIC_ICONS: Partial<Record<string, typeof FileText>> = {
   typing: Type,
   notepad: FileText,
   windows: LayoutGrid,
   browser: Globe,
   mouse: Mouse,
   touchpad: Touchpad,
-  fixcode: Wrench,
 };
 
 export function TrainerHeader({
@@ -65,6 +65,7 @@ export function TrainerHeader({
   const isProfilePage = location.pathname === ROUTES.PROFILE;
 
   const activeTopic = useSessionStore((s) => s.activeTopic);
+  const isLabActive = !isProfilePage && isLabTopic(activeTopic);
   const elapsedMs = useSessionStore((s) => s.elapsedMs);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const combo = useSessionStore((s) => s.combo);
@@ -133,7 +134,7 @@ export function TrainerHeader({
             className="flex h-12 items-stretch gap-1"
           >
             {TOPIC_ORDER.map((topicKey) => {
-              const Icon = TOPIC_ICONS[topicKey];
+              const Icon = TOPIC_ICONS[topicKey] ?? FileText;
               const isActive = !isProfilePage && topicKey === activeTopic;
               const colors = TOPIC_COLOR_CLASSES[topicKey];
 
@@ -172,6 +173,44 @@ export function TrainerHeader({
                 </button>
               );
             })}
+
+            <div
+              aria-hidden="true"
+              className="mx-1 my-3.5 w-px shrink-0 bg-border-subtle"
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                switchTopic(LAB_TOPICS[0]);
+                if (isProfilePage) navigate(ROUTES.HOME);
+              }}
+              aria-current={isLabActive ? "page" : undefined}
+              title="Экспериментальный раздел"
+              className={cn(
+                "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
+                isLabActive
+                  ? "font-semibold text-text-primary"
+                  : "text-text-secondary hover:text-text-primary"
+              )}
+            >
+              <FlaskConical
+                className={cn(
+                  "h-3.5 w-3.5",
+                  isLabActive ? "text-topic-fixcode-ink" : "text-text-muted"
+                )}
+              />
+              <span>Тест</span>
+              <span className="rounded-full border border-border-subtle bg-bg-elevated px-1.5 py-px font-mono text-[9px] font-semibold uppercase leading-none tracking-wider text-text-muted">
+                beta
+              </span>
+              {isLabActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full bg-topic-fixcode"
+                />
+              )}
+            </button>
           </nav>
         </div>
 

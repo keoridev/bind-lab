@@ -72,7 +72,7 @@ export function CodeEditor({
         end: area.selectionEnd,
       },
       { key: e.key, shiftKey: e.shiftKey },
-      language
+      language,
     );
     if (!result) return;
     e.preventDefault();
@@ -83,8 +83,10 @@ export function CodeEditor({
   return (
     <div
       className={cn(
-        "flex min-h-[300px] flex-1 overflow-hidden rounded-lg border bg-bg-primary font-mono text-[13px] leading-5",
-        readOnly ? "border-border-subtle/60" : "border-border-subtle focus-within:border-accent"
+        "flex h-[clamp(320px,50vh,560px)] min-h-0 flex-1 overflow-hidden rounded-lg border bg-bg-primary font-mono text-[13px] leading-5",
+        readOnly
+          ? "border-border-subtle/60"
+          : "border-border-subtle focus-within:border-accent",
       )}
     >
       <div
@@ -112,7 +114,7 @@ export function CodeEditor({
         onScroll={syncScroll}
         className={cn(
           "min-w-0 flex-1 resize-none overflow-auto bg-transparent px-3 py-3 whitespace-pre text-text-primary outline-none",
-          readOnly && "cursor-default text-text-secondary"
+          readOnly && "cursor-default text-text-secondary",
         )}
       />
     </div>

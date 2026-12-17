@@ -1,7 +1,11 @@
 import { useMemo } from "react";
 import { Award, ChevronRight, Flame, Gauge, Trophy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { LEVELS_BY_TOPIC, TOTAL_ALL_LEVELS } from "@/entities/level";
+import {
+  LEVELS_BY_TOPIC,
+  TOTAL_ALL_LEVELS,
+  countMainCompleted,
+} from "@/entities/level";
 import {
   computeAchievements,
   computeStreakStats,
@@ -132,7 +136,7 @@ export function ProgressStrip() {
           {/* Общий прогресс */}
           <span className="font-mono text-text-secondary tabular-nums">
             <strong className="text-text-primary">
-              {completedLevelIds.length}
+              {countMainCompleted(completedLevelIds)}
             </strong>
             /{TOTAL_ALL_LEVELS}
           </span>

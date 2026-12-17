@@ -1,10 +1,15 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
+  ALL_TOPIC_KEYS,
   LEGACY_TYPING_IDS_V4,
   LEVELS_BY_TOPIC,
+  LabSectionSchema,
   TOPIC_ORDER,
   TOTAL_ALL_LEVELS,
+  countMainCompleted,
+  isLabTopic,
+  type LabSection,
   type TopicKey,
   type TopicLevel,
 } from "@/entities/level";
@@ -39,6 +44,8 @@ export type TypingHubMode = "keys" | "touch" | "inspector";
 
 export interface SessionState {
   activeTopic: TopicKey;
+  /** Раздел вкладки «Тест» (лаборатории), который открыт сейчас. */
+  labSection: LabSection;
   typingMode: TypingHubMode;
   topicIndices: Record<TopicKey, number>;
   completedLevelIds: string[];
@@ -62,6 +69,7 @@ export interface SessionState {
   summaryVisible: boolean;
 
   switchTopic: (topic: TopicKey) => void;
+  setLabSection: (section: LabSection) => void;
   setTypingMode: (mode: TypingHubMode) => void;
   goToLevel: (index: number) => void;
   ensureTimer: () => void;
@@ -115,13 +123,14 @@ export const SESSION_STORAGE_KEY = "bindlab-progress-v3";
 export const SESSION_STORAGE_VERSION = 5;
 
 const KNOWN_LEVEL_IDS = new Set(
-  TOPIC_ORDER.flatMap((t) => LEVELS_BY_TOPIC[t].map((l) => l.id))
+  ALL_TOPIC_KEYS.flatMap((t) => LEVELS_BY_TOPIC[t].map((l) => l.id))
 );
 
 export type PersistedSession = Partial<
   Pick<
     SessionState,
     | "activeTopic"
+    | "labSection"
     | "topicIndices"
     | "completedLevelIds"
     | "activityDates"
@@ -171,12 +180,15 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
   };
   delete state.summaryVisible;
 
-  if (!state.activeTopic || !TOPIC_ORDER.includes(state.activeTopic)) {
+  if (!state.activeTopic || !ALL_TOPIC_KEYS.includes(state.activeTopic)) {
     state.activeTopic = "typing";
   }
 
+  const parsedSection = LabSectionSchema.safeParse(state.labSection);
+  state.labSection = parsedSection.success ? parsedSection.data : "fixcode";
+
   const indices = { ...INITIAL_TOPIC_INDICES };
-  for (const topic of TOPIC_ORDER) {
+  for (const topic of ALL_TOPIC_KEYS) {
     const value = state.topicIndices?.[topic];
     const max = LEVELS_BY_TOPIC[topic].length - 1;
     indices[topic] =
@@ -215,6 +227,7 @@ export const useSessionStore = create<SessionState>()(
   persist(
     (set, get) => ({
       activeTopic: "typing",
+      labSection: "fixcode",
       typingMode: "keys",
       topicIndices: { ...INITIAL_TOPIC_INDICES },
       completedLevelIds: [],
@@ -244,6 +257,15 @@ export const useSessionStore = create<SessionState>()(
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
+        });
+      },
+
+      setLabSection: (section) => {
+        set({
+          labSection: section,
+          timerRunning: false,
+          levelHadMistake: false,
+          virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
         });
       },
 
@@ -359,7 +381,21 @@ export const useSessionStore = create<SessionState>()(
           return { allCompleted: false };
         }
 
-        if (nextCompleted.length >= TOTAL_ALL_LEVELS) {
+        if (isLabTopic(activeTopic)) {
+          // Лаборатория — вне основного курса: остаёмся в ней, итоги не показываем.
+          set({
+            completedLevelIds: nextCompleted,
+            activityDates: nextActivityDates,
+            combo: nextCombo,
+            maxCombo: nextMaxCombo,
+            levelHadMistake: false,
+            winStickyActive: false,
+            timerRunning: false,
+          });
+          return { allCompleted: false };
+        }
+
+        if (countMainCompleted(nextCompleted) >= TOTAL_ALL_LEVELS) {
           set({
             completedLevelIds: nextCompleted,
             activityDates: nextActivityDates,
@@ -546,6 +582,7 @@ export const useSessionStore = create<SessionState>()(
       }),
       partialize: (state) => ({
         activeTopic: state.activeTopic,
+        labSection: state.labSection,
         topicIndices: state.topicIndices,
         completedLevelIds: state.completedLevelIds,
         activityDates: state.activityDates,

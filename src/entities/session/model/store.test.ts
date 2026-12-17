@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { LEVELS_BY_TOPIC, TOPIC_ORDER } from "@/entities/level";
+import {
+  LEVELS_BY_TOPIC,
+  TOPIC_ORDER,
+  TOTAL_ALL_LEVELS,
+  countMainCompleted,
+} from "@/entities/level";
 import {
   remapLegacyTypingIndex,
   sanitizePersistedSession,
@@ -32,7 +37,9 @@ describe("completeLevel", () => {
     store.completeLevel(typing[0]);
     store.goToLevel(0);
     store.completeLevel(typing[0]);
-    expect(useSessionStore.getState().completedLevelIds).toEqual([typing[0].id]);
+    expect(useSessionStore.getState().completedLevelIds).toEqual([
+      typing[0].id,
+    ]);
   });
 
   it("после последнего уровня темы переключает на следующую незавершённую тему", () => {
@@ -161,7 +168,12 @@ describe("виртуальные модификаторы", () => {
 describe("resetAllProgress", () => {
   it("сбрасывает и рекорды теста скорости", () => {
     const store = useSessionStore.getState();
-    store.saveSpeedTestRecord("time-30", { wpm: 40, cpm: 200, cps: 3, accuracy: 98 });
+    store.saveSpeedTestRecord("time-30", {
+      wpm: 40,
+      cpm: 200,
+      cps: 3,
+      accuracy: 98,
+    });
     store.completeLevel(typing[0]);
     useSessionStore.getState().resetAllProgress();
     const state = useSessionStore.getState();
@@ -174,8 +186,17 @@ describe("resetAllProgress", () => {
 describe("saveSpeedTestRecord", () => {
   it("сохраняет только улучшенный результат", () => {
     const store = useSessionStore.getState();
-    expect(store.saveSpeedTestRecord("m", { wpm: 1, cpm: 100, cps: 1, accuracy: 90 })).toBe(true);
-    expect(store.saveSpeedTestRecord("m", { wpm: 1, cpm: 90, cps: 1, accuracy: 90 })).toBe(false);
+    expect(
+      store.saveSpeedTestRecord("m", {
+        wpm: 1,
+        cpm: 100,
+        cps: 1,
+        accuracy: 90,
+      }),
+    ).toBe(true);
+    expect(
+      store.saveSpeedTestRecord("m", { wpm: 1, cpm: 90, cps: 1, accuracy: 90 }),
+    ).toBe(false);
     expect(useSessionStore.getState().speedTestRecords.m.cpm).toBe(100);
   });
 });
@@ -251,7 +272,10 @@ describe("remapLegacyTypingIndex (курс «Печать» стал длинн�
     const result = sanitizePersistedSession({
       completedLevelIds: ["typ_touch_home", "typ_nav_del_tab", "removed_id"],
     });
-    expect(result.completedLevelIds).toEqual(["typ_touch_home", "typ_nav_del_tab"]);
+    expect(result.completedLevelIds).toEqual([
+      "typ_touch_home",
+      "typ_nav_del_tab",
+    ]);
     expect(result.completedLevelIds).not.toContain("typ_touch_left");
   });
 });
@@ -272,17 +296,17 @@ describe("модуль «Почини код» и старые сохранен�
     const max = LEVELS_BY_TOPIC.fixcode.length - 1;
     expect(
       sanitizePersistedSession({ topicIndices: { fixcode: 999 } }).topicIndices
-        ?.fixcode
+        ?.fixcode,
     ).toBe(max);
     expect(
       sanitizePersistedSession({ topicIndices: { fixcode: -4 } }).topicIndices
-        ?.fixcode
+        ?.fixcode,
     ).toBe(0);
   });
 
   it("активная тема fixcode допустима", () => {
     expect(
-      sanitizePersistedSession({ activeTopic: "fixcode" }).activeTopic
+      sanitizePersistedSession({ activeTopic: "fixcode" }).activeTopic,
     ).toBe("fixcode");
   });
 
@@ -293,5 +317,53 @@ describe("модуль «Почини код» и старые сохранен�
     const state = useSessionStore.getState();
     expect(state.completedLevelIds).toContain(levels[0].id);
     expect(state.topicIndices.fixcode).toBe(1);
+  });
+
+  it("fixcode вынесен из основного курса, но активная тема и прогресс сохраняются", () => {
+    expect(TOPIC_ORDER).not.toContain("fixcode");
+    const ids = LEVELS_BY_TOPIC.fixcode.map((l) => l.id);
+    const clean = sanitizePersistedSession({
+      activeTopic: "fixcode",
+      completedLevelIds: [typing[0].id, ...ids],
+    });
+    expect(clean.activeTopic).toBe("fixcode");
+    expect(clean.completedLevelIds).toHaveLength(ids.length + 1);
+    // в счётчик основного курса лабораторные уровни не попадают
+    expect(countMainCompleted(clean.completedLevelIds ?? [])).toBe(1);
+    expect(TOTAL_ALL_LEVELS).toBe(
+      TOPIC_ORDER.reduce((a, t) => a + LEVELS_BY_TOPIC[t].length, 0),
+    );
+  });
+
+  it("labSection проверяется и по умолчанию равен fixcode", () => {
+    expect(sanitizePersistedSession({}).labSection).toBe("fixcode");
+    expect(sanitizePersistedSession({ labSection: "bogus" }).labSection).toBe(
+      "fixcode",
+    );
+    expect(
+      sanitizePersistedSession({ labSection: "languages" }).labSection,
+    ).toBe("languages");
+  });
+
+  it("последний уровень лаборатории не открывает итоги и не уводит в курс", () => {
+    const levels = LEVELS_BY_TOPIC.fixcode;
+    const last = levels.length - 1;
+    useSessionStore.setState({
+      activeTopic: "fixcode",
+      topicIndices: {
+        ...useSessionStore.getState().topicIndices,
+        fixcode: last,
+      },
+    });
+    const result = useSessionStore.getState().completeLevel(levels[last]);
+    const state = useSessionStore.getState();
+    expect(result).toEqual({ allCompleted: false });
+    expect(state.activeTopic).toBe("fixcode");
+    expect(state.summaryVisible).toBe(false);
+  });
+
+  it("setLabSection переключает раздел", () => {
+    useSessionStore.getState().setLabSection("languages");
+    expect(useSessionStore.getState().labSection).toBe("languages");
   });
 });

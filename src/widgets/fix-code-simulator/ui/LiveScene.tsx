@@ -10,7 +10,12 @@ interface LiveSceneProps {
 }
 
 /** Живая сцена в изолированном iframe. Код обновляется на месте, без перезагрузки. */
-export function LiveScene({ iframeRef, code, showBoxes, focus }: LiveSceneProps) {
+export function LiveScene({
+  iframeRef,
+  code,
+  showBoxes,
+  focus,
+}: LiveSceneProps) {
   const apply = () =>
     syncScene(iframeRef.current?.contentDocument ?? null, {
       ...code,
@@ -31,7 +36,7 @@ export function LiveScene({ iframeRef, code, showBoxes, focus }: LiveSceneProps)
       sandbox={SCENE_SANDBOX}
       srcDoc={SCENE_SRCDOC}
       onLoad={apply}
-      className="h-[300px] w-full rounded-lg border border-border-subtle bg-white"
+      className="h-full min-h-0 w-full flex-1 bg-white"
     />
   );
 }

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { TopicLevelSchema } from "./schema";
 import { LEVEL_STEPS } from "./levelSteps";
-import { ALL_LEVELS, LEVELS_BY_TOPIC, TOPIC_ORDER, TOTAL_ALL_LEVELS } from "./levels";
+import {
+  ALL_LEVELS,
+  ALL_TOPIC_KEYS,
+  LEVELS_BY_TOPIC,
+  TOPIC_ORDER,
+  TOTAL_ALL_LEVELS,
+} from "./levels";
 
 describe("уровни", () => {
   it("соответствуют схеме zod", () => {
@@ -16,7 +22,7 @@ describe("уровни", () => {
   });
 
   it("в каждой теме порядок идёт подряд с 1", () => {
-    for (const topic of TOPIC_ORDER) {
+    for (const topic of ALL_TOPIC_KEYS) {
       const orders = LEVELS_BY_TOPIC[topic].map((l) => l.order);
       expect(orders).toEqual(orders.map((_, i) => i + 1));
     }
