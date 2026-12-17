@@ -224,16 +224,106 @@ function runOne(doc: Document, check: Check): string | null {
     case "gapAtLeast": {
       const els = qsa(doc, check.selector);
       if (els.length < 2) return `Нужно минимум два элемента ${check.selector}.`;
-      const rects = els.map(rectOf).sort((a, b) => a.left - b.left);
-      // Если элементы не в одной строке, отступ проверять рано: это сделает sameRow
-      if (overlapY(rects[0], rects[rects.length - 1]) <= 0) return null;
+      const vertical = check.axis === "y";
+      const rects = els
+        .map(rectOf)
+        .sort((a, b) => (vertical ? a.top - b.top : a.left - b.left));
+      // Если элементы стоят не на одной линии, отступ проверять рано: это сделают sameRow / stacked
+      const sameLine = vertical
+        ? Math.min(rects[0].right, rects[rects.length - 1].right) -
+            Math.max(rects[0].left, rects[rects.length - 1].left) >
+          0
+        : overlapY(rects[0], rects[rects.length - 1]) > 0;
+      if (!sameLine) return null;
       let smallest = Infinity;
       for (let i = 1; i < rects.length; i += 1) {
-        smallest = Math.min(smallest, rects[i].left - rects[i - 1].right);
+        smallest = Math.min(
+          smallest,
+          vertical
+            ? rects[i].top - rects[i - 1].bottom
+            : rects[i].left - rects[i - 1].right
+        );
       }
       return smallest + 0.5 >= check.px
         ? null
         : `Между элементами ${check.selector} отступ ${Math.max(0, Math.round(smallest))}px, а нужно не меньше ${check.px}px. Отступ между детьми задаёт gap у их родителя.`;
+    }
+
+    case "parentMatches": {
+      const els = qsa(doc, check.selector);
+      if (els.length === 0) return `Не найден элемент ${check.selector}.`;
+      for (const el of els) {
+        const parent = el.parentElement;
+        if (!parent?.matches(check.parent)) {
+          return `${describe(el)} лежит прямо в ${nameOf(parent, "корне страницы")}, а должен лежать в ${check.parent}.`;
+        }
+      }
+      return null;
+    }
+
+    case "centered": {
+      const el = qs(doc, check.selector);
+      const box = qs(doc, check.within);
+      if (!el) return `Не найден элемент ${check.selector}.`;
+      if (!box) return `Не найден элемент ${check.within}.`;
+      const r = rectOf(el);
+      const b = rectOf(box);
+      const tol = check.tolerance ?? 3;
+      const dx = r.left + r.width / 2 - (b.left + b.width / 2);
+      const dy = r.top + r.height / 2 - (b.top + b.height / 2);
+      if (Math.abs(dx) <= tol && Math.abs(dy) <= tol) return null;
+      const parts: string[] = [];
+      if (Math.abs(dx) > tol) parts.push(`по горизонтали на ${Math.round(Math.abs(dx))}px`);
+      if (Math.abs(dy) > tol) parts.push(`по вертикали на ${Math.round(Math.abs(dy))}px`);
+      return `${check.selector} смещён от центра ${check.within} ${parts.join(" и ")}. У flex по главной оси работает justify-content, по поперечной align-items.`;
+    }
+
+    case "fitsWithin": {
+      const els = qsa(doc, check.selector);
+      const box = qs(doc, check.within);
+      if (els.length === 0) return `Не найден элемент ${check.selector}.`;
+      if (!box) return `Не найден элемент ${check.within}.`;
+      const b = rectOf(box);
+      const out = els.filter((e) => {
+        const r = rectOf(e);
+        return r.right > b.right + 0.5 || r.left < b.left - 0.5;
+      });
+      return out.length === 0
+        ? null
+        : `${out.length} из ${els.length} элементов ${check.selector} выходят за край ${check.within}. Не влезающие должны переноситься на следующую строку.`;
+    }
+
+    case "widthRatio": {
+      const el = qs(doc, check.selector);
+      const box = qs(doc, check.within);
+      if (!el) return `Не найден элемент ${check.selector}.`;
+      if (!box) return `Не найден элемент ${check.within}.`;
+      const ratio = rectOf(el).width / Math.max(1, rectOf(box).width);
+      return ratio + 0.01 >= check.min
+        ? null
+        : `${check.selector} занимает ${Math.round(ratio * 100)}% ширины ${check.within}, а нужно хотя бы ${Math.round(check.min * 100)}%. Пусть он забирает свободное место: flex: 1 (или flex-grow: 1).`;
+    }
+
+    case "equalWidth": {
+      const els = qsa(doc, check.selector);
+      if (els.length < 2) return `Нужно минимум два элемента ${check.selector}.`;
+      const widths = els.map((e) => rectOf(e).width);
+      const spread = Math.max(...widths) - Math.min(...widths);
+      return spread <= (check.tolerance ?? 2)
+        ? null
+        : `Ширина ${check.selector} разная: от ${Math.round(Math.min(...widths))}px до ${Math.round(Math.max(...widths))}px, она зависит от содержимого. Раздели место поровну: flex: 1.`;
+    }
+
+    case "rowsAtLeast": {
+      const els = qsa(doc, check.selector);
+      if (els.length === 0) return `Не найден элемент ${check.selector}.`;
+      const tops: number[] = [];
+      for (const r of els.map(rectOf)) {
+        if (!tops.some((t) => Math.abs(t - r.top) < r.height / 2)) tops.push(r.top);
+      }
+      return tops.length >= check.min
+        ? null
+        : `Все ${check.selector} стоят в одной строке (рядов: ${tops.length}), а нужно не меньше ${check.min}. Не влезающие должны переноситься вниз: flex-wrap: wrap.`;
     }
 
     case "alignCenterY": {

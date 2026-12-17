@@ -97,6 +97,19 @@ describe("order и childrenCount", () => {
   });
 });
 
+describe("parentMatches", () => {
+  it("ловит ссылку прямо в списке и принимает ссылку в li", () => {
+    const bad = docOf(`<ul class="nav"><a class="link">A</a></ul>`);
+    expect(
+      failures(bad, [{ type: "parentMatches", selector: ".link", parent: "li" }])[0]
+    ).toMatch(/лежит прямо в ul\.nav, а должен лежать в li/);
+    const good = docOf(`<ul class="nav"><li><a class="link">A</a></li></ul>`);
+    expect(
+      failures(good, [{ type: "parentMatches", selector: ".link", parent: "li" }])
+    ).toEqual([]);
+  });
+});
+
 describe("describe", () => {
   it("даёт короткое имя с текстом", () => {
     const doc = docOf(`<li class="item big">Контакты</li>`);

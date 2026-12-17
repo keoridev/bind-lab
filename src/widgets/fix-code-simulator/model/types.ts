@@ -40,11 +40,50 @@ export const CheckSchema = z.discriminatedUnion("type", [
     type: z.literal("leftToRight"),
     selectors: z.array(z.string().min(1)).min(2),
   }),
-  /** Между соседями в ряду не меньше `px` пикселей. */
+  /** Между соседями не меньше `px` пикселей (по горизонтали, а с axis "y" — по вертикали). */
   z.object({
     type: z.literal("gapAtLeast"),
     selector: z.string().min(1),
     px: z.number().min(0),
+    axis: z.enum(["x", "y"]).optional(),
+  }),
+  /** Каждый `selector` лежит прямо в элементе, подходящем под `parent`. */
+  z.object({
+    type: z.literal("parentMatches"),
+    selector: z.string().min(1),
+    parent: z.string().min(1),
+  }),
+  /** Центр `selector` совпадает с центром `within` (с точностью `tolerance`). */
+  z.object({
+    type: z.literal("centered"),
+    selector: z.string().min(1),
+    within: z.string().min(1),
+    tolerance: z.number().min(0).optional(),
+  }),
+  /** Все `selector` целиком помещаются в `within` по горизонтали. */
+  z.object({
+    type: z.literal("fitsWithin"),
+    selector: z.string().min(1),
+    within: z.string().min(1),
+  }),
+  /** Ширина `selector` не меньше доли `min` (0–1) от ширины `within`. */
+  z.object({
+    type: z.literal("widthRatio"),
+    selector: z.string().min(1),
+    within: z.string().min(1),
+    min: z.number().min(0).max(1),
+  }),
+  /** Все `selector` одинаковой ширины. */
+  z.object({
+    type: z.literal("equalWidth"),
+    selector: z.string().min(1),
+    tolerance: z.number().min(0).optional(),
+  }),
+  /** Элементы `selector` занимают не меньше `min` строк. */
+  z.object({
+    type: z.literal("rowsAtLeast"),
+    selector: z.string().min(1),
+    min: z.number().int().min(1),
   }),
   /** Центры по вертикали совпадают с точностью `tolerance`. */
   z.object({

@@ -155,4 +155,94 @@ export const FIXCODE_SOLUTIONS: Record<string, Patch[]> = {
         })
       ),
   ],
+
+  fc_unclosed_tag: [
+    (code) => ({
+      ...code,
+      html: `<div class="cards">
+  <div class="card">Карточка 1</div>
+  <div class="card">Карточка 2</div>
+</div>`,
+    }),
+  ],
+  fc_p_ul: [
+    (code) => ({
+      ...code,
+      html: `<div class="note">Что взять с собой:
+  <ul class="list">
+    <li>Ноутбук</li>
+    <li>Зарядку</li>
+  </ul>
+</div>`,
+    }),
+  ],
+  fc_ul_links: [
+    (code) => ({
+      ...code,
+      html: `<ul class="nav">
+  <li><a class="link" href="#">Главная</a></li>
+  <li><a class="link" href="#">Курсы</a></li>
+  <li><a class="link" href="#">Контакты</a></li>
+</ul>`,
+    }),
+  ],
+  fc_column: [
+    (code) =>
+      replaceIn("css", "  display: flex;\n  gap: 12px;", "  display: flex;\n  flex-direction: column;\n  gap: 12px;")(code),
+    // grid тоже ставит детей друг под другом
+    (code) => replaceIn("css", "  display: flex;\n  gap: 12px;", "  display: grid;\n  gap: 12px;")(code),
+  ],
+  fc_center: [
+    (code) =>
+      replaceIn("css", "  display: flex;\n  height: 180px;", "  display: flex;\n  justify-content: center;\n  align-items: center;\n  height: 180px;")(code),
+    (code) =>
+      replaceIn("css", "  display: flex;\n  height: 180px;", "  display: grid;\n  place-items: center;\n  height: 180px;")(code),
+    (code) =>
+      replaceIn("css", "  border-radius: 50%;\n", "  border-radius: 50%;\n  margin: auto;\n")(code),
+  ],
+  fc_equal: [
+    (code) => replaceIn("css", ".plan {\n", ".plan {\n  flex: 1;\n")(code),
+    (code) =>
+      replaceIn(
+        "css",
+        "  display: flex;\n  gap: 10px;",
+        "  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 10px;"
+      )(code),
+  ],
+  fc_search: [
+    (code) => replaceIn("css", ".field {\n", ".field {\n  flex: 1;\n")(code),
+    (code) => replaceIn("css", ".field {\n", ".field {\n  flex-grow: 1;\n")(code),
+  ],
+  fc_wrap: [
+    (code) =>
+      replaceIn("css", ".tags {\n  display: flex;", ".tags {\n  display: flex;\n  flex-wrap: wrap;")(code),
+  ],
+  fc_product: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".photo {",
+        ".body { flex: 1; }\n.footer {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.photo {"
+      )(
+        replaceIn(
+          "css",
+          ".product {\n",
+          ".product {\n  display: flex;\n  gap: 12px;\n"
+        )({
+          ...code,
+          html: `<article class="product">
+  <div class="photo">IMG</div>
+  <div class="body">
+    <h3 class="title">Клавиатура K1</h3>
+    <p class="desc">Механическая, тихие переключатели.</p>
+    <div class="footer">
+      <span class="price">4 900 ₽</span>
+      <button class="buy">Купить</button>
+    </div>
+  </div>
+</article>`,
+        })
+      ),
+  ],
 };
+

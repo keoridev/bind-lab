@@ -36,10 +36,9 @@ describe("задачи «Почини код»", () => {
     }
   });
 
-  it("уровни собраны в этапы подряд, 8–10 задач", () => {
+  it("уровни собраны в этапы подряд, задач не меньше восьми", () => {
     const levels = LEVELS_BY_TOPIC.fixcode;
     expect(levels.length).toBeGreaterThanOrEqual(8);
-    expect(levels.length).toBeLessThanOrEqual(10);
     const stages = levels.map((l) => l.stageLabel);
     expect(stages).toEqual([...stages].sort());
   });
