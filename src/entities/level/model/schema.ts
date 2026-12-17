@@ -44,6 +44,11 @@ export const TopicLevelSchema = z.object({
   isExam: z.boolean().optional(),
   /** Минимальная точность (%) для зачёта экзамена */
   minAccuracy: z.number().int().min(50).max(100).optional(),
+  /**
+   * Ослабленные подсказки в обычном (не экзаменационном) уроке:
+   * "reduced" — подсвечен только палец, без нужной клавиши; "none" — без подсказок.
+   */
+  hintMode: z.enum(["reduced", "none"]).optional(),
   /** Минимальная скорость (Зн/мин) для зачёта экзамена */
   minCpm: z.number().int().min(0).optional(),
 });

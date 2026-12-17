@@ -1,5 +1,6 @@
 import { LEVEL_STEPS } from "./levelSteps";
 import type { TopicKey, TopicLevel } from "./schema";
+import { TOUCH_LEVELS } from "./touchLevels";
 
 export const TOPIC_META: Record<TopicKey, { title: string }> = {
   typing: { title: "Печать" },
@@ -20,7 +21,7 @@ export const TOPIC_ORDER: TopicKey[] = [
 ];
 
 const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
-  // ==================== ПЕЧАТЬ: РЕЖИМ 1 «ИЗУЧЕНИЕ КЛАВИШ» (11) ====================
+  // ==================== ПЕЧАТЬ: РЕЖИМ 1 «ИЗУЧЕНИЕ КЛАВИШ» (13) ====================
   {
     id: "typ_space",
     topic: "typing",
@@ -134,20 +135,35 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
       { id: "Digit1", label: "!" },
     ],
   },
+  // id typ_nav_del_tab / typ_nav_arrows_mods сохранены ради прогресса, хотя уроки стали уже.
   {
     id: "typ_nav_del_tab",
     topic: "typing",
     typingTrack: "keys",
     stageLabel: "Этап 3 · Навигация и управление",
     order: 9,
-    title: "Клавиши Delete, Tab и Esc",
-    desc: "Поочерёдно выполни три управляющих нажатия: отступ (Tab), удаление справа (Delete) и отмена (Esc).",
-    life: "Tab ускоряет заполнение форм, Delete стирает вперёд, а Esc закрывает лишние окна.",
-    comboLabel: "Tab · Delete · Esc",
+    title: "Клавиши Tab и Esc",
+    desc: "Нажми Tab, чтобы сделать отступ или перейти к следующему полю, и Esc, чтобы отменить действие.",
+    life: "Tab ускоряет заполнение форм, а Esc закрывает лишние окна и меню.",
+    comboLabel: "Tab · Esc",
     keys: [
       { id: "Tab", label: "Tab" },
-      { id: "Delete", label: "Del" },
       { id: "Escape", label: "Esc" },
+    ],
+  },
+  {
+    id: "typ_delete",
+    topic: "typing",
+    typingTrack: "keys",
+    stageLabel: "Этап 3 · Навигация и управление",
+    order: 10,
+    title: "Клавиша Delete",
+    desc: "Delete стирает символ справа от курсора, а Backspace — слева. Нажми их по очереди и почувствуй разницу.",
+    life: "Курсор стоит перед лишним словом, и Delete убирает его, не сдвигая курсор.",
+    comboLabel: "Delete · Backspace",
+    keys: [
+      { id: "Delete", label: "Del" },
+      { id: "Backspace", label: "Backspace" },
     ],
   },
   {
@@ -155,15 +171,31 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     topic: "typing",
     typingTrack: "keys",
     stageLabel: "Этап 3 · Навигация и управление",
-    order: 10,
-    title: "Стрелки, Ctrl и Alt",
-    desc: "Освой клавиши навигации стрелками (← → ↑ ↓) и главные модификаторы управления Ctrl и Alt.",
-    life: "Стрелки перемещают курсор без мыши, а Ctrl и Alt открывают десятки быстрых команд.",
-    comboLabel: "← → ↑ ↓ · Ctrl · Alt",
+    order: 11,
+    title: "Стрелки",
+    desc: "Освой клавиши навигации стрелками: ← → двигают курсор по строке, ↑ ↓ — между строками.",
+    life: "Стрелки перемещают курсор без мыши: можно быстро поправить слово в середине текста.",
+    comboLabel: "← → ↑ ↓",
     keys: [
       { id: "ArrowLeft", label: "←" },
       { id: "ArrowRight", label: "→" },
+      { id: "ArrowUp", label: "↑" },
+      { id: "ArrowDown", label: "↓" },
+    ],
+  },
+  {
+    id: "typ_nav_mods",
+    topic: "typing",
+    typingTrack: "keys",
+    stageLabel: "Этап 3 · Навигация и управление",
+    order: 12,
+    title: "Модификаторы Ctrl и Alt",
+    desc: "Ctrl и Alt сами ничего не печатают, но вместе с другими клавишами открывают десятки быстрых команд. Найди их и нажми по очереди.",
+    life: "Ctrl + C, Ctrl + V, Alt + Tab: все быстрые команды начинаются с этих клавиш.",
+    comboLabel: "Ctrl · Alt",
+    keys: [
       { id: "ctrl", label: "Ctrl" },
+      { id: "alt", label: "Alt" },
     ],
   },
   {
@@ -173,7 +205,7 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     stageLabel: "Этап 3 · Навигация и управление",
     isExam: true,
     minAccuracy: 92,
-    order: 11,
+    order: 13,
     title: "Итоговый экзамен по клавишам",
     desc: "Финальная проверка всего курса клавиш без подсказок: выполни серию управляющих клавиш и точный ввод.",
     life: "Подтверждает, что ты уверенно ориентируешься во всех функциональных клавишах.",
@@ -185,142 +217,8 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     ],
   },
 
-  // ==================== ПЕЧАТЬ: РЕЖИМ 2 «СЛЕПАЯ ПЕЧАТЬ» (8) ====================
-  {
-    id: "typ_touch_pos",
-    topic: "typing",
-    typingTrack: "touch",
-    stageLabel: "1 · Домашний ряд",
-    order: 12,
-    title: "Постановка рук: насечки А (F) и О (J)",
-    desc: "Нащупай выступы на клавишах «А» («F») и «О» («J»), положи указательные пальцы на них и напечатай серию.",
-    life: "Базовая позиция — якорь, который позволяет печатать вообще не глядя на клавиатуру.",
-    comboLabel: "А / О (F / J)",
-    keys: [
-      { id: "KeyF", label: "А / F" },
-      { id: "KeyJ", label: "О / J" },
-    ],
-  },
-  {
-    id: "typ_touch_home",
-    topic: "typing",
-    typingTrack: "touch",
-    stageLabel: "1 · Домашний ряд",
-    order: 13,
-    title: "Домашний ряд: ФЫВА ОЛДЖ",
-    desc: "Подключи все восемь пальцев на домашнем ряду: левая рука «Ф Ы В А», правая — «О Л Д Ж».",
-    life: "На домашнем ряду находится около трети всех букв, которые мы печатаем каждый день.",
-    comboLabel: "ФЫВА ОЛДЖ",
-    keys: [
-      { id: "KeyA", label: "Ф / A" },
-      { id: "KeyS", label: "Ы / S" },
-      { id: "KeyD", label: "В / D" },
-      { id: "KeyF", label: "А / F" },
-    ],
-  },
-  {
-    id: "typ_exam_home",
-    topic: "typing",
-    typingTrack: "touch",
-    stageLabel: "1 · Домашний ряд",
-    isExam: true,
-    minAccuracy: 94,
-    minCpm: 60,
-    order: 14,
-    title: "Экзамен: Домашний ряд",
-    desc: "Напечатай слова из домашнего ряда без подсказок пальцев. Для зачёта: точность от 94% и темп от 60 Зн/мин.",
-    life: "Проверяет автоматизм базового ряда перед переходом к верхнему.",
-    comboLabel: "Зачёт ≥ 94%",
-    keys: [
-      { id: "KeyF", label: "А / F" },
-      { id: "KeyJ", label: "О / J" },
-    ],
-  },
-  {
-    id: "typ_touch_top",
-    topic: "typing",
-    typingTrack: "touch",
-    stageLabel: "2 · Верхний ряд",
-    order: 15,
-    title: "Верхний ряд: ЙЦУКЕН ГШЩЗ",
-    desc: "Тянись пальцами вверх от домашнего ряда и сразу возвращай их обратно на исходную линию.",
-    life: "Возврат пальца на домашний ряд не даёт рукам сбиться при быстрой печати.",
-    comboLabel: "ЙЦУКЕН ГШЩЗ",
-    keys: [
-      { id: "KeyQ", label: "Й / Q" },
-      { id: "KeyW", label: "Ц / W" },
-      { id: "KeyE", label: "У / E" },
-      { id: "KeyR", label: "К / R" },
-    ],
-  },
-  {
-    id: "typ_exam_top",
-    topic: "typing",
-    typingTrack: "touch",
-    stageLabel: "2 · Верхний ряд",
-    isExam: true,
-    minAccuracy: 94,
-    minCpm: 75,
-    order: 16,
-    title: "Экзамен: Верхний ряд",
-    desc: "Напечатай слова с домашним и верхним рядами без подсказок. Для зачёта: точность от 94% и от 75 Зн/мин.",
-    life: "Закрепляет быстрый переход между двумя самыми частыми рядами букв.",
-    comboLabel: "Зачёт ≥ 94%",
-    keys: [
-      { id: "KeyR", label: "К / R" },
-      { id: "KeyJ", label: "О / J" },
-    ],
-  },
-  {
-    id: "typ_touch_bottom",
-    topic: "typing",
-    typingTrack: "touch",
-    stageLabel: "3 · Нижний ряд и тексты",
-    order: 17,
-    title: "Нижний ряд: ЯЧСМИТ ЬБЮ",
-    desc: "Опускай нужный палец на нижний ряд и сразу возвращай его на домашнюю клавишу.",
-    life: "Завершает освоение всех трёх буквенных рядов десятипальцевым методом.",
-    comboLabel: "ЯЧСМИТ ЬБЮ",
-    keys: [
-      { id: "KeyZ", label: "Я / Z" },
-      { id: "KeyX", label: "Ч / X" },
-      { id: "KeyC", label: "С / C" },
-      { id: "KeyV", label: "М / V" },
-    ],
-  },
-  {
-    id: "typ_touch_full",
-    topic: "typing",
-    typingTrack: "touch",
-    stageLabel: "3 · Нижний ряд и тексты",
-    order: 18,
-    title: "Все ряды и связные тексты",
-    desc: "Напечатай осмысленный текст со всеми рядами, заглавными буквами и знаками препинания.",
-    life: "Полноценная слепая печать для сочинений, кода, писем и запросов нейросети.",
-    comboLabel: "Все ряды",
-    keys: [
-      { id: "KeyF", label: "А / F" },
-      { id: "Space", label: "Пробел" },
-    ],
-  },
-  {
-    id: "typ_exam_speed",
-    topic: "typing",
-    typingTrack: "touch",
-    stageLabel: "3 · Нижний ряд и тексты",
-    isExam: true,
-    minAccuracy: 94,
-    minCpm: 90,
-    order: 19,
-    title: "Финальный тест скорости и точности",
-    desc: "Итоговый контрольный текст без подсказок пальцев. Для зачёта: точность от 94% и скорость от 90 Зн/мин.",
-    life: "Подтверждает уверенный навык слепой печати на реальной скорости.",
-    comboLabel: "Финал · ≥ 94%",
-    keys: [
-      { id: "Space", label: "Пробел" },
-      { id: "Enter", label: "Enter" },
-    ],
-  },
+  // ==================== ПЕЧАТЬ: РЕЖИМ 2 «СЛЕПАЯ ПЕЧАТЬ» (23) — см. touchLevels.ts ====================
+  ...TOUCH_LEVELS,
 
   // ==================== БЛОКНОТ (33) ====================
   {

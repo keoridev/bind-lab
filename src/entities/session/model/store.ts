@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
+  LEGACY_TYPING_IDS_V4,
   LEVELS_BY_TOPIC,
   TOPIC_ORDER,
   TOTAL_ALL_LEVELS,
@@ -110,7 +111,7 @@ const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
 /** Ключ localStorage, под которым хранится прогресс. */
 export const SESSION_STORAGE_KEY = "bindlab-progress-v3";
 /** Версия формы сохранённого состояния; повышать при изменении структуры. */
-export const SESSION_STORAGE_VERSION = 4;
+export const SESSION_STORAGE_VERSION = 5;
 
 const KNOWN_LEVEL_IDS = new Set(
   TOPIC_ORDER.flatMap((t) => LEVELS_BY_TOPIC[t].map((l) => l.id))
@@ -135,6 +136,28 @@ export type PersistedSession = Partial<
     | "mascotEnabled"
   >
 >;
+
+/**
+ * До версии 5 курс «Печать» был короче, а `topicIndices.typing` — это позиция в списке.
+ * Переводим старую позицию в новую по id урока, чтобы пользователь остался на том же уроке.
+ */
+export function remapLegacyTypingIndex(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const state = raw as PersistedSession;
+  const oldIdx = state.topicIndices?.typing;
+  if (typeof oldIdx !== "number" || !Number.isInteger(oldIdx)) return raw;
+  const legacyId = LEGACY_TYPING_IDS_V4[oldIdx];
+  const newIdx = legacyId
+    ? LEVELS_BY_TOPIC.typing.findIndex((l) => l.id === legacyId)
+    : -1;
+  return {
+    ...state,
+    topicIndices: {
+      ...state.topicIndices,
+      typing: newIdx >= 0 ? newIdx : 0,
+    },
+  };
+}
 
 /**
  * Приводит сохранённое состояние к актуальному набору уровней:
@@ -512,8 +535,10 @@ export const useSessionStore = create<SessionState>()(
     {
       name: SESSION_STORAGE_KEY,
       version: SESSION_STORAGE_VERSION,
-      migrate: (persisted) =>
-        sanitizePersistedSession(persisted) as SessionState,
+      migrate: (persisted, version) =>
+        sanitizePersistedSession(
+          version < 5 ? remapLegacyTypingIndex(persisted) : persisted
+        ) as SessionState,
       merge: (persisted, current) => ({
         ...current,
         ...sanitizePersistedSession(persisted),

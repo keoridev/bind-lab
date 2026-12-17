@@ -335,15 +335,27 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     ru: "Привет, Анна! Тест 5: готово?",
     en: "Hello, Anna! Test 5: ready?",
   },
+  // id typ_nav_del_tab / typ_nav_arrows_mods сохранены ради прогресса пользователей.
   typ_nav_del_tab: {
     ru: "ок",
     en: "ok",
     mode: "key_sequence",
     sequence: [
       { code: "Tab", label: "Tab", prompt: "Сделай отступ клавишей Tab", finger: "lp" },
-      { code: "Delete", label: "Delete", prompt: "Удали символ справа клавишей Delete (Del)", finger: "rp" },
       { code: "Escape", label: "Esc", prompt: "Закрой диалог отмены клавишей Esc", finger: "lp" },
       { code: "Tab", label: "Tab", prompt: "Перейди к следующему полю через Tab", finger: "lp" },
+      { code: "Escape", label: "Esc", prompt: "Отмени действие клавишей Esc", finger: "lp" },
+    ],
+  },
+  typ_delete: {
+    ru: "ок",
+    en: "ok",
+    mode: "key_sequence",
+    sequence: [
+      { code: "Delete", label: "Delete", prompt: "Удали символ справа от курсора клавишей Delete (Del)", finger: "rp" },
+      { code: "Backspace", label: "Backspace", prompt: "Удали символ слева от курсора клавишей Backspace", finger: "rp" },
+      { code: "Delete", label: "Delete", prompt: "Снова удали символ справа клавишей Delete", finger: "rp" },
+      { code: "Backspace", label: "Backspace", prompt: "Снова удали символ слева клавишей Backspace", finger: "rp" },
     ],
   },
   typ_nav_arrows_mods: {
@@ -355,8 +367,17 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
       { code: "ArrowLeft", label: "←", prompt: "Верни курсор влево стрелкой ←", finger: "rm" },
       { code: "ArrowUp", label: "↑", prompt: "Поднимись на строку выше стрелкой ↑", finger: "rr" },
       { code: "ArrowDown", label: "↓", prompt: "Опустись на строку ниже стрелкой ↓", finger: "rr" },
+    ],
+  },
+  typ_nav_mods: {
+    ru: "ок",
+    en: "ok",
+    mode: "key_sequence",
+    sequence: [
       { code: "ControlLeft", altCodes: ["ControlRight"], label: "Ctrl", prompt: "Нажми модификатор Ctrl", finger: "lp" },
       { code: "AltLeft", altCodes: ["AltRight"], label: "Alt", prompt: "Нажми модификатор Alt", finger: "thumb" },
+      { code: "ControlLeft", altCodes: ["ControlRight"], label: "Ctrl", prompt: "Ещё раз нажми Ctrl", finger: "lp" },
+      { code: "AltLeft", altCodes: ["AltRight"], label: "Alt", prompt: "Ещё раз нажми Alt", finger: "thumb" },
     ],
   },
   typ_exam_keys_3: {
@@ -374,33 +395,104 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
   },
 
   // ===== РЕЖИМ 2: СЛЕПАЯ ПЕЧАТЬ =====
+  // Тексты каждого урока используют только буквы, уже изученные к этому шагу.
+  // 1 · Домашний ряд
   typ_touch_pos: {
     ru: "аоао оаоа ао оа аоа оао",
     en: "fjfj jfjf fj jf fjf jfj",
   },
+  typ_touch_left: {
+    ru: "фыва фыва аывф вафы фава аыфв ваыф",
+    en: "asdf asdf fdsa dasf fads fsda sdaf",
+  },
+  typ_touch_right: {
+    ru: "олдж олдж жлдо джло ждол лоджд",
+    en: "jkl; jkl; ;lkj lj;k kl;j jk;l l;kj",
+  },
   typ_touch_home: {
-    ru: "фыва олдж фыва олдж фасад алло дала",
+    ru: "фыва олдж фыва олдж алло дала вода",
     en: "asdf jkl; asdf jkl; fall sad lad ask",
   },
+  typ_touch_gh: {
+    ru: "пр рп пара фара жара дыра лапа вал дар пол лад",
+    en: "gh hg flag glad hall dash flash salad half gash",
+  },
   typ_exam_home: {
-    ru: "фасад алло дала лава жажда овал вода",
+    ru: "фара пара жара дыра лапа вал дар пол лад алло",
     en: "fall flask dad sad lad ask all dad",
   },
+
+  // 2 · Верхний ряд
+  typ_touch_top_l: {
+    ru: "йцуке екуцй цуйке укол кофе удар лук куда",
+    en: "qwert trewq wert red tree dew fat gate",
+  },
+  typ_touch_top_r: {
+    ru: "нгшщз зщшгн гора зола шарф нога",
+    en: "yuiop poiuy pull oil hoop pool",
+  },
   typ_touch_top: {
-    ru: "йцукен гшщз код экран урок кибер игра",
-    en: "qwerty uiop code power input query work",
+    ru: "йцукенгшщз урок гора зола шарф угол шорох кофе нога",
+    en: "qwertyuiop power poetry prefer opera outer ready quite",
   },
   typ_exam_top: {
-    ru: "урок кибер экран код игра куратор проект",
-    en: "power query write route topic editor type",
+    ru: "порог дрова загар укол шорох зола угол лопух",
+    en: "power query write route proud editor type",
+  },
+
+  // 3 · Нижний ряд
+  typ_touch_bottom_l: {
+    ru: "ячсм мсчя смяч сом сама мама чаша",
+    en: "zxcv vcxz xczv cad cask vase zeal dock",
+  },
+  typ_touch_bottom_r: {
+    ru: "итьбю юбьти тьби бить быть тип лить",
+    en: "bnm,. .,mnb bnm mnb man bank band",
   },
   typ_touch_bottom: {
-    ru: "ячсмит ьбю мяч время мысль быстрый путь",
+    ru: "ячсмитьбю мяч время мысль быстрый путь",
     en: "zxcvbnm zebra cabin mixer next move box",
   },
+  typ_exam_bottom: {
+    ru: "мясо часы быстро минута тюбик сменить мысль ячмень",
+    en: "zinc exam mixer cabin zebra climb movie bunch",
+  },
+
+  // 4 · Регистр, знаки и цифры
+  typ_touch_caps: {
+    ru: "Анна Олег Мария Иван Ольга Денис Вера",
+    en: "Anna Max Mia Ivan Olga Dan Vera",
+  },
+  typ_touch_punct: {
+    ru: "Да. Нет, да! Кто? Вот: тут; там.",
+    en: "Yes. No, yes! Who? Here: now; then.",
+  },
+  typ_touch_brackets: {
+    ru: 'Он сказал: "Привет" (громко) - и ушел.',
+    en: `He said: "Hi" (loudly), it's - fine.`,
+  },
+  typ_touch_digits: {
+    ru: "Тест 15, урок 20 и 3-й этап: 7 из 10 (70%).",
+    en: "Test 15, lesson 20 and step 3: 7 of 10 (70%).",
+  },
+
+  // 5 · Практика и тексты
   typ_touch_full: {
     ru: "Быстрая слепая печать экономит время на учебе и в проектах.",
     en: "Quick touch typing saves time during study and coding projects.",
+  },
+  typ_touch_prompt: {
+    ru: 'Напиши краткий план урока по теме "Погода" для 5 класса.\nОбъясни простыми словами: что такое переменная?',
+    en: 'Write a short lesson plan on "Weather" for grade 5.\nExplain in simple words: what is a variable?',
+  },
+  typ_touch_code: {
+    ru: "const sum = (a, b) => a + b;\nconsole.log(sum(2, 3));",
+    en: "const sum = (a, b) => a + b;\nconsole.log(sum(2, 3));",
+    forcedLayout: "EN",
+  },
+  typ_touch_blind: {
+    ru: "Слепая печать - это когда пальцы знают, где какая буква, а глаза смотрят на экран.",
+    en: "Touch typing means your fingers know where every key is while your eyes stay on the screen.",
   },
   typ_exam_speed: {
     ru: "Навык слепой печати помогает думать о задаче, а не искать глазами буквы на клавиатуре.",

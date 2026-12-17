@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { LEVELS_BY_TOPIC, TOPIC_ORDER } from "@/entities/level";
 import {
+  remapLegacyTypingIndex,
   sanitizePersistedSession,
   SESSION_STORAGE_KEY,
   useSessionStore,
@@ -215,5 +216,42 @@ describe("sanitizePersistedSession", () => {
   it("переживает мусор вместо состояния", () => {
     expect(sanitizePersistedSession(null)).toEqual({});
     expect(sanitizePersistedSession("oops")).toEqual({});
+  });
+});
+
+describe("remapLegacyTypingIndex (курс «Печать» стал длиннее)", () => {
+  const idxOf = (id: string) => typing.findIndex((l) => l.id === id);
+
+  it("переносит старую позицию на тот же урок по id", () => {
+    // в старой версии индекс 12 — это typ_touch_home
+    const result = remapLegacyTypingIndex({
+      topicIndices: { typing: 12, notepad: 3 },
+    }) as { topicIndices: { typing: number; notepad: number } };
+    expect(result.topicIndices.typing).toBe(idxOf("typ_touch_home"));
+    expect(result.topicIndices.notepad).toBe(3);
+  });
+
+  it("последний старый урок остаётся последним финальным экзаменом", () => {
+    const result = remapLegacyTypingIndex({
+      topicIndices: { typing: 18 },
+    }) as { topicIndices: { typing: number } };
+    expect(result.topicIndices.typing).toBe(idxOf("typ_exam_speed"));
+  });
+
+  it("не падает на мусоре и выходе за пределы", () => {
+    expect(remapLegacyTypingIndex(null)).toBeNull();
+    expect(remapLegacyTypingIndex({})).toEqual({});
+    const r = remapLegacyTypingIndex({ topicIndices: { typing: 999 } }) as {
+      topicIndices: { typing: number };
+    };
+    expect(r.topicIndices.typing).toBe(0);
+  });
+
+  it("пройденные старые уроки сохраняются, а новые остаются непройденными", () => {
+    const result = sanitizePersistedSession({
+      completedLevelIds: ["typ_touch_home", "typ_nav_del_tab", "removed_id"],
+    });
+    expect(result.completedLevelIds).toEqual(["typ_touch_home", "typ_nav_del_tab"]);
+    expect(result.completedLevelIds).not.toContain("typ_touch_left");
   });
 });

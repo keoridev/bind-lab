@@ -18,7 +18,12 @@ import type { TopicLevel } from "@/entities/level";
 import { useSessionStore, type TypingHubMode } from "@/entities/session";
 import { cn, soundSynth } from "@/shared/lib";
 import { FINGER_ZONE_STORAGE_KEY, getActiveFingers } from "../model/fingers";
-import { lookupKeyEncyclopedia } from "../model/keyEncyclopedia";
+import {
+  type KeyFilterId,
+  lookupKeyEncyclopedia,
+  matchesKeyFilter,
+  searchKeyCodes,
+} from "../model/keyEncyclopedia";
 import {
   type ExpectedKeyHint,
   FINGER_META,
@@ -30,6 +35,7 @@ import {
   type VirtualKeyDef,
 } from "../model/typingData";
 import { HandsGuide } from "./HandsGuide";
+import { KeyFinder } from "./KeyFinder";
 import { SpeedTestView } from "./SpeedTestView";
 
 const KEY_NAMES: Record<string, string> = {
@@ -134,7 +140,9 @@ export function TypingSimulator({
   const targetText = activeLayout === "RU" ? exercise.ru : exercise.en;
 
   const isExamLevel = Boolean(level.isExam);
-  const hideHints = examMode || isExamLevel;
+  const hideHints = examMode || isExamLevel || level.hintMode === "none";
+  // «Ослабленная» подсказка: рука и палец видны, а нужная клавиша — нет.
+  const reducedHints = !hideHints && level.hintMode === "reduced";
 
   // Состояние текущего упражнения
   const [cursorIndex, setCursorIndex] = useState(0);
@@ -152,6 +160,8 @@ export function TypingSimulator({
   );
   const [capsLockActive, setCapsLockActive] = useState(false);
   const [inspectedCode, setInspectedCode] = useState<string>("Space");
+  const [keyFilter, setKeyFilter] = useState<KeyFilterId>("all");
+  const [keyQuery, setKeyQuery] = useState("");
   const [selectedShortcutIdx, setSelectedShortcutIdx] = useState<number | null>(
     null
   );
@@ -546,6 +556,21 @@ export function TypingSimulator({
     [inspectedCode, selectedLayout]
   );
 
+  // Клавиши, подходящие под фильтр категории и поисковый запрос
+  const matchingCodes = useMemo(() => {
+    const found = searchKeyCodes(keyQuery, selectedLayout);
+    return new Set(
+      [...found].filter((code) => matchesKeyFilter(code, keyFilter))
+    );
+  }, [keyQuery, keyFilter, selectedLayout]);
+  const isKeyFiltering = keyFilter !== "all" || keyQuery.trim() !== "";
+
+  const pickInspectedKey = (code: string) => {
+    setInspectedCode(code);
+    setSelectedShortcutIdx(null);
+    soundSynth.playKeyClick();
+  };
+
   const activeShortcut =
     typingMode === "inspector" && selectedShortcutIdx !== null
       ? (encyclopediaEntry.shortcuts[selectedShortcutIdx] ?? null)
@@ -566,7 +591,7 @@ export function TypingSimulator({
         [encyclopediaEntry.finger]: keyLabel(inspectedCode, selectedLayout),
       };
     }
-    if (hideHints) return {};
+    if (hideHints || reducedHints) return {};
     return fingerKeyLabels(expectedHint, activeLayout);
   }, [
     typingMode,
@@ -574,6 +599,7 @@ export function TypingSimulator({
     inspectedCode,
     selectedLayout,
     hideHints,
+    reducedHints,
     expectedHint,
     activeLayout,
   ]);
@@ -597,7 +623,7 @@ export function TypingSimulator({
       }
       return false;
     }
-    if (hideHints || !expectedHint) return false;
+    if (hideHints || reducedHints || !expectedHint) return false;
     if (key.code === expectedHint.code) return true;
     if (expectedHint.needsShift && expectedHint.shiftCode === key.code) {
       return true;
@@ -749,6 +775,17 @@ export function TypingSimulator({
           {/* ===== ЦЕНТРАЛЬНАЯ ОБЛАСТЬ ===== */}
           {typingMode === "inspector" ? (
             /* РЕЖИМ 3: Интерактивный справочник «Что за клавиша?» */
+            <>
+            <KeyFinder
+              filter={keyFilter}
+              onFilterChange={setKeyFilter}
+              query={keyQuery}
+              onQueryChange={setKeyQuery}
+              layout={selectedLayout}
+              matchingCodes={matchingCodes}
+              selectedCode={inspectedCode}
+              onPick={pickInspectedKey}
+            />
             <div className="grid grid-cols-1 gap-3.5 rounded-xl border border-border-subtle bg-bg-card p-4 lg:grid-cols-[1.25fr_1fr]">
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -843,6 +880,7 @@ export function TypingSimulator({
                 </div>
               </div>
             </div>
+            </>
           ) : examOutcome ? (
             /* Итоговая карточка экзамена (Зачёт / Пересдача) */
             <div
@@ -1056,6 +1094,7 @@ export function TypingSimulator({
                       typingMode !== "inspector" &&
                       showFingerZones &&
                       !hideHints &&
+                      !reducedHints &&
                       !target &&
                       !pressed;
 
@@ -1074,6 +1113,10 @@ export function TypingSimulator({
                           "relative flex h-9 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-semibold transition-all select-none sm:h-10",
                           key.widthClass ?? "w-9 sm:w-10",
                           typingMode === "inspector" && "cursor-pointer",
+                          typingMode === "inspector" &&
+                            isKeyFiltering &&
+                            !matchingCodes.has(key.code) &&
+                            "opacity-30",
                           pressed &&
                             "translate-y-[1px] border-text-primary bg-text-primary text-bg-card",
                           !pressed &&

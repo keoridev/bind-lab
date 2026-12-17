@@ -391,3 +391,100 @@ export function lookupKeyEncyclopedia(
     ],
   };
 }
+
+// ===== Фильтры и поиск для вкладки «Что за клавиша?» =====
+
+export type KeyFilterId =
+  | "all"
+  | "basic"
+  | "modifiers"
+  | "navigation"
+  | "editing";
+
+export const KEY_FILTERS: { id: KeyFilterId; label: string }[] = [
+  { id: "all", label: "Все" },
+  { id: "basic", label: "Базовые и ввод" },
+  { id: "modifiers", label: "Модификаторы" },
+  { id: "navigation", label: "Навигация" },
+  { id: "editing", label: "Редактирование" },
+];
+
+/** К какой категории фильтра относится клавиша (кроме «Все»). */
+export function keyFilterOf(code: string): Exclude<KeyFilterId, "all"> {
+  if (
+    code.startsWith("Shift") ||
+    code.startsWith("Control") ||
+    code.startsWith("Alt") ||
+    code === "CapsLock"
+  ) {
+    return "modifiers";
+  }
+  if (code.startsWith("Arrow") || code === "Tab" || code === "Escape") {
+    return "navigation";
+  }
+  if (code === "Backspace" || code === "Delete") return "editing";
+  return "basic";
+}
+
+export function matchesKeyFilter(code: string, filter: KeyFilterId): boolean {
+  return filter === "all" || keyFilterOf(code) === filter;
+}
+
+function normalizeSearch(text: string): string {
+  return text.toLowerCase().replace(/ё/g, "е");
+}
+
+/** Слова запроса: «ctrl+c» и «Ctrl C» дают одни и те же токены. */
+export function searchTokens(query: string): string[] {
+  return normalizeSearch(query).split(/[\s+]+/).filter(Boolean);
+}
+
+function words(text: string): string[] {
+  return normalizeSearch(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+/** Каждое слово запроса — это начало отдельного слова из `parts` (по разным словам). */
+function tokensMatchParts(tokens: string[], parts: string[]): boolean {
+  const free = [...parts];
+  for (const token of tokens) {
+    const i = free.findIndex((part) => part.startsWith(token));
+    if (i < 0) return false;
+    free.splice(i, 1);
+  }
+  return true;
+}
+
+/**
+ * Коды клавиш, подходящие под запрос: ищем по началу слов в названии, коде
+ * и категории, а также по частям сочетаний из справочника («ctrl+c» найдёт
+ * только C, а не все клавиши, у которых есть сочетание с Ctrl).
+ * Пустой запрос подходит всем клавишам.
+ */
+export function searchKeyCodes(
+  query: string,
+  layout: TypingLayout
+): Set<string> {
+  const tokens = searchTokens(query);
+  const result = new Set<string>();
+  for (const key of ALL_KEYS) {
+    if (tokens.length === 0) {
+      result.add(key.code);
+      continue;
+    }
+    const entry = lookupKeyEncyclopedia(key.code, layout);
+    const ownWords = words(
+      [entry.title, entry.code, entry.category, key.ru, key.en].join(" ")
+    );
+    const byName = tokensMatchParts(tokens, ownWords);
+    const byCombo =
+      tokens.length > 1 &&
+      entry.shortcuts.some((s) => tokensMatchParts(tokens, words(s.combo)));
+    const bySingleCombo =
+      tokens.length === 1 &&
+      entry.shortcuts.some((s) =>
+        words(s.combo).some((w) => w.startsWith(tokens[0]))
+      );
+    if (byName || byCombo || bySingleCombo) result.add(key.code);
+  }
+  return result;
+}

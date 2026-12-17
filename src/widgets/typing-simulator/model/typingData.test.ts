@@ -21,4 +21,59 @@ describe("упражнения печати", () => {
       }
     }
   });
+
+  it("уроки слепой печати используют только уже изученные буквы", () => {
+    const HOME_RU = "фывапролджэ";
+    const HOME_EN = "asdfghjkl;'";
+    const TOP_RU = "йцукенгшщзхъ";
+    const TOP_EN = "qwertyuiop[]";
+    const BOTTOM_RU = "ячсмитьбю";
+    const BOTTOM_EN = "zxcvbnm,.";
+    const allowed: Record<string, [string, string]> = {
+      typ_touch_left: ["фыва", "asdf"],
+      typ_touch_right: ["олдж", "jkl;"],
+      typ_touch_home: [HOME_RU, HOME_EN],
+      typ_touch_gh: [HOME_RU, HOME_EN],
+      typ_exam_home: [HOME_RU, HOME_EN],
+      typ_touch_top_l: [HOME_RU + "йцуке", HOME_EN + "qwert"],
+      typ_touch_top_r: [HOME_RU + "нгшщз", HOME_EN + "yuiop"],
+      typ_touch_top: [HOME_RU + TOP_RU, HOME_EN + TOP_EN],
+      typ_exam_top: [HOME_RU + TOP_RU, HOME_EN + TOP_EN],
+      typ_touch_bottom_l: [HOME_RU + TOP_RU + "ячсм", HOME_EN + TOP_EN + "zxcv"],
+      typ_touch_bottom_r: [HOME_RU + TOP_RU + BOTTOM_RU, HOME_EN + TOP_EN + BOTTOM_EN],
+    };
+    for (const [id, [ru, en]] of Object.entries(allowed)) {
+      const ex = TYPING_EXERCISES[id];
+      for (const ch of ex.ru.replace(/ /g, "")) {
+        expect(ru, `${id} RU «${ch}»`).toContain(ch);
+      }
+      for (const ch of ex.en.replace(/ /g, "")) {
+        expect(en, `${id} EN «${ch}»`).toContain(ch);
+      }
+    }
+  });
+
+  it("у экзаменов есть пороги, а у уроков с ослабленной подсказкой их нет", () => {
+    for (const level of LEVELS_BY_TOPIC.typing) {
+      if (level.isExam) {
+        expect(level.minAccuracy, level.id).toBeDefined();
+      }
+      if (level.hintMode) {
+        expect(level.isExam, level.id).toBeFalsy();
+      }
+    }
+  });
+
+  it("курс слепой печати разбит на этапы с небольшими шагами", () => {
+    const touch = LEVELS_BY_TOPIC.typing.filter((l) => l.typingTrack === "touch");
+    expect(touch.length).toBeGreaterThanOrEqual(16);
+    const stages = new Map<string, number>();
+    for (const l of touch) {
+      stages.set(l.stageLabel ?? "", (stages.get(l.stageLabel ?? "") ?? 0) + 1);
+    }
+    expect(stages.size).toBe(5);
+    // этапы идут подряд, без перемешивания
+    const order = touch.map((l) => l.stageLabel);
+    expect(order).toEqual([...order].sort());
+  });
 });
