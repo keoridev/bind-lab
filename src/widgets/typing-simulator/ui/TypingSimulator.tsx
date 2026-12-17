@@ -7,6 +7,7 @@ import {
   Gauge,
   Hand,
   HelpCircle,
+  Lightbulb,
   Keyboard,
   Palette,
   RotateCcw,
@@ -34,6 +35,7 @@ import {
   type TypingLayout,
   type VirtualKeyDef,
 } from "../model/typingData";
+import { getExamAdvice } from "../model/examAdvice";
 import { HandsGuide } from "./HandsGuide";
 import { KeyFinder } from "./KeyFinder";
 import { SpeedTestView } from "./SpeedTestView";
@@ -944,6 +946,26 @@ export function TypingSimulator({
                   Ошибок: <strong>{examOutcome.errors}</strong>
                 </span>
               </div>
+
+              {!examOutcome.passed && (
+                <div
+                  role="note"
+                  className="w-full max-w-xl rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-left"
+                >
+                  <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-warning">
+                    <Lightbulb className="h-4 w-4" />
+                    <span>Что делать, чтобы сдать</span>
+                  </div>
+                  <ul className="flex list-disc flex-col gap-1 pl-4 text-[13px] leading-snug text-text-primary">
+                    {getExamAdvice(examOutcome, {
+                      typingTrack: level.typingTrack,
+                      isSequence: exercise.mode === "key_sequence",
+                    }).map((tip) => (
+                      <li key={tip}>{tip}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {!examOutcome.passed && (
                 <button
