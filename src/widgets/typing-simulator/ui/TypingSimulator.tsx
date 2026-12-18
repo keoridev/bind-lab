@@ -4,6 +4,7 @@ import {
   Award,
   Check,
   CheckCircle2,
+  Flame,
   Gauge,
   Hand,
   HelpCircle,
@@ -39,6 +40,7 @@ import { getExamAdvice } from "../model/examAdvice";
 import { HandsGuide } from "./HandsGuide";
 import { KeyFinder } from "./KeyFinder";
 import { SpeedTestView } from "./SpeedTestView";
+import { WarmupView } from "./WarmupView";
 
 const KEY_NAMES: Record<string, string> = {
   Space: "Пробел",
@@ -133,7 +135,9 @@ export function TypingSimulator({
   const typingMode = useSessionStore((s) => s.typingMode);
   const setTypingMode = useSessionStore((s) => s.setTypingMode);
 
+  const recordKeyStats = useSessionStore((s) => s.recordKeyStats);
   const [showFreeSpeedTest, setShowFreeSpeedTest] = useState(false);
+  const [showWarmup, setShowWarmup] = useState(false);
   const [selectedLayout, setSelectedLayout] = useState<TypingLayout>("RU");
   const [showFingerZones, setShowFingerZones] = useState(readFingerZonesPref);
 
@@ -280,6 +284,7 @@ export function TypingSimulator({
   // Слушатель клавиатуры для всех 3 режимов (кроме свободного SpeedTestView)
   useEffect(() => {
     if (showFreeSpeedTest && typingMode === "touch") return;
+    if (showWarmup && typingMode !== "inspector") return;
 
     const triggerWrong = () => {
       setErrors((prev) => prev + 1);
@@ -451,6 +456,7 @@ export function TypingSimulator({
       setLayoutWarning(null);
 
       if (typedChar === expectedChar) {
+        recordKeyStats(activeLayout, { [expectedChar]: { hits: 1, misses: 0 } });
         soundSynth.playKeyClick();
         const nextIdx = cursorIndex + 1;
         setCursorIndex(nextIdx);
@@ -462,6 +468,7 @@ export function TypingSimulator({
           finishLesson(targetText.length, errors);
         }
       } else {
+        recordKeyStats(activeLayout, { [expectedChar]: { hits: 0, misses: 1 } });
         triggerWrong();
       }
     };
@@ -484,6 +491,8 @@ export function TypingSimulator({
   }, [
     typingMode,
     showFreeSpeedTest,
+    showWarmup,
+    recordKeyStats,
     isSolved,
     examOutcome,
     exercise,
@@ -653,6 +662,7 @@ export function TypingSimulator({
                 aria-selected={active}
                 onClick={() => {
                   setShowFreeSpeedTest(false);
+                  setShowWarmup(false);
                   setTypingMode(id);
                 }}
                 className={cn(
@@ -709,7 +719,10 @@ export function TypingSimulator({
           {typingMode === "touch" && (
             <button
               type="button"
-              onClick={() => setShowFreeSpeedTest((v) => !v)}
+              onClick={() => {
+                setShowWarmup(false);
+                setShowFreeSpeedTest((v) => !v);
+              }}
               className={cn(
                 "inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
                 showFreeSpeedTest
@@ -757,6 +770,22 @@ export function TypingSimulator({
 
               <button
                 type="button"
+                onClick={() => setShowWarmup((v) => !v)}
+                aria-pressed={showWarmup}
+                title="Короткая разминка на слабых клавишах (60–90 секунд)"
+                className={cn(
+                  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors",
+                  showWarmup
+                    ? "border-accent bg-accent text-white"
+                    : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
+                )}
+              >
+                <Flame className="h-3 w-3" />
+                <span className="hidden sm:inline">Повтор слабых</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={resetLesson}
                 title="Начать уровень заново"
                 className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2 text-[11px] font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
@@ -772,6 +801,8 @@ export function TypingSimulator({
       {/* Свободный тест скорости внутри вкладки «Слепая печать» */}
       {typingMode === "touch" && showFreeSpeedTest ? (
         <SpeedTestView />
+      ) : showWarmup && typingMode !== "inspector" ? (
+        <WarmupView layout={activeLayout} onClose={() => setShowWarmup(false)} />
       ) : (
         <>
           {/* ===== ЦЕНТРАЛЬНАЯ ОБЛАСТЬ ===== */}

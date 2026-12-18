@@ -13,6 +13,17 @@ export {
   type VirtualModifiers,
 } from "./model/store";
 export {
+  keyStatId,
+  mergeKeyStats,
+  rankWeakKeys,
+  sanitizeKeyStats,
+  splitKeyStatId,
+  type KeyLayout,
+  type KeyStat,
+  type KeyStats,
+  type WeakKey,
+} from "./model/keyStats";
+export {
   computeAchievements,
   computeStreakStats,
   getLocalDateKey,

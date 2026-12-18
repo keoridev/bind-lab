@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import {
   ALL_TOPIC_KEYS,
   LEGACY_TYPING_IDS_V4,
+  LEGACY_TYPING_IDS_V5,
   LEVELS_BY_TOPIC,
   LabSectionSchema,
   TOPIC_ORDER,
@@ -14,6 +15,13 @@ import {
   type TopicLevel,
 } from "@/entities/level";
 import { soundSynth } from "@/shared/lib";
+import {
+  mergeKeyStats,
+  sanitizeKeyStats,
+  type KeyLayout,
+  type KeyStat,
+  type KeyStats,
+} from "./keyStats";
 import { getLocalDateKey } from "./streak";
 
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
@@ -60,6 +68,8 @@ export interface SessionState {
   mistakesMap: Record<string, MistakeEntry>;
   typingStats: TypingStats;
   speedTestRecords: Record<string, SpeedTestRecord>;
+  /** Попадания и промахи по символам (RU/EN) — основа режима «Повтор слабых». */
+  keyStats: KeyStats;
   examMode: boolean;
   soundEnabled: boolean;
   mascotEnabled: boolean;
@@ -69,6 +79,7 @@ export interface SessionState {
   summaryVisible: boolean;
 
   switchTopic: (topic: TopicKey) => void;
+  recordKeyStats: (layout: KeyLayout, batch: Record<string, KeyStat>) => void;
   setLabSection: (section: LabSection) => void;
   setTypingMode: (mode: TypingHubMode) => void;
   goToLevel: (index: number) => void;
@@ -120,7 +131,7 @@ const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
 /** Ключ localStorage, под которым хранится прогресс. */
 export const SESSION_STORAGE_KEY = "bindlab-progress-v3";
 /** Версия формы сохранённого состояния; повышать при изменении структуры. */
-export const SESSION_STORAGE_VERSION = 5;
+export const SESSION_STORAGE_VERSION = 6;
 
 const KNOWN_LEVEL_IDS = new Set(
   ALL_TOPIC_KEYS.flatMap((t) => LEVELS_BY_TOPIC[t].map((l) => l.id))
@@ -141,6 +152,7 @@ export type PersistedSession = Partial<
     | "mistakesMap"
     | "typingStats"
     | "speedTestRecords"
+    | "keyStats"
     | "examMode"
     | "soundEnabled"
     | "mascotEnabled"
@@ -151,12 +163,15 @@ export type PersistedSession = Partial<
  * До версии 5 курс «Печать» был короче, а `topicIndices.typing` — это позиция в списке.
  * Переводим старую позицию в новую по id урока, чтобы пользователь остался на том же уроке.
  */
-export function remapLegacyTypingIndex(raw: unknown): unknown {
+export function remapLegacyTypingIndex(
+  raw: unknown,
+  legacyIds: readonly string[] = LEGACY_TYPING_IDS_V4
+): unknown {
   if (!raw || typeof raw !== "object") return raw;
   const state = raw as PersistedSession;
   const oldIdx = state.topicIndices?.typing;
   if (typeof oldIdx !== "number" || !Number.isInteger(oldIdx)) return raw;
-  const legacyId = LEGACY_TYPING_IDS_V4[oldIdx];
+  const legacyId = legacyIds[oldIdx];
   const newIdx = legacyId
     ? LEVELS_BY_TOPIC.typing.findIndex((l) => l.id === legacyId)
     : -1;
@@ -167,6 +182,16 @@ export function remapLegacyTypingIndex(raw: unknown): unknown {
       typing: newIdx >= 0 ? newIdx : 0,
     },
   };
+}
+
+/**
+ * Перенос индекса «Печати» по id уровней из списка той версии, в которой сохранён прогресс.
+ * Все старые id живы в текущем списке, поэтому цепочка не нужна: достаточно одного перехода.
+ */
+export function migrateTypingIndex(raw: unknown, version: number): unknown {
+  if (version < 5) return remapLegacyTypingIndex(raw, LEGACY_TYPING_IDS_V4);
+  if (version < 6) return remapLegacyTypingIndex(raw, LEGACY_TYPING_IDS_V5);
+  return raw;
 }
 
 /**
@@ -201,6 +226,8 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
   state.completedLevelIds = Array.isArray(state.completedLevelIds)
     ? [...new Set(state.completedLevelIds.filter((id) => KNOWN_LEVEL_IDS.has(id)))]
     : [];
+
+  state.keyStats = sanitizeKeyStats(state.keyStats);
 
   state.activityDates = Array.isArray(state.activityDates)
     ? [
@@ -241,6 +268,7 @@ export const useSessionStore = create<SessionState>()(
       mistakesMap: {},
       typingStats: { ...INITIAL_TYPING_STATS },
       speedTestRecords: {},
+      keyStats: {},
       examMode: false,
       soundEnabled: true,
       mascotEnabled: true,
@@ -248,6 +276,10 @@ export const useSessionStore = create<SessionState>()(
       virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
       isFullscreenLocked: false,
       summaryVisible: false,
+
+      recordKeyStats: (layout, batch) => {
+        set((state) => ({ keyStats: mergeKeyStats(state.keyStats, layout, batch) }));
+      },
 
       switchTopic: (topic) => {
         set({
@@ -563,6 +595,7 @@ export const useSessionStore = create<SessionState>()(
           mistakesMap: {},
           typingStats: { ...INITIAL_TYPING_STATS },
           speedTestRecords: {},
+          keyStats: {},
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
@@ -574,7 +607,7 @@ export const useSessionStore = create<SessionState>()(
       version: SESSION_STORAGE_VERSION,
       migrate: (persisted, version) =>
         sanitizePersistedSession(
-          version < 5 ? remapLegacyTypingIndex(persisted) : persisted
+          migrateTypingIndex(persisted, version)
         ) as SessionState,
       merge: (persisted, current) => ({
         ...current,
@@ -593,6 +626,7 @@ export const useSessionStore = create<SessionState>()(
         mistakesMap: state.mistakesMap,
         typingStats: state.typingStats,
         speedTestRecords: state.speedTestRecords,
+        keyStats: state.keyStats,
         examMode: state.examMode,
         soundEnabled: state.soundEnabled,
         mascotEnabled: state.mascotEnabled,

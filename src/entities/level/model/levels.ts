@@ -75,6 +75,22 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     keys: [{ id: "Enter", label: "Enter" }],
   },
   {
+    id: "typ_enter_caps",
+    topic: "typing",
+    typingTrack: "keys",
+    stageLabel: "Этап 1 · База текста",
+    order: 0,
+    title: "Enter и заглавная буква",
+    desc: "Напечатай три строки: после каждого Enter следующее слово начинается с заглавной буквы (Shift).",
+    life: "Так начинаются абзацы, списки и реплики — частый стык, где сбиваются новички.",
+    comboLabel: "Enter → Shift + буква",
+    keys: [
+      { id: "Enter", label: "Enter" },
+      { id: "shift", label: "Shift" },
+      { id: "KeyA", label: "Буква" },
+    ],
+  },
+  {
     id: "typ_exam_keys_1",
     topic: "typing",
     typingTrack: "keys",
@@ -132,6 +148,22 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
     keys: [
       { id: "Digit1", label: "1..0" },
       { id: "Slash", label: ". , ?" },
+    ],
+  },
+  {
+    id: "typ_shift_mix",
+    topic: "typing",
+    typingTrack: "keys",
+    stageLabel: "Этап 2 · Регистр и символы",
+    order: 0,
+    title: "Shift: знаки и цифры",
+    desc: "Печатай знаки, для которых нужен Shift: «!», «?», «:», «%», скобки — вперемешку с цифрами и заглавными.",
+    life: "Одни и те же клавиши дают разные знаки с Shift и без него — это нужно закрепить до экзамена.",
+    comboLabel: "Shift + знак",
+    keys: [
+      { id: "shift", label: "Shift" },
+      { id: "Digit1", label: "!" },
+      { id: "Digit5", label: "%" },
     ],
   },
   {
@@ -1348,8 +1380,15 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
 
 // Данные уровней проверяются схемой zod в тестах (levels.test.ts),
 // чтобы не тянуть zod в бандл.
+// Нумерация «Печати» сквозная (изучение клавиш → слепая печать) и выставляется автоматически,
+// чтобы вставка нового урока не требовала ручной перенумерации.
+const TYPING_ORDER = new Map(
+  RAW_LEVELS.filter((l) => l.topic === "typing").map((l, i) => [l.id, i + 1])
+);
+
 export const ALL_LEVELS: TopicLevel[] = RAW_LEVELS.map((level) => ({
   ...level,
+  order: TYPING_ORDER.get(level.id) ?? level.order,
   steps: LEVEL_STEPS[level.id] ?? [level.desc],
 }));
 

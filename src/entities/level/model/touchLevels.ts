@@ -190,6 +190,24 @@ const TOUCH_DEFS: TouchDef[] = [
     ],
   },
   {
+    id: "typ_touch_mix_top",
+    stage: S2,
+    title: "Микс: домашний и верхний ряд",
+    desc: "Короткие слова из домашнего и верхнего рядов подряд: пальцы ходят вверх и сразу возвращаются на насечки.",
+    life: "Перед экзаменом важно не терять позицию рук при переходах между рядами.",
+    comboLabel: "Домашний + верхний",
+    keys: [
+      { id: "KeyF", label: "А / F" },
+      { id: "KeyR", label: "К / R" },
+      { id: "KeyJ", label: "О / J" },
+      { id: "KeyU", label: "Г / U" },
+    ],
+    steps: [
+      "После каждой буквы верхнего ряда палец возвращается на свою домашнюю клавишу.",
+      "Не смотри на клавиатуру: ориентир — насечки на «А» и «О».",
+    ],
+  },
+  {
     id: "typ_exam_top",
     stage: S2,
     title: "Экзамен: Верхний ряд",
@@ -263,6 +281,24 @@ const TOUCH_DEFS: TouchDef[] = [
     ],
   },
   {
+    id: "typ_touch_mix_bottom",
+    stage: S3,
+    title: "Микс: все три ряда",
+    desc: "Короткие слова из всех трёх рядов подряд: тренируем переходы вверх и вниз без потери позиции.",
+    life: "Перед экзаменом нижнего ряда — самая частая точка, где сбиваются руки.",
+    comboLabel: "Все три ряда",
+    keys: [
+      { id: "KeyF", label: "А / F" },
+      { id: "KeyR", label: "К / R" },
+      { id: "KeyV", label: "М / V" },
+      { id: "KeyJ", label: "О / J" },
+    ],
+    steps: [
+      "Нижний ряд берём тем же пальцем, что и букву над ним.",
+      "Возвращай пальцы на домашний ряд после каждой буквы.",
+    ],
+  },
+  {
     id: "typ_exam_bottom",
     stage: S3,
     title: "Экзамен: Все буквы",
@@ -295,6 +331,23 @@ const TOUCH_DEFS: TouchDef[] = [
     steps: [
       "Для буквы левой руки зажимай правый Shift, для правой — левый.",
       "Отпускай Shift сразу после буквы.",
+    ],
+  },
+  {
+    id: "typ_touch_enter_caps",
+    stage: S4,
+    title: "Enter и заглавная буква",
+    desc: "Напечатай несколько коротких строк: после каждого Enter слово начинается с заглавной буквы.",
+    life: "Так начинаются абзацы, письма и сообщения — один из самых частых стыков, где сбивается ритм.",
+    comboLabel: "Enter → Shift + буква",
+    keys: [
+      { id: "Enter", label: "Enter" },
+      { id: "shift", label: "Shift" },
+      { id: "KeyA", label: "Буква" },
+    ],
+    steps: [
+      "Enter нажимай мизинцем правой руки.",
+      "Shift для заглавной зажимай мизинцем противоположной руки.",
     ],
   },
   {
@@ -346,6 +399,23 @@ const TOUCH_DEFS: TouchDef[] = [
     steps: [
       "Каждый палец берёт цифры над своей буквой.",
       "Знак «%» ставится через Shift.",
+    ],
+  },
+  {
+    id: "typ_touch_shift_mix",
+    stage: S4,
+    title: "Shift: знаки и цифры вперемешку",
+    desc: "Короткий текст с цифрами, скобками, знаками препинания и заглавными: Shift работает на каждом шагу.",
+    life: "Пароли, формулы и сообщения — везде нужны цифры и знаки вперемешку с буквами.",
+    comboLabel: "Shift + знаки",
+    keys: [
+      { id: "shift", label: "Shift" },
+      { id: "Digit1", label: "!" },
+      { id: "Digit5", label: "%" },
+    ],
+    steps: [
+      "Знаки «!», «?», «%», «(», «)» ставятся через Shift.",
+      "Цифры берём пальцем над своей буквой.",
     ],
   },
 
@@ -485,4 +555,44 @@ export const LEGACY_TYPING_IDS_V4: readonly string[] = [
   "typ_touch_bottom",
   "typ_touch_full",
   "typ_exam_speed",
+];
+
+/** id уровней «Печати» в порядке версии 5 — нужны, чтобы перенести сохранённый индекс. */
+export const LEGACY_TYPING_IDS_V5: readonly string[] = [
+  "typ_space",
+  "typ_backspace",
+  "typ_enter",
+  "typ_exam_keys_1",
+  "typ_shift",
+  "typ_capslock",
+  "typ_punct",
+  "typ_exam_keys_2",
+  "typ_nav_del_tab",
+  "typ_delete",
+  "typ_nav_arrows_mods",
+  "typ_nav_mods",
+  "typ_exam_keys_3",
+  "typ_touch_pos",
+  "typ_touch_left",
+  "typ_touch_right",
+  "typ_touch_home",
+  "typ_touch_gh",
+  "typ_exam_home",
+  "typ_touch_top_l",
+  "typ_touch_top_r",
+  "typ_touch_top",
+  "typ_exam_top",
+  "typ_touch_bottom_l",
+  "typ_touch_bottom_r",
+  "typ_touch_bottom",
+  "typ_exam_bottom",
+  "typ_touch_caps",
+  "typ_touch_punct",
+  "typ_touch_brackets",
+  "typ_touch_digits",
+  "typ_touch_full",
+  "typ_touch_prompt",
+  "typ_touch_code",
+  "typ_touch_blind",
+  "typ_exam_speed"
 ];

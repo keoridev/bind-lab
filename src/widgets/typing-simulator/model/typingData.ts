@@ -314,6 +314,10 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     ru: "Привет\nМир",
     en: "Hello\nWorld",
   },
+  typ_enter_caps: {
+    ru: "Мама\nПапа\nОльга",
+    en: "Mom\nDad\nOlga",
+  },
   typ_exam_keys_1: {
     ru: "кот спит\nдом ждет",
     en: "cat runs\ndog sits",
@@ -330,6 +334,10 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
   typ_punct: {
     ru: "Уровень 2: привет, мир! Готов?",
     en: "Level 2: hello, world! Ready?",
+  },
+  typ_shift_mix: {
+    ru: "Ура! Что? Да: 5 из 10 (50%).",
+    en: "Yes! What? Yes: 5 of 10 (50%).",
   },
   typ_exam_keys_2: {
     ru: "Привет, Анна! Тест 5: готово?",
@@ -435,6 +443,10 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     ru: "йцукенгшщз урок гора зола шарф угол шорох кофе нога",
     en: "qwertyuiop power poetry prefer opera outer ready quite",
   },
+  typ_touch_mix_top: {
+    ru: "олег гора зола шарф угол кофе нога порог дрова загар",
+    en: "power ride quiet flash opera slope sleep fruit",
+  },
   typ_exam_top: {
     ru: "порог дрова загар укол шорох зола угол лопух",
     en: "power query write route proud editor type",
@@ -453,6 +465,10 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     ru: "ячсмитьбю мяч время мысль быстрый путь",
     en: "zxcvbnm zebra cabin mixer next move box",
   },
+  typ_touch_mix_bottom: {
+    ru: "мясо сыр чай кофе торт лимон банан",
+    en: "mix code bank zero vice jump cabin",
+  },
   typ_exam_bottom: {
     ru: "мясо часы быстро минута тюбик сменить мысль ячмень",
     en: "zinc exam mixer cabin zebra climb movie bunch",
@@ -462,6 +478,10 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
   typ_touch_caps: {
     ru: "Анна Олег Мария Иван Ольга Денис Вера",
     en: "Anna Max Mia Ivan Olga Dan Vera",
+  },
+  typ_touch_enter_caps: {
+    ru: "Анна пришла.\nОна ждет.\nМы идем.",
+    en: "Anna came.\nShe waits.\nWe go.",
   },
   typ_touch_punct: {
     ru: "Да. Нет, да! Кто? Вот: тут; там.",
@@ -474,6 +494,10 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
   typ_touch_digits: {
     ru: "Тест 15, урок 20 и 3-й этап: 7 из 10 (70%).",
     en: "Test 15, lesson 20 and step 3: 7 of 10 (70%).",
+  },
+  typ_touch_shift_mix: {
+    ru: "Счет: 3 к 1! Кто? Мы (100%): да.",
+    en: "Score: 3 to 1! Who? We (100%): yes.",
   },
 
   // 5 · Практика и тексты

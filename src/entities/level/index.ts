@@ -17,4 +17,4 @@ export {
   TOTAL_ALL_LEVELS,
 } from "./model/levels";
 export { TOPIC_COLOR_CLASSES } from "./model/topicColors";
-export { LEGACY_TYPING_IDS_V4 } from "./model/touchLevels";
+export { LEGACY_TYPING_IDS_V4, LEGACY_TYPING_IDS_V5 } from "./model/touchLevels";

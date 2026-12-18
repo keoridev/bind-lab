@@ -6,6 +6,7 @@ import {
   countMainCompleted,
 } from "@/entities/level";
 import {
+  migrateTypingIndex,
   remapLegacyTypingIndex,
   sanitizePersistedSession,
   SESSION_STORAGE_KEY,
@@ -365,5 +366,44 @@ describe("модуль «Почини код» и старые сохранен�
   it("setLabSection переключает раздел", () => {
     useSessionStore.getState().setLabSection("languages");
     expect(useSessionStore.getState().labSection).toBe("languages");
+  });
+});
+
+describe("migrateTypingIndex (v5 → v6: в «Печать» добавлены уроки закрепления)", () => {
+  const idxOf = (id: string) => typing.findIndex((l) => l.id === id);
+
+  it("версия 5: индекс переносится на тот же урок по id", () => {
+    // в v5 индекс 22 — это typ_exam_top (перед ним теперь вставлен микс)
+    const r = migrateTypingIndex({ topicIndices: { typing: 22 } }, 5) as {
+      topicIndices: { typing: number };
+    };
+    expect(r.topicIndices.typing).toBe(idxOf("typ_exam_top"));
+    expect(idxOf("typ_exam_top")).toBeGreaterThan(22);
+  });
+
+  it("версия 4 переносится по старому списку, версия 6 не трогается", () => {
+    const r4 = migrateTypingIndex({ topicIndices: { typing: 3 } }, 4) as {
+      topicIndices: { typing: number };
+    };
+    expect(r4.topicIndices.typing).toBe(idxOf("typ_exam_keys_1"));
+    const same = { topicIndices: { typing: 7 } };
+    expect(migrateTypingIndex(same, 6)).toBe(same);
+  });
+
+  it("новые уровни закрепления существуют и не пройдены у старых пользователей", () => {
+    for (const id of [
+      "typ_enter_caps",
+      "typ_shift_mix",
+      "typ_touch_mix_top",
+      "typ_touch_mix_bottom",
+      "typ_touch_enter_caps",
+      "typ_touch_shift_mix",
+    ]) {
+      expect(idxOf(id), id).toBeGreaterThanOrEqual(0);
+    }
+    const clean = sanitizePersistedSession({
+      completedLevelIds: ["typ_space", "typ_exam_top"],
+    });
+    expect(clean.completedLevelIds).toEqual(["typ_space", "typ_exam_top"]);
   });
 });
