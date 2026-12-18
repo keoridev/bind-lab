@@ -67,7 +67,7 @@ export function BrowserStartPage({
               <span className={cn("flex h-11 w-11 items-center justify-center rounded-full border", tile.badgeClass)}>
                 <TileIcon className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="w-full truncate text-center text-[11px] text-text-primary">{tile.title}</span>
+              <span className="w-full text-center text-xs font-medium text-text-primary">{tile.label}</span>
             </button>
           );
         })}

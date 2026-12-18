@@ -58,3 +58,23 @@ describe("resolveMascotState", () => {
     expect(res.phrase).toContain("экзамен");
   });
 });
+
+describe("детский режим маскота", () => {
+  const base = {
+    statusKind: "idle" as const,
+    combo: 0,
+    examMode: false,
+    isIdleHint: false,
+    hasVirtualMod: false,
+    levelId: "np1",
+    kids: true,
+  };
+  it("добрые реплики на успех, ошибку и ожидание", () => {
+    expect(resolveMascotState({ ...base, statusKind: "success" }).mood).toBe("happy");
+    expect(resolveMascotState({ ...base, statusKind: "error" }).phrase).toMatch(/Ничего страшного|Почти/);
+    expect(resolveMascotState(base).phrase).toBe("Привет! Давай попробуем вместе!");
+  });
+  it("в экзамене детские реплики не подсказывают", () => {
+    expect(resolveMascotState({ ...base, examMode: true }).phrase).toMatch(/экзамен/i);
+  });
+});

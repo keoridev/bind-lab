@@ -552,7 +552,10 @@ export function TaskBanner({
             клавиатуре
           </span>
         ) : !showStepGuide ? (
-          <span className="text-center text-[11px] text-text-muted">
+          <span
+            data-kids-hide
+            className="text-center text-[11px] text-text-muted"
+          >
             Подсветка реагирует на реальную клавиатуру
           </span>
         ) : null}

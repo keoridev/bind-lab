@@ -77,6 +77,7 @@ export function Keycap({
         title={title}
         aria-label={title}
         className={classes}
+        data-keycap-state={state}
       >
         {icon}
         <span>{displayLabel}</span>
@@ -85,7 +86,7 @@ export function Keycap({
   }
 
   return (
-    <kbd title={title} className={classes}>
+    <kbd title={title} className={classes} data-keycap-state={state}>
       {icon}
       <span>{displayLabel}</span>
     </kbd>

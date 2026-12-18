@@ -321,7 +321,7 @@ export function MouseSimulator({
                     width: TARGET_POSITIONS[targetIdx].size,
                     height: TARGET_POSITIONS[targetIdx].size,
                   }}
-                  className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent bg-accent/25 text-text-primary shadow-[0_0_20px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)] transition-transform hover:scale-105 active:scale-95"
+                  className="kids-target absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent bg-accent/25 text-text-primary shadow-[0_0_20px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)] transition-transform hover:scale-105 active:scale-95"
                 >
                   <Crosshair className="h-4 w-4" />
                 </button>

@@ -242,7 +242,7 @@ export function HandsGuide({
   return (
     <svg
       viewBox="0 10 640 166"
-      className={cn("h-[136px] w-full max-w-[640px] sm:h-[154px]", className)}
+      className={cn("kids-hands h-[136px] w-full max-w-[640px] sm:h-[154px]", className)}
       role="img"
       aria-label={`Каким пальцем нажимать: ${description}`}
     >

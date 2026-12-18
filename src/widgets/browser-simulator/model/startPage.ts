@@ -22,6 +22,8 @@ export interface BrowserTab {
 export interface QuickAccessTile {
   id: string;
   title: string;
+  /** Короткая подпись под иконкой: целое слово, без обрезки. */
+  label: string;
   domain: string;
   url: string;
   icon: LucideIcon;
@@ -33,6 +35,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
   {
     id: "codify",
     title: "Портал Codify",
+    label: "Уроки",
     domain: "codify.edu",
     url: "https://codify.edu",
     icon: GraduationCap,
@@ -43,6 +46,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
   {
     id: "docs",
     title: "Документация HTML/CSS",
+    label: "Справка",
     domain: "docs.dev",
     url: "https://docs.dev",
     icon: BookOpen,
@@ -53,6 +57,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
   {
     id: "sandbox",
     title: "Песочница кода",
+    label: "Игры",
     domain: "sandbox.dev",
     url: "https://sandbox.dev",
     icon: Code2,
@@ -63,6 +68,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
   {
     id: "ai",
     title: "Нейросети и Промпты",
+    label: "Поиск",
     domain: "ai.lab",
     url: "https://ai.lab",
     icon: Sparkles,
@@ -73,6 +79,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
   {
     id: "glossary",
     title: "Словарь терминов",
+    label: "Словарь",
     domain: "glossary.edu",
     url: "https://glossary.edu",
     icon: Cpu,
@@ -83,6 +90,7 @@ export const QUICK_ACCESS_TILES: QuickAccessTile[] = [
   {
     id: "tasks",
     title: "Задачи курса",
+    label: "Задания",
     domain: "tasks.edu",
     url: "https://tasks.edu",
     icon: ListChecks,

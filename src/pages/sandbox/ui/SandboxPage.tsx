@@ -12,7 +12,8 @@ import { useSessionStore } from "@/entities/session";
 import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { KeycapMascot, resolveMascotState } from "@/features/mascot";
 import { ROUTES } from "@/shared/config";
-import { PageLoader } from "@/shared/ui";
+import { useKidsMode } from "@/shared/lib";
+import { Confetti, PageLoader } from "@/shared/ui";
 import { LabBar } from "@/widgets/lab-bar";
 import { TaskBanner } from "@/widgets/task-banner";
 import {
@@ -69,6 +70,8 @@ const IDLE_PAUSE_MS = 15_000;
 export function SandboxPage() {
   const navigate = useNavigate();
 
+  const { kidsMode } = useKidsMode();
+  const switchTopic = useSessionStore((s) => s.switchTopic);
   const activeTopic = useSessionStore((s) => s.activeTopic);
   const labSection = useSessionStore((s) => s.labSection);
   const setLabSection = useSessionStore((s) => s.setLabSection);
@@ -141,6 +144,11 @@ export function SandboxPage() {
   const transitionTimerRef = useRef<number | null>(null);
   const errorTimerRef = useRef<number | null>(null);
   const idleHintTimerRef = useRef<number | null>(null);
+
+  // В детском режиме лаборатория («Тест») скрыта: возвращаем ребёнка в «Печать»
+  useEffect(() => {
+    if (kidsMode && isLabTopic(activeTopic)) switchTopic("typing");
+  }, [kidsMode, activeTopic, switchTopic]);
 
   // Редирект на экран результатов, если курс полностью завершен
   useEffect(() => {
@@ -300,10 +308,14 @@ export function SandboxPage() {
     isIdleHint,
     hasVirtualMod,
     levelId: currentLevel.id,
+    kids: kidsMode,
   });
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-bg-primary text-text-primary">
+      {kidsMode && statusKind === "success" && (
+        <Confetti key={currentLevel.id} />
+      )}
       <TrainerHeader
         onToggleFullscreen={toggleFullIntercept}
         onOpenLevels={() => setMobileSidebarOpen(true)}

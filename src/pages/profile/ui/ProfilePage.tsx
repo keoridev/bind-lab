@@ -180,8 +180,9 @@ export function ProfilePage() {
                   <div
                     key={day.date}
                     title={`${day.date}${day.active ? " · Занятие выполнено" : " · Без занятий"}`}
+                    data-active={day.active}
                     className={cn(
-                      "flex h-9 flex-col items-center justify-center rounded-lg border font-mono text-xs transition-colors",
+                      "kids-day flex h-9 flex-col items-center justify-center rounded-lg border font-mono text-xs transition-colors",
                       day.active
                         ? "border-success/50 bg-success/15 font-bold text-success"
                         : "border-border-subtle bg-bg-elevated text-text-muted",

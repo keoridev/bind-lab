@@ -15,6 +15,12 @@ export {
   type Theme,
 } from "./theme";
 export {
+  applyKidsMode,
+  KIDS_MODE_STORAGE_KEY,
+  readStoredKidsMode,
+  useKidsMode,
+} from "./kidsMode";
+export {
   applyFont,
   applyPalette,
   applyRadius,

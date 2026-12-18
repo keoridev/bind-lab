@@ -12,6 +12,8 @@ export interface MascotInput {
   isIdleHint: boolean;
   hasVirtualMod: boolean;
   levelId: string;
+  /** Детский режим: короткие добрые реплики. */
+  kids?: boolean;
 }
 
 const IDLE_PHRASES = [
@@ -44,7 +46,29 @@ function pickStable(list: readonly string[], seed: string): string {
  * Вычисляет текущую эмоцию и короткую реплику маскота.
  * В режиме экзамена (examMode) никогда не выдаёт подсказки по клавишам.
  */
+const KIDS_HAPPY = ["Ура! Отлично получилось!", "Ты супер!", "Молодец! Так держать!"] as const;
+const KIDS_OOPS = [
+  "Ничего страшного, нажми эту клавишу!",
+  "Почти! Попробуем ещё разок?",
+] as const;
+
 export function resolveMascotState(input: MascotInput): MascotState {
+  const base = resolveBaseMascotState(input);
+  if (!input.kids || input.examMode) return base;
+  const seed = `${input.levelId}-${input.combo}`;
+  if (base.mood === "happy") {
+    return { mood: "happy", phrase: pickStable(KIDS_HAPPY, seed) };
+  }
+  if (base.mood === "oops") {
+    return { mood: "oops", phrase: pickStable(KIDS_OOPS, seed) };
+  }
+  if (base.mood === "idle") {
+    return { mood: "idle", phrase: "Привет! Давай попробуем вместе!" };
+  }
+  return base;
+}
+
+function resolveBaseMascotState(input: MascotInput): MascotState {
   const { statusKind, combo, examMode, isIdleHint, hasVirtualMod, levelId } =
     input;
 

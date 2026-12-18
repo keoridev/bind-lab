@@ -7,6 +7,7 @@ import {
   Maximize2,
   Minimize2,
   RotateCcw,
+  Smile,
   Sparkles,
   Volume2,
   VolumeX,
@@ -17,6 +18,7 @@ import {
   cn,
   THEME_PRESETS,
   useAppearance,
+  useKidsMode,
   type FontPreset,
   type RadiusPreset,
 } from "@/shared/lib";
@@ -36,6 +38,7 @@ export function SettingsDrawer({
   onToggleFullscreen,
   docked = false,
 }: SettingsDrawerProps) {
+  const { kidsMode, toggleKidsMode } = useKidsMode();
   const examMode = useSessionStore((s) => s.examMode);
   const soundEnabled = useSessionStore((s) => s.soundEnabled);
   const mascotEnabled = useSessionStore((s) => s.mascotEnabled);
@@ -242,6 +245,29 @@ export function SettingsDrawer({
                 )}
               >
                 {examMode ? "Вкл" : "Выкл"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={kidsMode}
+              onClick={toggleKidsMode}
+              className="flex w-full cursor-pointer items-center justify-between px-3 py-2.5 text-xs text-text-primary transition-colors hover:bg-surface-hover"
+            >
+              <span className="flex items-center gap-2">
+                <Smile className="h-3.5 w-3.5 text-text-secondary" />
+                Детский режим
+              </span>
+              <span
+                className={cn(
+                  "rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold",
+                  kidsMode
+                    ? "bg-success/15 text-success"
+                    : "bg-bg-card text-text-muted"
+                )}
+              >
+                {kidsMode ? "Вкл" : "Выкл"}
               </span>
             </button>
 

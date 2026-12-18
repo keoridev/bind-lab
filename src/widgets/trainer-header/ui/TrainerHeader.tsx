@@ -9,6 +9,7 @@ import {
   PanelLeft,
   Pause,
   Settings,
+  Smile,
   Timer,
   Touchpad,
   Type,
@@ -26,7 +27,7 @@ import {
 import { computeStreakStats, useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
 import { ROUTES } from "@/shared/config";
-import { cn } from "@/shared/lib";
+import { cn, useKidsMode } from "@/shared/lib";
 import { SettingsDrawer } from "./SettingsDrawer";
 
 interface TrainerHeaderProps {
@@ -64,8 +65,9 @@ export function TrainerHeader({
   const location = useLocation();
   const isProfilePage = location.pathname === ROUTES.PROFILE;
 
+  const { kidsMode, toggleKidsMode } = useKidsMode();
   const activeTopic = useSessionStore((s) => s.activeTopic);
-  const isLabActive = !isProfilePage && isLabTopic(activeTopic);
+  const isLabActive = !kidsMode && !isProfilePage && isLabTopic(activeTopic);
   const elapsedMs = useSessionStore((s) => s.elapsedMs);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const combo = useSessionStore((s) => s.combo);
@@ -77,7 +79,7 @@ export function TrainerHeader({
 
   const streak = useMemo(
     () => computeStreakStats(activityDates),
-    [activityDates]
+    [activityDates],
   );
 
   const [internalSettingsOpen, setInternalSettingsOpen] = useState(false);
@@ -151,13 +153,13 @@ export function TrainerHeader({
                     "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
                     isActive
                       ? "font-semibold text-text-primary"
-                      : "text-text-secondary hover:text-text-primary"
+                      : "text-text-secondary hover:text-text-primary",
                   )}
                 >
                   <Icon
                     className={cn(
                       "h-3.5 w-3.5",
-                      isActive ? colors.text : "text-text-muted"
+                      isActive ? colors.text : "text-text-muted",
                     )}
                   />
                   <span>{TOPIC_META[topicKey].title}</span>
@@ -166,7 +168,7 @@ export function TrainerHeader({
                       aria-hidden="true"
                       className={cn(
                         "absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full",
-                        colors.dot
+                        colors.dot,
                       )}
                     />
                   )}
@@ -174,43 +176,49 @@ export function TrainerHeader({
               );
             })}
 
-            <div
-              aria-hidden="true"
-              className="mx-1 my-3.5 w-px shrink-0 bg-border-subtle"
-            />
-
-            <button
-              type="button"
-              onClick={() => {
-                switchTopic(LAB_TOPICS[0]);
-                if (isProfilePage) navigate(ROUTES.HOME);
-              }}
-              aria-current={isLabActive ? "page" : undefined}
-              title="Экспериментальный раздел"
-              className={cn(
-                "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
-                isLabActive
-                  ? "font-semibold text-text-primary"
-                  : "text-text-secondary hover:text-text-primary"
-              )}
-            >
-              <FlaskConical
-                className={cn(
-                  "h-3.5 w-3.5",
-                  isLabActive ? "text-topic-fixcode-ink" : "text-text-muted"
-                )}
-              />
-              <span>Тест</span>
-              <span className="rounded-full border border-border-subtle bg-bg-elevated px-1.5 py-px font-mono text-[9px] font-semibold uppercase leading-none tracking-wider text-text-muted">
-                beta
-              </span>
-              {isLabActive && (
-                <span
+            {!kidsMode && (
+              <>
+                <div
                   aria-hidden="true"
-                  className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full bg-topic-fixcode"
+                  className="mx-1 my-3.5 w-px shrink-0 bg-border-subtle"
                 />
-              )}
-            </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    switchTopic(LAB_TOPICS[0]);
+                    if (isProfilePage) navigate(ROUTES.HOME);
+                  }}
+                  aria-current={isLabActive ? "page" : undefined}
+                  title="Экспериментальный раздел"
+                  className={cn(
+                    "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
+                    isLabActive
+                      ? "font-semibold text-text-primary"
+                      : "text-text-secondary hover:text-text-primary",
+                  )}
+                >
+                  <FlaskConical
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      isLabActive
+                        ? "text-topic-fixcode-ink"
+                        : "text-text-muted",
+                    )}
+                  />
+                  <span>Тест</span>
+                  <span className="rounded-full border border-border-subtle bg-bg-elevated px-1.5 py-px font-mono text-[9px] font-semibold uppercase leading-none tracking-wider text-text-muted">
+                    beta
+                  </span>
+                  {isLabActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full bg-topic-fixcode"
+                    />
+                  )}
+                </button>
+              </>
+            )}
           </nav>
         </div>
 
@@ -221,10 +229,10 @@ export function TrainerHeader({
             onClick={() => navigate(ROUTES.PROFILE)}
             title="Серия дней подряд — открыть профиль"
             className={cn(
-              "hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums transition-colors sm:inline-flex",
+              "kids-stat hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums transition-colors sm:inline-flex",
               streak.currentStreak > 0
                 ? "bg-warning/12 text-warning hover:bg-warning/20"
-                : "text-text-muted hover:bg-surface-hover hover:text-text-primary"
+                : "text-text-muted hover:bg-surface-hover hover:text-text-primary",
             )}
           >
             <Flame className="h-3.5 w-3.5" />
@@ -245,7 +253,7 @@ export function TrainerHeader({
               "inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-mono text-xs transition-colors",
               timerRunning
                 ? "cursor-pointer text-text-primary hover:bg-surface-hover"
-                : "cursor-default text-text-secondary"
+                : "cursor-default text-text-secondary",
             )}
           >
             {timerRunning ? (
@@ -261,8 +269,8 @@ export function TrainerHeader({
           <div
             title="Текущая серия без ошибок"
             className={cn(
-              "hidden h-7 items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums md:inline-flex",
-              combo > 0 ? "bg-success/12 text-success" : "text-text-muted"
+              "kids-stat hidden h-7 items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums md:inline-flex",
+              combo > 0 ? "bg-success/12 text-success" : "text-text-muted",
             )}
           >
             <Zap className="h-3.5 w-3.5" />
@@ -273,6 +281,26 @@ export function TrainerHeader({
             aria-hidden="true"
             className="mx-0.5 h-4 w-px bg-border-subtle"
           />
+
+          <button
+            type="button"
+            onClick={toggleKidsMode}
+            role="switch"
+            aria-checked={kidsMode}
+            title={
+              kidsMode ? "Выключить детский режим" : "Включить детский режим"
+            }
+            aria-label="Детский режим"
+            className={cn(
+              "inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors",
+              kidsMode
+                ? "border-warning/50 bg-warning/15 text-warning"
+                : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
+            )}
+          >
+            <Smile className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">Дети</span>
+          </button>
 
           {/* Отдельная кнопка Настроек (темы, скругления, шрифт, звук) */}
           <button
@@ -289,7 +317,7 @@ export function TrainerHeader({
               "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors",
               settingsOpen
                 ? "border-border-strong bg-surface-hover text-text-primary"
-                : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
+                : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
             )}
           >
             <Settings className="h-3.5 w-3.5" />
@@ -307,7 +335,7 @@ export function TrainerHeader({
               "inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition-colors",
               isProfilePage
                 ? "border-text-primary bg-surface-hover text-text-primary"
-                : "border-border-subtle bg-bg-elevated text-text-primary hover:border-border-strong hover:bg-surface-hover"
+                : "border-border-subtle bg-bg-elevated text-text-primary hover:border-border-strong hover:bg-surface-hover",
             )}
           >
             {userInitial ? (

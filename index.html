@@ -21,6 +21,11 @@
         }
         document.documentElement.dataset.theme = theme;
         try {
+          if (localStorage.getItem("bindlab_kids_mode") === "on") {
+            document.documentElement.dataset.mode = "kids";
+          }
+        } catch (e) {}
+        try {
           var palette = localStorage.getItem("bindlab-palette");
           if (
             palette &&

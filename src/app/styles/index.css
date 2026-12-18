@@ -611,3 +611,196 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   ДЕТСКИЙ РЕЖИМ  (<html data-mode="kids">)
+   Светлая тёплая палитра, крупнее и «пухлее». Взрослые темы не затрагиваются:
+   все правила ниже действуют только при data-mode="kids".
+   ========================================================================== */
+[data-mode="kids"] {
+  color-scheme: light;
+  font-size: 117%;
+
+  --bl-bg-primary: #f6f8fc;
+  --bl-bg-elevated: #eef2fb;
+  --bl-bg-card: #ffffff;
+  --bl-surface-hover: #e6ecf8;
+  --bl-border-subtle: #dfe6f3;
+  --bl-border-strong: #c3cfe6;
+  --bl-text-primary: #1e2a44;
+  --bl-text-secondary: #4a5878;
+  --bl-text-muted: #6b7896;
+  --bl-text-faint: #94a0ba;
+  --bl-accent: #6366f1;
+  --bl-accent-hover: #4f52e0;
+  --bl-accent-soft: #4f52e0;
+  --bl-accent-pale: #4338ca;
+  --bl-accent-faint: #312e81;
+  --bl-success: #16a34a;
+  --bl-success-strong: #15803d;
+  --bl-error: #ef4444;
+  --bl-warning: #d97706;
+  --bl-on-success: #ffffff;
+
+  --bl-topic-typing: #22c55e;
+  --bl-topic-notepad: #3b82f6;
+  --bl-topic-windows: #6366f1;
+  --bl-topic-browser: #06b6d4;
+  --bl-topic-mouse: #f59e0b;
+  --bl-topic-touchpad: #ec4899;
+  --bl-topic-typing-ink: #15803d;
+  --bl-topic-notepad-ink: #1d4ed8;
+  --bl-topic-windows-ink: #4338ca;
+  --bl-topic-browser-ink: #0e7490;
+  --bl-topic-mouse-ink: #b45309;
+  --bl-topic-touchpad-ink: #be185d;
+
+  --bl-shadow-card: 0 4px 14px rgb(60 80 140 / 0.1);
+
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+}
+
+/* Мелкие подписи, заданные в пикселях, не масштабируются rem-ом — поднимаем вручную */
+[data-mode="kids"] [class*="text-[10"],
+[data-mode="kids"] [class*="text-[11"] {
+  font-size: 13px;
+}
+[data-mode="kids"] [class*="text-[12"],
+[data-mode="kids"] [class*="text-[13"] {
+  font-size: 15px;
+}
+[data-mode="kids"] [class*="rounded-[14px]"] {
+  border-radius: 22px;
+}
+
+/* Технический шум, который ребёнку не нужен */
+[data-mode="kids"] [data-kids-hide] {
+  display: none !important;
+}
+
+/* «Пухлые» кнопки: отклик на нажатие */
+[data-mode="kids"] button:not(:disabled),
+[data-mode="kids"] [role="tab"] {
+  transition:
+    transform 120ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+[data-mode="kids"] button:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+/* Клавиша на экранной клавиатуре: подпрыгивает и вспыхивает при верном нажатии */
+[data-mode="kids"] [data-keycap-state="success"] {
+  animation: kids-pop 420ms ease-out;
+}
+[data-mode="kids"] [data-keycap-state="active"] {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--bl-accent) 35%, transparent);
+}
+[data-mode="kids"] [data-keycap-state="ready"] {
+  animation: kids-pulse 1s ease-in-out infinite;
+}
+
+/* Руки: активный палец ярче */
+[data-mode="kids"] .kids-hands {
+  filter: saturate(1.4) drop-shadow(0 0 6px rgb(99 102 241 / 0.35));
+}
+
+/* Мишень в модуле «Мышь» */
+[data-mode="kids"] .kids-target {
+  border-color: #f59e0b;
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 70%);
+  color: #7c2d12;
+  box-shadow: 0 6px 18px rgb(245 158 11 / 0.5);
+  animation: kids-pulse 1.2s ease-in-out infinite;
+}
+[data-mode="kids"] .kids-target:active {
+  animation: kids-burst 220ms ease-out forwards;
+}
+
+/* Маскот */
+[data-mode="kids"] .kids-mascot svg {
+  width: 4.75rem;
+  height: 4.75rem;
+}
+[data-mode="kids"] .kids-mascot[data-mood="happy"] svg {
+  animation: kids-bounce 700ms ease-out;
+}
+[data-mode="kids"] .kids-mascot .kids-bubble {
+  font-size: 15px;
+  padding: 0.6rem 0.85rem;
+  border-radius: 18px;
+  font-weight: 600;
+  box-shadow: var(--bl-shadow-card);
+}
+
+/* Календарь занятий: яркие кружки вместо серых квадратиков */
+[data-mode="kids"] .kids-day {
+  border-radius: 9999px;
+  border-width: 2px;
+}
+[data-mode="kids"] .kids-day[data-active="true"] {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #fde68a, #fbbf24);
+  color: #78350f;
+  box-shadow: 0 3px 8px rgb(245 158 11 / 0.35);
+}
+
+/* Конфетти */
+.kids-confetti {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+}
+.kids-confetti span {
+  position: absolute;
+  top: -12px;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  opacity: 0;
+  animation: kids-fall 1.8s ease-in forwards;
+}
+
+@keyframes kids-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18) translateY(-4px); }
+  100% { transform: scale(1); }
+}
+@keyframes kids-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes kids-burst {
+  to { transform: scale(1.5); opacity: 0; }
+}
+@keyframes kids-bounce {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-14px); }
+  60% { transform: translateY(0); }
+  80% { transform: translateY(-5px); }
+}
+@keyframes kids-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mode="kids"] * ,
+  .kids-confetti span {
+    animation: none !important;
+  }
+}
+
+[data-mode="kids"] .kids-stat svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+[data-mode="kids"] [data-timer-ignore].opacity-65 {
+  opacity: 1;
+}

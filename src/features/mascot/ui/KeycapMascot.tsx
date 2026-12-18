@@ -45,8 +45,9 @@ export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
       data-timer-ignore
       role="status"
       aria-live="polite"
+      data-mood={mood}
       className={cn(
-        "flex items-center gap-2.5 select-none",
+        "kids-mascot flex items-center gap-2.5 select-none",
         className
       )}
     >
@@ -186,7 +187,7 @@ export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
       {/* Компактная реплика */}
       <div
         className={cn(
-          "rounded-xl border px-3 py-1.5 text-xs font-medium leading-snug transition-colors",
+          "kids-bubble rounded-xl border px-3 py-1.5 text-xs font-medium leading-snug transition-colors",
           palette.bubble,
           palette.text
         )}

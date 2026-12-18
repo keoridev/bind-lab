@@ -866,7 +866,10 @@ export function DualWorkspace({
           </ol>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border-subtle bg-bg-elevated px-3.5 py-2 text-[11.5px] text-text-secondary">
+        <div
+          data-kids-hide
+          className="flex items-center justify-between border-t border-border-subtle bg-bg-elevated px-3.5 py-2 text-[11.5px] text-text-secondary"
+        >
           <span>
             {showCopyableSource
               ? "Только для выделения и копирования"
@@ -922,7 +925,7 @@ export function DualWorkspace({
               </span>
             )}
           </div>
-          <span className="font-mono text-[11.5px] text-text-secondary">
+          <span data-kids-hide className="font-mono text-[11.5px] text-text-secondary">
             Стр: {lineCount} | Симв: {editorText.length} | Выделено:{" "}
             {editorSelLen}
           </span>
