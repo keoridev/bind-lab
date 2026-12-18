@@ -444,6 +444,7 @@ export function SandboxPage() {
                   <FixCodeSimulator
                     level={currentLevel}
                     isSolved={statusKind === "success"}
+                    solvedBefore={completedLevelIds.includes(currentLevel.id)}
                     examMode={examMode}
                     onStartTimer={ensureTimer}
                     onSolved={handleSolved}

@@ -18,6 +18,7 @@ import {
   saveDraft,
   writeBoxesPref,
 } from "../model/drafts";
+import { diagnoseHtml } from "../model/htmlBalance";
 import { runChecks } from "../model/runChecks";
 import { BOX_COLORS, syncScene } from "../model/scene";
 import { FIXCODE_TASKS } from "../model/tasks";
@@ -28,6 +29,8 @@ import { LiveScene } from "./LiveScene";
 interface FixCodeSimulatorProps {
   level: TopicLevel;
   isSolved: boolean;
+  /** Задача уже была решена раньше (из сохранённого прогресса). */
+  solvedBefore?: boolean;
   examMode: boolean;
   onStartTimer: () => void;
   onSolved: () => void;
@@ -59,6 +62,7 @@ export function FixCodeSimulator(props: FixCodeSimulatorProps) {
 function TaskView({
   task,
   isSolved,
+  solvedBefore = false,
   examMode,
   onStartTimer,
   onSolved,
@@ -104,8 +108,11 @@ function TaskView({
       soundSynth.playSuccess();
       setResult({ kind: "success" });
     } else {
-      setResult({ kind: "error", failures: outcome.failures });
-      onMistake(outcome.failures[0]);
+      // Ошибки парности тегов из исходника объясняют причину раньше, чем следствия в DOM
+      const structure = task.editable.html ? diagnoseHtml(code.html) : [];
+      const failures = [...structure, ...outcome.failures];
+      setResult({ kind: "error", failures });
+      onMistake(failures[0]);
     }
   };
 
@@ -141,9 +148,15 @@ function TaskView({
     <section className="flex flex-col gap-3">
       <div className="flex items-start gap-2.5 rounded-xl border border-topic-fixcode/30 bg-topic-fixcode/[0.07] px-4 py-3">
         <Target className="mt-0.5 h-4 w-4 shrink-0 text-topic-fixcode-ink" />
-        <p className="text-[13px] font-medium leading-snug text-text-primary">
+        <p className="text-[13px] leading-snug font-medium text-text-primary">
           {task.goal}
         </p>
+        {solvedBefore && !solved && (
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-[11px] font-medium text-text-primary">
+            <CheckCircle2 className="h-3 w-3 text-success" />
+            уже решено
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

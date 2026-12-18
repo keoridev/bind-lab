@@ -1,4 +1,4 @@
-export type LabLanguage = "html" | "python" | "js";
+export type LabLanguage = "html" | "python" | "js" | "symbols";
 
 export interface CodeSnippet {
   id: string;
@@ -10,9 +10,15 @@ export const LANGUAGE_LABELS: Record<LabLanguage, string> = {
   html: "HTML/CSS",
   python: "Python",
   js: "JS/TS",
+  symbols: "Символы",
 };
 
-export const LANGUAGE_ORDER: LabLanguage[] = ["html", "python", "js"];
+export const LANGUAGE_ORDER: LabLanguage[] = [
+  "html",
+  "python",
+  "js",
+  "symbols",
+];
 
 /** Только ASCII: набор должен работать на любой раскладке. Отступы — пробелами. */
 export const SNIPPETS: Record<LabLanguage, CodeSnippet[]> = {
@@ -42,6 +48,16 @@ export const SNIPPETS: Record<LabLanguage, CodeSnippet[]> = {
   <li><a href="/about">About</a></li>
 </ul>`,
     },
+    {
+      id: "css-center",
+      title: "Центрирование",
+      code: `.box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+}`,
+    },
   ],
   python: [
     {
@@ -62,6 +78,16 @@ export const SNIPPETS: Record<LabLanguage, CodeSnippet[]> = {
       title: "Словарь",
       code: `user = {"name": "Ann", "age": 21}
 print(user["name"])`,
+    },
+    {
+      id: "py-class",
+      title: "Класс",
+      code: `class Counter:
+    def __init__(self):
+        self.value = 0
+
+    def inc(self):
+        self.value += 1`,
     },
   ],
   js: [
@@ -86,6 +112,45 @@ print(user["name"])`,
   id: number;
   name: string;
 };`,
+    },
+    {
+      id: "ts-interface",
+      title: "Интерфейс",
+      code: `interface Props {
+  title: string;
+  items: string[];
+  onSelect?: (id: number) => void;
+}`,
+    },
+  ],
+  symbols: [
+    {
+      id: "sym-arrows",
+      title: "=> и ->",
+      code: `const f = (x) => x * 2;
+const g = async () => await f(1);
+items.map((i) => i.id);`,
+    },
+    {
+      id: "sym-brackets",
+      title: "{} [] ()",
+      code: `const a = [1, 2, 3];
+const o = { a: [a[0]], b: (a.length) };
+if (o.b > 2) { run(o); }`,
+    },
+    {
+      id: "sym-logic",
+      title: "&& || ?? ::",
+      code: `ok = a && b || c;
+name = user ?? "guest";
+p::before { content: ""; }`,
+    },
+    {
+      id: "sym-quotes",
+      title: "Кавычки и `",
+      code: `const s = 'one' + "two";
+const t = \`sum: \${a + b}\`;
+const re = /[a-z]+/;`,
     },
   ],
 };
