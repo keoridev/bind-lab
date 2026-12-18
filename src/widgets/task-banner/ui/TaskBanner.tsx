@@ -350,15 +350,14 @@ export function TaskBanner({
           <p className="mt-0.5 max-w-[66ch] text-sm leading-relaxed text-text-secondary">
             <HighlightedDescription text={level.desc} />
           </p>
-          <p className="mt-0.5 flex items-start gap-1.5 text-xs leading-snug text-text-muted">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-muted" />
-            <span>
-              <strong className="font-medium text-text-secondary">
-                Зачем:
-              </strong>{" "}
-              {level.life}
-            </span>
-          </p>
+          <details className="group mt-0.5 text-xs leading-snug text-text-muted">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-text-muted transition-colors hover:text-text-secondary [&::-webkit-details-marker]:hidden">
+              <Info className="h-3.5 w-3.5 shrink-0" />
+              <span>Зачем это нужно</span>
+              <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
+            </summary>
+            <p className="mt-1 max-w-[66ch] pl-5">{level.life}</p>
+          </details>
         </div>
 
         {/* Для модуля «Печать» скрываем правый блок комбинации */}

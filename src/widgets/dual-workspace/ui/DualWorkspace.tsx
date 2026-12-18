@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
+  ChevronRight,
   FileText,
   Info,
   PenLine,
@@ -63,6 +64,24 @@ function generateCode(): string {
   return `SYS-${digits}-KEY`;
 }
 
+const DETAILS_PREF_KEY = "bindlab-notepad-details";
+
+function readDetailsPref(): boolean {
+  try {
+    return localStorage.getItem(DETAILS_PREF_KEY) === "open";
+  } catch {
+    return false;
+  }
+}
+
+function writeDetailsPref(open: boolean): void {
+  try {
+    localStorage.setItem(DETAILS_PREF_KEY, open ? "open" : "closed");
+  } catch {
+    // хранилище недоступно — состояние живёт только в сессии
+  }
+}
+
 export function DualWorkspace({
   level,
   isSolved,
@@ -84,6 +103,12 @@ export function DualWorkspace({
   const [redoStack, setRedoStack] = useState<HistorySnapshot[]>([]);
   const [clipboardText, setClipboardText] = useState("");
   const [layout, setLayout] = useState<KeyboardLayout | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(readDetailsPref);
+  const toggleDetails = () =>
+    setDetailsOpen((prev) => {
+      writeDetailsPref(!prev);
+      return !prev;
+    });
   const [actionLogs, setActionLogs] = useState<string[]>([
     "Ожидание действий с клавиатуры",
   ]);
@@ -813,12 +838,12 @@ export function DualWorkspace({
                 className={cn(
                   "flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
                   item.done &&
-                    "border-success/35 bg-success/[0.06] text-text-secondary",
+                    "border-transparent px-2.5 py-1 text-text-muted",
                   item.active &&
-                    "border-border-strong bg-bg-elevated font-medium text-text-primary",
+                    "border-accent/60 bg-accent/10 py-2 text-[13px] font-semibold text-text-primary shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_25%,transparent)]",
                   !item.done &&
                     !item.active &&
-                    "border-transparent text-text-muted"
+                    "border-transparent text-text-faint"
                 )}
               >
                 <span
@@ -833,7 +858,7 @@ export function DualWorkspace({
                 >
                   {item.done ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : idx + 1}
                 </span>
-                <span className={cn(item.done && "line-through opacity-75")}>
+                <span className={cn(item.done && "line-through opacity-60")}>
                   {item.label}
                 </span>
               </li>
@@ -1057,66 +1082,111 @@ export function DualWorkspace({
           </div>
         )}
 
-        {/* Телеметрия */}
+        {/* Короткая подсказка + свёрнутые тех-детали */}
         <div className="flex flex-col gap-2 border-t border-border-subtle bg-bg-card px-3.5 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                title="Определяется автоматически по последней введённой букве. Если Win + Пробел перехватывает Windows — используйте Alt + Shift или переключите язык на панели задач."
-                className={cn(
-                  "rounded-md border px-2 py-0.5 font-mono text-[11.5px] font-semibold",
-                  layout === "RU" &&
-                    "border-accent/50 bg-accent/15 text-accent-soft",
-                  layout === "EN" &&
-                    "border-success/50 bg-success/15 text-success",
-                  !layout &&
-                    "border-border-subtle bg-bg-primary text-text-secondary"
-                )}
-              >
-                Раскладка: {layout ?? "—"}
-              </span>
-
-              {level.id === "np1" && (
-                <span className="text-[11px] text-text-muted">
-                  Смена языка: <kbd className="font-mono font-semibold text-text-secondary">Alt + Shift</kbd> (если Win + Пробел перехватывает ОС)
-                </span>
-              )}
-
-              <span className="max-w-[280px] truncate rounded-md border border-border-subtle bg-bg-primary px-2 py-0.5 font-mono text-[11.5px] text-text-secondary">
-                Буфер:{" "}
+          {level.id === "np1" && (
+            <div
+              role="note"
+              className="flex items-start gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-2 text-[12px] leading-snug text-text-secondary"
+            >
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-muted" />
+              <span>
                 <strong className="font-medium text-text-primary">
-                  {clipboardText
-                    ? `"${clipboardText.replace(/\s+/g, " ").slice(0, 24)}"`
-                    : "пусто"}
-                </strong>
+                  Сейчас ждём: {layout === "RU" ? "EN" : "RU"}-раскладку.
+                </strong>{" "}
+                Браузер не видит{" "}
+                <kbd className="font-mono font-semibold text-text-primary">
+                  Win + Пробел
+                </kbd>
+                : его забирает Windows. Нажмите{" "}
+                <kbd className="font-mono font-semibold text-text-primary">
+                  Alt + Shift
+                </kbd>{" "}
+                или переключите язык на панели задач — тренажёр увидит смену
+                по следующей набранной букве.
               </span>
             </div>
+          )}
 
-            <span className="font-mono text-[11.5px] text-text-secondary">
-              Курсор: {cursorPos}
-            </span>
-          </div>
-
-          <div className="flex w-full items-center gap-1.5 overflow-hidden font-mono text-[11px] text-text-muted">
-            {actionLogs.map((entry, idx) => (
-              <span
-                key={`${entry}-${idx}`}
-                className="flex min-w-0 items-center gap-1.5"
-              >
-                {idx > 0 && <span className="shrink-0">-&gt;</span>}
-                <span
-                  className={cn(
-                    "truncate rounded border px-2 py-0.5",
-                    idx === actionLogs.length - 1
-                      ? "border-accent/45 bg-bg-primary text-text-primary"
-                      : "border-border-subtle bg-bg-primary text-text-secondary"
-                  )}
-                >
-                  {entry}
-                </span>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={toggleDetails}
+              aria-expanded={detailsOpen}
+              aria-controls="notepad-details"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+            >
+              <ChevronRight
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform",
+                  detailsOpen && "rotate-90"
+                )}
+              />
+              Детали
+            </button>
+            {!detailsOpen && (
+              <span className="font-mono text-[11px] text-text-faint">
+                {layout ?? "—"} · курсор {cursorPos}
               </span>
-            ))}
+            )}
           </div>
+
+          {detailsOpen && (
+            <div id="notepad-details" className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    title="Определяется автоматически по последней введённой букве."
+                    className={cn(
+                      "rounded-md border px-2 py-0.5 font-mono text-[11.5px] font-semibold",
+                      layout === "RU" &&
+                        "border-accent/50 bg-accent/15 text-accent-soft",
+                      layout === "EN" &&
+                        "border-success/50 bg-success/15 text-success",
+                      !layout &&
+                        "border-border-subtle bg-bg-primary text-text-secondary"
+                    )}
+                  >
+                    Раскладка: {layout ?? "—"}
+                  </span>
+
+                  <span className="max-w-[280px] truncate rounded-md border border-border-subtle bg-bg-primary px-2 py-0.5 font-mono text-[11.5px] text-text-secondary">
+                    Буфер:{" "}
+                    <strong className="font-medium text-text-primary">
+                      {clipboardText
+                        ? `"${clipboardText.replace(/\s+/g, " ").slice(0, 24)}"`
+                        : "пусто"}
+                    </strong>
+                  </span>
+                </div>
+
+                <span className="font-mono text-[11.5px] text-text-secondary">
+                  Курсор: {cursorPos}
+                </span>
+              </div>
+
+              <div className="flex w-full items-center gap-1.5 overflow-hidden font-mono text-[11px] text-text-muted">
+                {actionLogs.map((entry, idx) => (
+                  <span
+                    key={`${entry}-${idx}`}
+                    className="flex min-w-0 items-center gap-1.5"
+                  >
+                    {idx > 0 && <span className="shrink-0">-&gt;</span>}
+                    <span
+                      className={cn(
+                        "truncate rounded border px-2 py-0.5",
+                        idx === actionLogs.length - 1
+                          ? "border-accent/45 bg-bg-primary text-text-primary"
+                          : "border-border-subtle bg-bg-primary text-text-secondary"
+                      )}
+                    >
+                      {entry}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </section>

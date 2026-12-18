@@ -218,7 +218,7 @@ export function LevelSidebar({
               return (
                 <div
                   key={group.stage ?? `stage-${gIdx}`}
-                  className="rounded-xl border border-border-subtle bg-bg-card/60 p-1.5"
+                  className="rounded-xl bg-bg-card/40 p-1.5"
                 >
                   {group.stage && (
                     <div className="mb-1 flex items-center justify-between gap-2 px-2 py-1">
@@ -253,17 +253,19 @@ export function LevelSidebar({
                               "group flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] leading-snug transition-colors",
                               isCurrent
                                 ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-border-strong"
-                                : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                                : isDone
+                                  ? "text-text-muted hover:bg-surface-hover hover:text-text-primary"
+                                  : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
                             )}
                           >
                             <span
                               className={cn(
-                                "mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded font-mono text-[10.5px] font-semibold transition-colors",
-                                isDone
-                                  ? "bg-success/15 text-success"
-                                  : isCurrent
-                                    ? "bg-accent text-white"
-                                    : "bg-surface-hover text-text-muted group-hover:text-text-primary"
+                                "mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded font-mono text-[10.5px] transition-colors",
+                                isCurrent
+                                  ? "bg-accent font-semibold text-white"
+                                  : isDone
+                                    ? "text-success"
+                                    : "text-text-faint group-hover:text-text-primary"
                               )}
                             >
                               {isDone ? (
@@ -344,17 +346,19 @@ export function LevelSidebar({
                       "group flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] leading-snug transition-colors",
                       isCurrent
                         ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-border-subtle"
-                        : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                        : isDone
+                          ? "text-text-muted hover:bg-surface-hover hover:text-text-primary"
+                          : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
                     )}
                   >
                     <span
                       className={cn(
-                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-semibold transition-colors",
-                        isDone
-                          ? "bg-success/15 text-success"
-                          : isCurrent
-                            ? "bg-accent text-white"
-                            : "bg-surface-hover text-text-muted group-hover:text-text-primary"
+                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[11px] transition-colors",
+                        isCurrent
+                          ? "bg-accent font-semibold text-white"
+                          : isDone
+                            ? "text-success"
+                            : "text-text-faint group-hover:text-text-primary"
                       )}
                     >
                       {isDone ? (

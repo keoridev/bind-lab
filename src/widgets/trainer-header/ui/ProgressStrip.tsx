@@ -106,7 +106,7 @@ export function ProgressStrip() {
   return (
     <div
       data-timer-ignore
-      className="border-b border-border-subtle bg-bg-elevated/70 px-4 py-1 sm:px-5"
+      className="border-b border-border-subtle bg-bg-elevated/40 px-4 py-0.5 opacity-65 transition-opacity focus-within:opacity-100 hover:opacity-100 sm:px-5"
     >
       <div className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px]">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -114,7 +114,7 @@ export function ProgressStrip() {
           <button
             type="button"
             onClick={() => navigate(ROUTES.PROFILE)}
-            className="inline-flex cursor-pointer items-center gap-1 font-medium text-text-primary transition-colors hover:text-accent-soft"
+            className="inline-flex cursor-pointer items-center gap-1 font-medium text-text-secondary transition-colors hover:text-accent-soft"
           >
             <Flame
               className={cn(
@@ -135,18 +135,29 @@ export function ProgressStrip() {
 
           {/* Общий прогресс */}
           <span className="font-mono text-text-secondary tabular-nums">
-            <strong className="text-text-primary">
+            <strong className="font-semibold text-text-secondary">
               {countMainCompleted(completedLevelIds)}
             </strong>
             /{TOTAL_ALL_LEVELS}
           </span>
 
-          <span aria-hidden="true" className="hidden text-text-faint sm:inline">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "hidden text-text-faint",
+              activeTopic === "typing" && "sm:inline"
+            )}
+          >
             ·
           </span>
 
           {/* Рекорд скорости и точности */}
-          <span className="hidden items-center gap-1 font-mono text-text-secondary tabular-nums sm:inline-flex">
+          <span
+            className={cn(
+              "hidden items-center gap-1 font-mono text-text-secondary tabular-nums",
+              activeTopic === "typing" && "sm:inline-flex"
+            )}
+          >
             <Gauge className="h-3 w-3 text-text-muted" />
             <strong className="text-text-primary">{peakCpm}</strong> зн/м ·{" "}
             <strong className="text-success">{accuracy}%</strong>
