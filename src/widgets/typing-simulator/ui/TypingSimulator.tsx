@@ -125,6 +125,16 @@ const MODE_TABS: { id: TypingHubMode; label: string; icon: typeof Keyboard }[] =
     { id: "inspector", label: "Что за клавиша?", icon: HelpCircle },
   ];
 
+const LAYOUT_PREF_KEY = "bindlab-typing-layout";
+
+function readLayoutPref(): TypingLayout {
+  try {
+    return localStorage.getItem(LAYOUT_PREF_KEY) === "EN" ? "EN" : "RU";
+  } catch {
+    return "RU";
+  }
+}
+
 export function TypingSimulator({
   level,
   isSolved,
@@ -138,7 +148,15 @@ export function TypingSimulator({
   const recordKeyStats = useSessionStore((s) => s.recordKeyStats);
   const [showFreeSpeedTest, setShowFreeSpeedTest] = useState(false);
   const [showWarmup, setShowWarmup] = useState(false);
-  const [selectedLayout, setSelectedLayout] = useState<TypingLayout>("RU");
+  const [selectedLayout, setSelectedLayoutState] = useState<TypingLayout>(readLayoutPref);
+  const setSelectedLayout = (layout: TypingLayout) => {
+    setSelectedLayoutState(layout);
+    try {
+      localStorage.setItem(LAYOUT_PREF_KEY, layout);
+    } catch {
+      // не сохранилось — выбор живёт до перезагрузки
+    }
+  };
   const [showFingerZones, setShowFingerZones] = useState(readFingerZonesPref);
 
   const exercise = TYPING_EXERCISES[level.id] ?? TYPING_EXERCISES.typ_space;

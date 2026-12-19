@@ -1097,6 +1097,7 @@ export function DualWorkspace({
                 <strong className="font-medium text-text-primary">
                   Сейчас ждём: {layout === "RU" ? "EN" : "RU"}-раскладку.
                 </strong>{" "}
+                <span data-adult-only>
                 Браузер не видит{" "}
                 <kbd className="font-mono font-semibold text-text-primary">
                   Win + Пробел
@@ -1107,6 +1108,10 @@ export function DualWorkspace({
                 </kbd>{" "}
                 или переключите язык на панели задач — тренажёр увидит смену
                 по следующей набранной букве.
+                </span>
+                <span className="kids-only">
+                  Смени язык: <kbd className="font-mono font-semibold text-text-primary">Alt + Shift</kbd> (Win + Пробел занят Windows).
+                </span>
               </span>
             </div>
           )}

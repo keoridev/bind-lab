@@ -859,3 +859,15 @@ body {
   font-size: 14px;
   font-weight: 600;
 }
+
+/* Меньше текста для детей: описание уровня сжато до двух строк, длинные пояснения заменяются короткими */
+.kids-only { display: none; }
+:is([data-mode="kids"], [data-mode="teen"]) .kids-only { display: inline; }
+:is([data-mode="kids"], [data-mode="teen"]) [data-adult-only] { display: none; }
+:is([data-mode="kids"], [data-mode="teen"]) .kids-desc[data-clamped="true"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}

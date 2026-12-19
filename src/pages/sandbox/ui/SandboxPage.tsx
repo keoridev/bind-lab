@@ -98,6 +98,8 @@ export function SandboxPage() {
   const goToLevel = useSessionStore((s) => s.goToLevel);
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  // Повышаем при «Сбросить»: модуль уровня монтируется заново и начинается с чистого состояния
+  const [resetNonce, setResetNonce] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const inLab = isLabTopic(activeTopic);
@@ -149,6 +151,33 @@ export function SandboxPage() {
   useEffect(() => {
     if (kidsMode && isLabTopic(activeTopic)) switchTopic("typing");
   }, [kidsMode, activeTopic, switchTopic]);
+
+  // Горячие клавиши: Alt + P — предыдущий уровень, Alt + N — следующий.
+  // Ловим в фазе перехвата, чтобы движок клавиатуры не засчитал нажатие как ошибку.
+  const prevGlobalIdx = canPrevLevel ? trackEntries[trackPos - 1].globalIdx : null;
+  const nextGlobalIdx = canNextLevel ? trackEntries[trackPos + 1].globalIdx : null;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat) return;
+      const target = prevGlobalIdx !== null && e.code === "KeyP"
+        ? prevGlobalIdx
+        : nextGlobalIdx !== null && e.code === "KeyN"
+          ? nextGlobalIdx
+          : null;
+      if (e.code !== "KeyP" && e.code !== "KeyN") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (target !== null) goToLevel(target);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [prevGlobalIdx, nextGlobalIdx, goToLevel]);
+
+  const handleResetLevel = useCallback(() => {
+    setResetNonce((n) => n + 1);
+    setStatusKind("idle");
+    setStatusText("Выполните задачу");
+  }, []);
 
   // Редирект на экран результатов, если курс полностью завершен
   useEffect(() => {
@@ -366,6 +395,9 @@ export function SandboxPage() {
                 statusText={statusText}
                 canPrev={canPrevLevel}
                 canNext={canNextLevel}
+                onResetLevel={
+                  activeTopic === "fixcode" ? undefined : handleResetLevel
+                }
                 onPrevLevel={() => {
                   if (canPrevLevel) {
                     goToLevel(trackEntries[trackPos - 1].globalIdx);
@@ -381,7 +413,10 @@ export function SandboxPage() {
 
           {!levelless && (
             <main className="mx-auto w-full max-w-[1160px] flex-1 p-3 sm:p-4">
-              <Suspense fallback={<PageLoader label="Загружаем модуль…" />}>
+              <Suspense
+                key={resetNonce}
+                fallback={<PageLoader label="Загружаем модуль…" />}
+              >
                 {activeTopic === "typing" && (
                   <TypingSimulator
                     level={currentLevel}

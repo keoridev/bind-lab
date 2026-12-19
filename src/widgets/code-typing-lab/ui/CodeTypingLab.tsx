@@ -9,10 +9,39 @@ import {
   type LabLanguage,
 } from "../model/snippets";
 
+const LAST_CHOICE_KEY = "bindlab-codelab-last";
+
+function readLastChoice(): { language: LabLanguage; snippetIdx: number } {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LAST_CHOICE_KEY) ?? "null") as {
+      language?: unknown;
+      snippetIdx?: unknown;
+    } | null;
+    const language = LANGUAGE_ORDER.find((l) => l === raw?.language);
+    if (language) {
+      const idx = Number(raw?.snippetIdx);
+      const ok = Number.isInteger(idx) && idx >= 0 && idx < SNIPPETS[language].length;
+      return { language, snippetIdx: ok ? idx : 0 };
+    }
+  } catch {
+    // битое значение — начинаем с первого пресета
+  }
+  return { language: "html", snippetIdx: 0 };
+}
+
+function writeLastChoice(language: LabLanguage, snippetIdx: number): void {
+  try {
+    localStorage.setItem(LAST_CHOICE_KEY, JSON.stringify({ language, snippetIdx }));
+  } catch {
+    // ignore
+  }
+}
+
 /** Набор кода: HTML/CSS, Python, JS/TS и короткие тренировки символов. Прогресс курса не затрагивает. */
 export function CodeTypingLab() {
-  const [language, setLanguage] = useState<LabLanguage>("html");
-  const [snippetIdx, setSnippetIdx] = useState(0);
+  const [initial] = useState(readLastChoice);
+  const [language, setLanguage] = useState<LabLanguage>(initial.language);
+  const [snippetIdx, setSnippetIdx] = useState(initial.snippetIdx);
   const [attempt, setAttempt] = useState(0);
   const [bests, setBests] = useState<CodeLabBests>(() => loadBests());
 
@@ -22,6 +51,7 @@ export function CodeTypingLab() {
   const pick = (lang: LabLanguage, idx: number) => {
     setLanguage(lang);
     setSnippetIdx(idx);
+    writeLastChoice(lang, idx);
     setAttempt((n) => n + 1);
   };
 

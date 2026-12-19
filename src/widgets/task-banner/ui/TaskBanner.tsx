@@ -6,6 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Info,
+  Lightbulb,
+  RotateCcw,
   XCircle,
 } from "lucide-react";
 import {
@@ -32,6 +34,8 @@ interface TaskBannerProps {
   canNext?: boolean;
   onPrevLevel?: () => void;
   onNextLevel?: () => void;
+  /** Быстрый сброс уровня; не передаётся там, где у модуля свой сброс (например, «Почини код»). */
+  onResetLevel?: () => void;
 }
 
 interface KeyGroup {
@@ -67,6 +71,7 @@ export function TaskBanner({
   canNext = false,
   onPrevLevel,
   onNextLevel,
+  onResetLevel,
 }: TaskBannerProps) {
   const topicTitle = TOPIC_META[level.topic].title;
   const topicColor = TOPIC_COLOR_CLASSES[level.topic];
@@ -114,6 +119,13 @@ export function TaskBanner({
   );
   const [flashedGroup, setFlashedGroup] = useState<number | null>(null);
   const flashTimerRef = useRef<number | null>(null);
+
+  // Подсказка и «читать полностью» привязаны к уровню: на новом уровне снова свёрнуты
+  const [hintLevelId, setHintLevelId] = useState<string | null>(null);
+  const [descLevelId, setDescLevelId] = useState<string | null>(null);
+  const hintOpen = hintLevelId === level.id;
+  const descOpen = descLevelId === level.id;
+  const hintsLocked = examMode || Boolean(level.isExam);
 
   // Сбрасываем пройденные шаги при смене уровня
   useEffect(() => {
@@ -291,7 +303,7 @@ export function TaskBanner({
                   type="button"
                   disabled={!canPrev}
                   onClick={onPrevLevel}
-                  title="Предыдущий уровень"
+                  title="Предыдущий уровень (Alt + P)"
                   aria-label="Предыдущий уровень"
                   className="inline-flex h-full w-6 cursor-pointer items-center justify-center rounded-l-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
                 >
@@ -304,7 +316,7 @@ export function TaskBanner({
                   type="button"
                   disabled={!canNext}
                   onClick={onNextLevel}
-                  title="Следующий уровень"
+                  title="Следующий уровень (Alt + N)"
                   aria-label="Следующий уровень"
                   className="inline-flex h-full w-6 cursor-pointer items-center justify-center rounded-r-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
                 >
@@ -342,14 +354,73 @@ export function TaskBanner({
                 <span>{statusText}</span>
               </span>
             </div>
+
+            <div data-timer-ignore className="ml-auto inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setHintLevelId((cur) => (cur === level.id ? null : level.id))
+                }
+                disabled={hintsLocked}
+                aria-pressed={hintOpen}
+                title={
+                  hintsLocked
+                    ? "В экзамене подсказки отключены"
+                    : "Показать шаги уровня"
+                }
+                className={cn(
+                  "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                  hintOpen
+                    ? "border-warning/50 bg-warning/15 text-warning"
+                    : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
+                )}
+              >
+                <Lightbulb className="h-3 w-3" />
+                Подсказка
+              </button>
+              {onResetLevel && (
+                <button
+                  type="button"
+                  onClick={onResetLevel}
+                  title="Начать уровень заново"
+                  className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2 text-[11px] font-medium text-text-secondary transition-colors hover:text-text-primary"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Сбросить
+                </button>
+              )}
+            </div>
           </div>
 
           <h1 className="text-base font-bold tracking-tight text-text-primary sm:text-[17px]">
             {level.title}
           </h1>
-          <p className="mt-0.5 max-w-[66ch] text-sm leading-relaxed text-text-secondary">
+          <p
+            data-clamped={!descOpen}
+            className="kids-desc mt-0.5 max-w-[66ch] text-sm leading-relaxed text-text-secondary"
+          >
             <HighlightedDescription text={level.desc} />
           </p>
+          {!descOpen && (
+            <button
+              type="button"
+              data-timer-ignore
+              onClick={() => setDescLevelId(level.id)}
+              className="kids-only mt-0.5 cursor-pointer text-xs font-medium text-accent-soft hover:underline"
+            >
+              Читать полностью
+            </button>
+          )}
+          {hintOpen && !hintsLocked && (
+            <ol
+              aria-label="Подсказка"
+              className="mt-1.5 flex max-w-[66ch] list-decimal flex-col gap-1 rounded-lg border border-warning/40 bg-warning/10 py-2 pr-3 pl-7 text-[13px] leading-snug text-text-primary"
+            >
+              {level.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          )}
           <details className="group mt-0.5 text-xs leading-snug text-text-muted">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-text-muted transition-colors hover:text-text-secondary [&::-webkit-details-marker]:hidden">
               <Info className="h-3.5 w-3.5 shrink-0" />
