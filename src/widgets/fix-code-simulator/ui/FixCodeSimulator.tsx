@@ -26,7 +26,7 @@ import type { CodeState, FixCodeTask } from "../model/types";
 import { CodeEditor } from "./CodeEditor";
 import { FamilyTree } from "./FamilyTree";
 import { LiveScene } from "./LiveScene";
-import { ParentChildPrimer } from "./ParentChildPrimer";
+import { LearnPanel } from "./LearnPanel";
 
 interface FixCodeSimulatorProps {
   level: TopicLevel;
@@ -63,6 +63,7 @@ export function FixCodeSimulator(props: FixCodeSimulatorProps) {
 
 function TaskView({
   task,
+  level,
   isSolved,
   solvedBefore = false,
   examMode,
@@ -161,7 +162,7 @@ function TaskView({
         )}
       </div>
 
-      <ParentChildPrimer />
+      <LearnPanel stageLabel={level.stageLabel} />
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {/* ===== Слева: редактор ===== */}
@@ -207,7 +208,15 @@ function TaskView({
               <kbd className="rounded border border-border-subtle bg-bg-elevated px-1 font-mono">
                 Enter
               </kbd>{" "}
-              — проверить
+              — проверить ·{" "}
+              <kbd className="rounded border border-border-subtle bg-bg-elevated px-1 font-mono">
+                Ctrl
+              </kbd>{" "}
+              +{" "}
+              <kbd className="rounded border border-border-subtle bg-bg-elevated px-1 font-mono">
+                Пробел
+              </kbd>{" "}
+              — подсказки
             </span>
           </div>
 

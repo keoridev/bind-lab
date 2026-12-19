@@ -14,8 +14,8 @@ function readClosed(): boolean {
 }
 
 /** Короткое объяснение «родитель / ребёнок / внук» — раскрыто, пока ученик не свернёт. */
-export function ParentChildPrimer() {
-  const [open, setOpen] = useState(() => !readClosed());
+export function ParentChildPrimer({ embedded = false }: { embedded?: boolean }) {
+  const [open, setOpen] = useState(() => embedded || !readClosed());
 
   const toggle = () => {
     setOpen((prev) => {
@@ -35,7 +35,8 @@ export function ParentChildPrimer() {
   );
 
   return (
-    <div className="rounded-xl border border-border-subtle bg-bg-card">
+    <div className={embedded ? "" : "rounded-xl border border-border-subtle bg-bg-card"}>
+      {!embedded && (
       <button
         type="button"
         onClick={toggle}
@@ -46,9 +47,10 @@ export function ParentChildPrimer() {
         Что такое родитель, ребёнок и внук?
         <ChevronDown className={cn("ml-auto h-4 w-4 text-text-muted transition-transform", open && "rotate-180")} />
       </button>
+      )}
 
       {open && (
-        <div className="grid grid-cols-1 gap-4 border-t border-border-subtle px-4 py-3 md:grid-cols-2">
+        <div className={cn("grid grid-cols-1 gap-4 px-4 py-3 md:grid-cols-2", !embedded && "border-t border-border-subtle")}>
           <pre className="overflow-x-auto rounded-lg bg-bg-primary/70 p-3 font-mono text-[12.5px] leading-relaxed text-text-primary">
 {`<div class="card">      `}{chip(BOX_COLORS.parent, "родитель")}{`
   <h3>Кофе</h3>        `}{chip(BOX_COLORS.child, "ребёнок")}{`
