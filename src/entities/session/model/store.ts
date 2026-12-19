@@ -15,6 +15,7 @@ import {
   type TopicLevel,
 } from "@/entities/level";
 import { soundSynth } from "@/shared/lib";
+import { FIXCODE_DRAFTS_STORAGE_KEY } from "@/shared/config";
 import {
   mergeKeyStats,
   sanitizeKeyStats,
@@ -77,6 +78,8 @@ export interface SessionState {
   virtualModifiers: VirtualModifiers;
   isFullscreenLocked: boolean;
   summaryVisible: boolean;
+  /** Растёт при каждом сбросе прогресса — виджеты с локальным состоянием по нему перезапускаются. Не сохраняется. */
+  progressEpoch: number;
 
   switchTopic: (topic: TopicKey) => void;
   recordKeyStats: (layout: KeyLayout, batch: Record<string, KeyStat>) => void;
@@ -276,6 +279,7 @@ export const useSessionStore = create<SessionState>()(
       virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
       isFullscreenLocked: false,
       summaryVisible: false,
+      progressEpoch: 0,
 
       recordKeyStats: (layout, batch) => {
         set((state) => ({ keyStats: mergeKeyStats(state.keyStats, layout, batch) }));
@@ -582,8 +586,16 @@ export const useSessionStore = create<SessionState>()(
       setFullscreenLocked: (val) => set({ isFullscreenLocked: val }),
 
       resetAllProgress: () => {
-        set({
-          activeTopic: "typing",
+        try {
+          // Черновики кода «Почини код» — тоже прогресс: без этого после сброса остаётся решённый код
+          localStorage.removeItem(FIXCODE_DRAFTS_STORAGE_KEY);
+        } catch {
+          /* хранилище недоступно */
+        }
+        set((state) => ({
+          // Остаёмся в текущем разделе: сброс не должен перекидывать ученика в «Печать»
+          activeTopic: state.activeTopic,
+          progressEpoch: state.progressEpoch + 1,
           topicIndices: { ...INITIAL_TOPIC_INDICES },
           completedLevelIds: [],
           elapsedMs: 0,
@@ -599,7 +611,7 @@ export const useSessionStore = create<SessionState>()(
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
-        });
+        }));
       },
     }),
     {

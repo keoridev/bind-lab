@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { CodeState } from "./types";
 
 /** Черновики кода: ученик вернулся к задаче — код на месте. Хранится отдельно от прогресса. */
-export const DRAFTS_STORAGE_KEY = "bindlab-fixcode-drafts-v1";
+import { FIXCODE_DRAFTS_STORAGE_KEY } from "@/shared/config";
+export const DRAFTS_STORAGE_KEY = FIXCODE_DRAFTS_STORAGE_KEY;
 export const BOXES_PREF_KEY = "bindlab-fixcode-boxes";
 
 const DraftsSchema = z.record(

@@ -10,6 +10,8 @@ interface LiveSceneProps {
   code: CodeState;
   showBoxes: boolean;
   focus: string;
+  title?: string;
+  className?: string;
 }
 
 /** Живая сцена в изолированном iframe. Код обновляется на месте, без перезагрузки. */
@@ -18,6 +20,8 @@ export function LiveScene({
   code,
   showBoxes,
   focus,
+  title = "Живая сцена: результат твоего кода",
+  className,
 }: LiveSceneProps) {
   const apply = () =>
     syncScene(iframeRef.current?.contentDocument ?? null, {
@@ -48,14 +52,14 @@ export function LiveScene({
   return (
     <iframe
       ref={iframeRef}
-      title="Живая сцена: результат твоего кода"
+      title={title}
       sandbox={SCENE_SANDBOX}
       srcDoc={SCENE_SRCDOC}
       onLoad={() => {
         guard();
         apply();
       }}
-      className="h-full min-h-0 w-full flex-1 bg-white"
+      className={className ?? "h-full min-h-0 w-full flex-1 bg-white"}
     />
   );
 }

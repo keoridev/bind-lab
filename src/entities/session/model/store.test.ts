@@ -1,3 +1,4 @@
+import { FIXCODE_DRAFTS_STORAGE_KEY } from "@/shared/config";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   LEVELS_BY_TOPIC,
@@ -19,6 +20,7 @@ const lastTyping = typing[typing.length - 1];
 beforeEach(() => {
   localStorage.clear();
   useSessionStore.getState().resetAllProgress();
+  useSessionStore.setState({ activeTopic: "typing" });
 });
 
 describe("completeLevel", () => {
@@ -181,6 +183,19 @@ describe("resetAllProgress", () => {
 
     expect(state.speedTestRecords).toEqual({});
     expect(state.completedLevelIds).toEqual([]);
+  });
+
+  it("стирает черновики «Почини код», оставляет в текущем разделе и обнуляет уровни", () => {
+    localStorage.setItem(FIXCODE_DRAFTS_STORAGE_KEY, JSON.stringify({ fc_x: { html: "a", css: "b" } }));
+    useSessionStore.setState({ activeTopic: "fixcode", topicIndices: { ...useSessionStore.getState().topicIndices, fixcode: 4 } });
+    const epoch = useSessionStore.getState().progressEpoch;
+    useSessionStore.getState().resetAllProgress();
+    const state = useSessionStore.getState();
+
+    expect(localStorage.getItem(FIXCODE_DRAFTS_STORAGE_KEY)).toBeNull();
+    expect(state.activeTopic).toBe("fixcode");
+    expect(state.topicIndices.fixcode).toBe(0);
+    expect(state.progressEpoch).toBe(epoch + 1);
   });
 });
 

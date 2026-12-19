@@ -6,3 +6,4 @@ export {
   type ModifierKey,
 } from "./keys";
 
+export { FIXCODE_DRAFTS_STORAGE_KEY } from "./storage";

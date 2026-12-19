@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
+  Eye,
   FileCode2,
   Lightbulb,
   Lock,
@@ -10,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
+import { useSessionStore } from "@/entities/session";
 import { cn, soundSynth } from "@/shared/lib";
 import {
   clearDraft,
@@ -22,11 +24,13 @@ import { diagnoseHtml } from "../model/htmlBalance";
 import { runChecks } from "../model/runChecks";
 import { BOX_COLORS, syncScene } from "../model/scene";
 import { FIXCODE_TASKS } from "../model/tasks";
+import { targetCode } from "../model/target";
 import type { CodeState, FixCodeTask } from "../model/types";
 import { CodeEditor } from "./CodeEditor";
 import { FamilyTree } from "./FamilyTree";
 import { LiveScene } from "./LiveScene";
 import { LearnPanel } from "./LearnPanel";
+import { ErrorModal } from "./ErrorModal";
 
 interface FixCodeSimulatorProps {
   level: TopicLevel;
@@ -45,11 +49,15 @@ type Result =
   | null;
 
 type Tab = "html" | "css";
+/** Что показывает сцена: результат кода ученика или образец */
+type SceneMode = "mine" | "target";
 
 const HINT_TITLES = ["Куда смотреть", "В чём ошибка", "Что сделать"];
 
 export function FixCodeSimulator(props: FixCodeSimulatorProps) {
   const task = FIXCODE_TASKS[props.level.id];
+  // Сброс прогресса в настройках увеличивает epoch — задача начинается заново
+  const epoch = useSessionStore((s) => s.progressEpoch);
   if (!task) {
     return (
       <p className="rounded-xl border border-border-subtle bg-bg-card p-4 text-sm text-text-secondary">
@@ -58,7 +66,7 @@ export function FixCodeSimulator(props: FixCodeSimulatorProps) {
     );
   }
   // Новый уровень — свежее состояние редактора, подсказок и результата
-  return <TaskView key={task.levelId} task={task} {...props} />;
+  return <TaskView key={`${task.levelId}:${epoch}`} task={task} {...props} />;
 }
 
 function TaskView({
@@ -78,6 +86,10 @@ function TaskView({
   const [showBoxes, setShowBoxes] = useState(readBoxesPref);
   const [hintCount, setHintCount] = useState(0);
   const [result, setResult] = useState<Result>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [sceneMode, setSceneMode] = useState<SceneMode>("mine");
+  const target = useMemo(() => targetCode(task), [task]);
+  const targetRef = useRef<HTMLIFrameElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const timerStarted = useRef(false);
 
@@ -102,6 +114,8 @@ function TaskView({
 
   const check = () => {
     startTimerOnce();
+    // Проверяем код ученика — и показываем именно его результат
+    setSceneMode("mine");
     const doc = iframeRef.current?.contentDocument ?? null;
     if (!doc) return;
     // Сцена обновляется эффектом; перед проверкой синхронизируем её с кодом принудительно
@@ -115,6 +129,7 @@ function TaskView({
       const structure = task.editable.html ? diagnoseHtml(code.html) : [];
       const failures = [...structure, ...outcome.failures];
       setResult({ kind: "error", failures });
+      setModalOpen(true);
       onMistake(failures[0]);
     }
   };
@@ -146,6 +161,10 @@ function TaskView({
     tab === "html" ? task.editable.html : task.editable.css;
   const hintsLocked = examMode;
   const solved = result?.kind === "success" || isSolved;
+  // В экзамене образец — тоже подсказка, поэтому прячем
+  const targetAvailable = target !== null && !examMode;
+  const showTarget = sceneMode === "target" && targetAvailable;
+  const closeModal = useCallback(() => setModalOpen(false), []);
 
   return (
     <section className="flex flex-col gap-3">
@@ -278,19 +297,66 @@ function TaskView({
               Сбросить задачу
             </button>
           </div>
+
+          {result?.kind === "error" && (
+            <button
+              type="button"
+              role="alert"
+              onClick={() => setModalOpen(true)}
+              className="flex cursor-pointer items-start gap-2 rounded-lg border border-error/40 bg-error/[0.06] px-3 py-2 text-left text-[13px] leading-snug text-text-primary hover:bg-error/10"
+            >
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" />
+              <span>
+                {result.failures[0]}
+                <span className="ml-1.5 text-[11px] font-semibold text-error underline">подробнее</span>
+              </span>
+            </button>
+          )}
         </div>
 
         {/* ===== Справа: живая сцена ===== */}
         <div className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold text-text-primary">
-              <span aria-hidden="true" className="inline-flex gap-1">
-                <span className="h-2 w-2 rounded-full bg-error/70" />
-                <span className="h-2 w-2 rounded-full bg-warning/70" />
-                <span className="h-2 w-2 rounded-full bg-success/70" />
-              </span>
-              Живая сцена
-            </span>
+            <div
+              role="tablist"
+              aria-label="Что показывает сцена"
+              className="inline-flex items-center gap-1 rounded-lg bg-bg-elevated p-0.5"
+            >
+              {(
+                [
+                  { id: "mine", label: "Твой результат", icon: Play },
+                  { id: "target", label: "Как должно выглядеть", icon: Eye },
+                ] as const
+              ).map((m) => {
+                const disabled = m.id === "target" && !targetAvailable;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={(m.id === "target") === showTarget}
+                    disabled={disabled}
+                    title={
+                      disabled && examMode
+                        ? "В режиме экзамена образец скрыт"
+                        : m.id === "target"
+                          ? "Образец: так должна выглядеть сцена после исправления"
+                          : "То, что получается из твоего кода"
+                    }
+                    onClick={() => setSceneMode(m.id)}
+                    className={cn(
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+                      (m.id === "target") === showTarget
+                        ? "bg-bg-card font-semibold text-text-primary shadow-card"
+                        : "text-text-secondary hover:text-text-primary",
+                    )}
+                  >
+                    <m.icon className="h-3 w-3" />
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
             <button
               type="button"
               role="switch"
@@ -321,13 +387,35 @@ function TaskView({
             </button>
           </div>
 
-          <div className="flex h-[clamp(320px,50vh,560px)] flex-col overflow-hidden rounded-lg border border-border-subtle">
+          <div
+            className={cn(
+              "relative flex h-[clamp(320px,50vh,560px)] flex-col overflow-hidden rounded-lg border",
+              showTarget ? "border-success/60" : "border-border-subtle",
+            )}
+          >
+            {/* Сцена ученика остаётся в раскладке всегда: по ней идёт проверка */}
             <LiveScene
               iframeRef={iframeRef}
               code={code}
               showBoxes={showBoxes}
               focus={task.focus}
+              className={cn("h-full min-h-0 w-full flex-1 bg-white", showTarget && "invisible")}
             />
+            {showTarget && target && (
+              <>
+                <LiveScene
+                  iframeRef={targetRef}
+                  code={target}
+                  showBoxes={showBoxes}
+                  focus={task.focus}
+                  title="Образец: как должно выглядеть"
+                  className="absolute inset-0 h-full w-full bg-white"
+                />
+                <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-success px-2.5 py-1 text-[11px] font-semibold text-on-success shadow">
+                  Образец — так должно получиться
+                </span>
+              </>
+            )}
           </div>
 
           {showBoxes && (
@@ -359,7 +447,7 @@ function TaskView({
             </ul>
           )}
 
-          <FamilyTree html={code.html} focus={task.focus} />
+          <FamilyTree html={showTarget && target ? target.html : code.html} focus={task.focus} />
         </div>
       </div>
 
@@ -384,22 +472,16 @@ function TaskView({
         </ol>
       )}
 
-      {/* ===== Причины ошибки ===== */}
-      {result?.kind === "error" && (
-        <div
-          role="alert"
-          className="flex flex-col gap-1.5 rounded-xl border border-error/40 bg-error/[0.06] px-4 py-3"
-        >
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-text-primary">
-            <XCircle className="h-4 w-4 text-error" />
-            Пока не получилось
-          </div>
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-snug text-text-primary">
-            {result.failures.slice(0, 3).map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-        </div>
+      {modalOpen && result?.kind === "error" && (
+        <ErrorModal
+          failures={result.failures}
+          canShowTarget={targetAvailable}
+          onShowTarget={() => {
+            setSceneMode("target");
+            setModalOpen(false);
+          }}
+          onClose={closeModal}
+        />
       )}
 
       {/* ===== Успех и разбор ===== */}
