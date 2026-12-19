@@ -78,3 +78,20 @@ describe("детский режим маскота", () => {
     expect(resolveMascotState({ ...base, examMode: true }).phrase).toMatch(/экзамен/i);
   });
 });
+
+describe("режим «Школьник» у маскота", () => {
+  const base = {
+    statusKind: "idle" as const,
+    combo: 0,
+    examMode: false,
+    isIdleHint: false,
+    hasVirtualMod: false,
+    levelId: "np1",
+    teen: true,
+  };
+  it("реплики спокойнее детских", () => {
+    expect(resolveMascotState(base).phrase).toBe("Погнали! Покажи, что умеешь.");
+    expect(resolveMascotState({ ...base, statusKind: "error" }).phrase).toMatch(/Не страшно|Почти/);
+    expect(resolveMascotState({ ...base, statusKind: "success" }).phrase).not.toMatch(/Ура|супер/);
+  });
+});

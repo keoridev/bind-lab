@@ -1,34 +1,55 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-/** Ключ localStorage с детским режимом. Тот же ключ читает inline-скрипт в index.html. */
+/**
+ * Ключ localStorage с режимом для детей. Тот же ключ читает inline-скрипт в index.html.
+ * Значения: "on" — «Малыш» (data-mode="kids"), "teen" — «Школьник» (data-mode="teen"), иначе выключено.
+ */
 export const KIDS_MODE_STORAGE_KEY = "bindlab_kids_mode";
+
+export type KidsVariant = "off" | "kids" | "teen";
 
 const listeners = new Set<() => void>();
 
-/** Сохранённое состояние; любое значение кроме "on" считается выключенным. */
-export function readStoredKidsMode(): boolean {
+const TO_STORAGE: Record<KidsVariant, string> = {
+  off: "off",
+  kids: "on",
+  teen: "teen",
+};
+
+export function readStoredKidsVariant(): KidsVariant {
   try {
-    return localStorage.getItem(KIDS_MODE_STORAGE_KEY) === "on";
+    const value = localStorage.getItem(KIDS_MODE_STORAGE_KEY);
+    return value === "on" ? "kids" : value === "teen" ? "teen" : "off";
   } catch {
-    return false;
+    return "off";
   }
 }
 
-/** Применяет режим к <html> (`data-mode="kids"`) и запоминает выбор. */
-export function applyKidsMode(on: boolean): void {
+/** Совместимость: включён ли любой детский режим. */
+export function readStoredKidsMode(): boolean {
+  return readStoredKidsVariant() !== "off";
+}
+
+/** Применяет вариант к <html> (`data-mode`) и запоминает выбор. */
+export function applyKidsVariant(variant: KidsVariant): void {
   const root = document.documentElement;
-  if (on) root.dataset.mode = "kids";
-  else delete root.dataset.mode;
+  if (variant === "off") delete root.dataset.mode;
+  else root.dataset.mode = variant;
   try {
-    localStorage.setItem(KIDS_MODE_STORAGE_KEY, on ? "on" : "off");
+    localStorage.setItem(KIDS_MODE_STORAGE_KEY, TO_STORAGE[variant]);
   } catch {
     // без сохранения режим просто не запомнится между визитами
   }
   listeners.forEach((listener) => listener());
 }
 
-function getSnapshot(): boolean {
-  return document.documentElement.dataset.mode === "kids";
+export function applyKidsMode(on: boolean): void {
+  applyKidsVariant(on ? "kids" : "off");
+}
+
+function getSnapshot(): KidsVariant {
+  const mode = document.documentElement.dataset.mode;
+  return mode === "kids" || mode === "teen" ? mode : "off";
 }
 
 function subscribe(listener: () => void): () => void {
@@ -36,11 +57,25 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** Какой вариант включать кнопкой в шапке, когда режим выключен. */
+let lastVariant: Exclude<KidsVariant, "off"> = "teen";
+
 export function useKidsMode(): {
+  /** Включён любой из детских режимов. */
   kidsMode: boolean;
+  variant: KidsVariant;
+  setVariant: (variant: KidsVariant) => void;
   toggleKidsMode: () => void;
 } {
-  const kidsMode = useSyncExternalStore(subscribe, getSnapshot, () => false);
-  const toggleKidsMode = useCallback(() => applyKidsMode(!getSnapshot()), []);
-  return { kidsMode, toggleKidsMode };
+  const variant = useSyncExternalStore<KidsVariant>(subscribe, getSnapshot, () => "off");
+  const setVariant = useCallback((next: KidsVariant) => {
+    if (next !== "off") lastVariant = next;
+    applyKidsVariant(next);
+  }, []);
+  const toggleKidsMode = useCallback(() => {
+    const current = getSnapshot();
+    if (current !== "off") lastVariant = current;
+    applyKidsVariant(current === "off" ? lastVariant : "off");
+  }, []);
+  return { kidsMode: variant !== "off", variant, setVariant, toggleKidsMode };
 }

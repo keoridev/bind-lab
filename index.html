@@ -21,9 +21,9 @@
         }
         document.documentElement.dataset.theme = theme;
         try {
-          if (localStorage.getItem("bindlab_kids_mode") === "on") {
-            document.documentElement.dataset.mode = "kids";
-          }
+          var kidsValue = localStorage.getItem("bindlab_kids_mode");
+          if (kidsValue === "on") document.documentElement.dataset.mode = "kids";
+          else if (kidsValue === "teen") document.documentElement.dataset.mode = "teen";
         } catch (e) {}
         try {
           var palette = localStorage.getItem("bindlab-palette");

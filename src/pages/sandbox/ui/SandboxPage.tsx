@@ -70,7 +70,7 @@ const IDLE_PAUSE_MS = 15_000;
 export function SandboxPage() {
   const navigate = useNavigate();
 
-  const { kidsMode } = useKidsMode();
+  const { kidsMode, variant } = useKidsMode();
   const switchTopic = useSessionStore((s) => s.switchTopic);
   const activeTopic = useSessionStore((s) => s.activeTopic);
   const labSection = useSessionStore((s) => s.labSection);
@@ -308,7 +308,8 @@ export function SandboxPage() {
     isIdleHint,
     hasVirtualMod,
     levelId: currentLevel.id,
-    kids: kidsMode,
+    kids: variant === "kids",
+    teen: variant === "teen",
   });
 
   return (

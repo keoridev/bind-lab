@@ -38,7 +38,7 @@ export function SettingsDrawer({
   onToggleFullscreen,
   docked = false,
 }: SettingsDrawerProps) {
-  const { kidsMode, toggleKidsMode } = useKidsMode();
+  const { variant, setVariant } = useKidsMode();
   const examMode = useSessionStore((s) => s.examMode);
   const soundEnabled = useSessionStore((s) => s.soundEnabled);
   const mascotEnabled = useSessionStore((s) => s.mascotEnabled);
@@ -248,28 +248,41 @@ export function SettingsDrawer({
               </span>
             </button>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={kidsMode}
-              onClick={toggleKidsMode}
-              className="flex w-full cursor-pointer items-center justify-between px-3 py-2.5 text-xs text-text-primary transition-colors hover:bg-surface-hover"
-            >
+            <div className="flex flex-col gap-1.5 px-3 py-2.5 text-xs text-text-primary">
               <span className="flex items-center gap-2">
                 <Smile className="h-3.5 w-3.5 text-text-secondary" />
-                Детский режим
+                Режим для детей
               </span>
-              <span
-                className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold",
-                  kidsMode
-                    ? "bg-success/15 text-success"
-                    : "bg-bg-card text-text-muted"
-                )}
+              <div
+                role="radiogroup"
+                aria-label="Режим для детей"
+                className="grid grid-cols-3 gap-1"
               >
-                {kidsMode ? "Вкл" : "Выкл"}
-              </span>
-            </button>
+                {(
+                  [
+                    { id: "off", label: "Выкл" },
+                    { id: "kids", label: "7–9 лет" },
+                    { id: "teen", label: "10–12 лет" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={variant === item.id}
+                    onClick={() => setVariant(item.id)}
+                    className={cn(
+                      "cursor-pointer rounded-md border py-1 text-[11px] font-medium transition-colors",
+                      variant === item.id
+                        ? "border-text-primary bg-surface-hover font-semibold text-text-primary"
+                        : "border-border-subtle bg-bg-card text-text-secondary hover:text-text-primary"
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <button
               type="button"

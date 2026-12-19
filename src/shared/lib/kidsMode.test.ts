@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   applyKidsMode,
+  applyKidsVariant,
+  readStoredKidsVariant,
   KIDS_MODE_STORAGE_KEY,
   readStoredKidsMode,
 } from "./kidsMode";
@@ -28,5 +30,17 @@ describe("детский режим", () => {
   it("мусор в хранилище считается выключенным режимом", () => {
     localStorage.setItem(KIDS_MODE_STORAGE_KEY, "{oops");
     expect(readStoredKidsMode()).toBe(false);
+  });
+
+  it("вариант «Школьник» ставит data-mode=teen и читается обратно", () => {
+    applyKidsVariant("teen");
+    expect(document.documentElement.dataset.mode).toBe("teen");
+    expect(localStorage.getItem(KIDS_MODE_STORAGE_KEY)).toBe("teen");
+    expect(readStoredKidsVariant()).toBe("teen");
+    applyKidsVariant("kids");
+    expect(document.documentElement.dataset.mode).toBe("kids");
+    expect(readStoredKidsVariant()).toBe("kids");
+    applyKidsVariant("off");
+    expect(readStoredKidsVariant()).toBe("off");
   });
 });

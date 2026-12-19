@@ -14,6 +14,8 @@ export interface MascotInput {
   levelId: string;
   /** Детский режим: короткие добрые реплики. */
   kids?: boolean;
+  /** Вариант «Школьник» (10–12 лет): те же реплики спокойнее и без сюсюканья. */
+  teen?: boolean;
 }
 
 const IDLE_PHRASES = [
@@ -52,10 +54,19 @@ const KIDS_OOPS = [
   "Почти! Попробуем ещё разок?",
 ] as const;
 
+const TEEN_HAPPY = ["Чётко! Идём дальше.", "Отлично, так держать!", "Есть! Следующий уровень ждёт."] as const;
+const TEEN_OOPS = ["Не страшно, пробуй ещё раз.", "Почти! Проверь комбинацию."] as const;
+
 export function resolveMascotState(input: MascotInput): MascotState {
   const base = resolveBaseMascotState(input);
-  if (!input.kids || input.examMode) return base;
+  if ((!input.kids && !input.teen) || input.examMode) return base;
   const seed = `${input.levelId}-${input.combo}`;
+  if (input.teen) {
+    if (base.mood === "happy") return { mood: "happy", phrase: pickStable(TEEN_HAPPY, seed) };
+    if (base.mood === "oops") return { mood: "oops", phrase: pickStable(TEEN_OOPS, seed) };
+    if (base.mood === "idle") return { mood: "idle", phrase: "Погнали! Покажи, что умеешь." };
+    return base;
+  }
   if (base.mood === "happy") {
     return { mood: "happy", phrase: pickStable(KIDS_HAPPY, seed) };
   }

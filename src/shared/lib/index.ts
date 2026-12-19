@@ -16,9 +16,12 @@ export {
 } from "./theme";
 export {
   applyKidsMode,
+  applyKidsVariant,
   KIDS_MODE_STORAGE_KEY,
   readStoredKidsMode,
+  readStoredKidsVariant,
   useKidsMode,
+  type KidsVariant,
 } from "./kidsMode";
 export {
   applyFont,
