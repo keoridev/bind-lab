@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   diagnoseNotepadIssue,
+  diffEdit,
   diffExpectedText,
+  isEditLevel,
   getNotepadChecklist,
 } from "./feedback";
 
@@ -57,5 +59,52 @@ describe("сверка Блокнота с образцом и диагност�
     expect(steps[0].done).toBe(true);
     expect(steps[1].done).toBe(true);
     expect(steps[2].active).toBe(true);
+  });
+});
+
+describe("правка готового текста (np20): «было → должно стать»", () => {
+  const start = "Список дел:\nСделать уроки\nПогулять с собакой\nПочитать книгу";
+  const expected = "Список дел:\nСделать уроки (срочно)\nПогулять с собакой\nПочитать книгу";
+
+  it("считает уровень правкой, если старт отличается от образца", () => {
+    expect(isEditLevel(start, expected)).toBe(true);
+    expect(isEditLevel("", expected)).toBe(false);
+    expect(isEditLevel(expected, expected)).toBe(false);
+  });
+
+  it("находит, что именно добавить", () => {
+    const d = diffEdit(start, expected);
+    expect(d.removed).toBe("");
+    expect(d.added).toBe(" (срочно)");
+  });
+
+  it("до первого нажатия не ругается на «пробел», а предлагает идти по шагам", () => {
+    const res = diagnoseNotepadIssue("np20", expected, start, "RU", false, start);
+    expect(res?.kind).toBe("hint");
+    expect(res?.message).toContain("не менялся");
+  });
+
+  it("подсказывает, чего не хватает", () => {
+    const res = diagnoseNotepadIssue(
+      "np20",
+      expected,
+      start.replace("уроки", "уроки (сроч"),
+      "RU",
+      false,
+      start,
+    );
+    expect(res?.message).toContain("Не хватает");
+  });
+
+  it("при лишнем фрагменте просит удалить его", () => {
+    const res = diagnoseNotepadIssue("np20", expected, expected + "!!", "RU", false, start);
+    expect(res?.message).toContain("Лишний");
+  });
+
+  it("np5: показывает замену испорченного фрагмента", () => {
+    const d = diffEdit("Важный отчет: [СБОЙ_ДАННЫХ_###]", "Важный отчет: система работает стабильно и без сбоев.");
+    expect(d.prefix).toBe("Важный отчет: ");
+    expect(d.removed).toBe("[СБОЙ_ДАННЫХ_###]");
+    expect(d.added).toBe("система работает стабильно и без сбоев.");
   });
 });

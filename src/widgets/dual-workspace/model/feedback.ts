@@ -112,6 +112,42 @@ export function diffExpectedText(
   };
 }
 
+/** Что нужно изменить в уже готовом тексте: общий хвост и начало отбрасываем, остаётся «убрать → добавить». */
+export interface EditDiff {
+  prefix: string;
+  removed: string;
+  added: string;
+  suffix: string;
+}
+
+export function diffEdit(from: string, to: string): EditDiff {
+  const a = from.replace(/\r\n/g, "\n");
+  const b = to.replace(/\r\n/g, "\n");
+  const max = Math.min(a.length, b.length);
+  let p = 0;
+  while (p < max && a[p] === b[p]) p += 1;
+  let s = 0;
+  while (s < max - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s += 1;
+  return {
+    prefix: a.slice(0, p),
+    removed: a.slice(p, a.length - s),
+    added: b.slice(p, b.length - s),
+    suffix: a.slice(a.length - s),
+  };
+}
+
+/** Делает пробелы и переносы в подсвеченном фрагменте видимыми. */
+export function visibleSegment(seg: string): string {
+  return seg
+    .replace(/^ +| +$/g, (m) => "␣".repeat(m.length))
+    .replace(/\n/g, "↵\n");
+}
+
+/** Уровень «правка готового текста»: в редакторе уже что-то есть, и итог отличается от старта. */
+export function isEditLevel(startText: string | null | undefined, expected: string | null): boolean {
+  return !!expected && !!startText && startText.replace(/\r\n/g, "\n") !== expected.replace(/\r\n/g, "\n");
+}
+
 function formatVisibleChar(ch: string): string {
   if (ch === " ") return "Пробел";
   if (ch === "\n") return "Enter (новая строка)";
@@ -126,7 +162,8 @@ export function diagnoseNotepadIssue(
   expected: string | null,
   actual: string,
   layout: KeyboardLayout | null,
-  isSolved: boolean
+  isSolved: boolean,
+  startText?: string | null
 ): NotepadFeedback | null {
   if (isSolved) {
     return { kind: "success", message: "Точное совпадение с образцом!" };
@@ -135,6 +172,40 @@ export function diagnoseNotepadIssue(
 
   const normExp = expected.replace(/\r\n/g, "\n");
   const normAct = actual.replace(/\r\n/g, "\n");
+
+  // Правка готового текста: сравниваем «что убрать → что добавить», а не посимвольно с начала
+  if (isEditLevel(startText, expected)) {
+    if (normAct === (startText ?? "").replace(/\r\n/g, "\n")) {
+      return {
+        kind: "hint",
+        message: "Текст пока не менялся. Сравни «Было» и «Должно стать» слева и выполни шаги по порядку.",
+      };
+    }
+    if (normAct.trim() === normExp.trim() && normAct !== normExp) {
+      return {
+        kind: "warning",
+        message: "Почти готово: лишний пробел или перенос строки в начале или в конце текста.",
+      };
+    }
+    const d = diffEdit(normAct, normExp);
+    const show = (t: string) => `«${visibleSegment(t)}»`;
+    if (d.removed && !d.added) {
+      return { kind: "warning", message: `Лишний фрагмент ${show(d.removed)} — удали его.` };
+    }
+    if (!d.removed && d.added) {
+      return { kind: "warning", message: `Не хватает фрагмента ${show(d.added)} — допиши его.` };
+    }
+    if (d.removed && d.added.startsWith(d.removed)) {
+      return {
+        kind: "hint",
+        message: `Пока всё верно. Осталось дописать ${show(d.added.slice(d.removed.length))}.`,
+      };
+    }
+    return {
+      kind: "warning",
+      message: `Сейчас ${show(d.removed)}, а по образцу должно быть ${show(d.added)}.`,
+    };
+  }
 
   if (normAct.length === 0) {
     if (levelId === "np1") {

@@ -30,7 +30,10 @@ import {
 } from "../model/drills";
 import {
   diagnoseNotepadIssue,
+  diffEdit,
   diffExpectedText,
+  isEditLevel,
+  visibleSegment,
   getExpectedNotepadText,
   getNotepadChecklist,
 } from "../model/feedback";
@@ -95,6 +98,8 @@ export function DualWorkspace({
 
   const [sourceText, setSourceText] = useState("");
   const [editorText, setEditorText] = useState("");
+  // Текст в редакторе в начале уровня — нужен, чтобы отличать «правку готового текста» от «набора с нуля»
+  const [startText, setStartText] = useState("");
   const [sourceSelLen, setSourceSelLen] = useState(0);
   const [editorSelLen, setEditorSelLen] = useState(0);
   const [cursorPos, setCursorPos] = useState(0);
@@ -333,6 +338,7 @@ export function DualWorkspace({
     setSourceText(src);
     setSourceSelLen(0);
     setSavedText(ed);
+    setStartText(ed);
     setDynamicExpected(dynExp);
     setUndoStack(
       initialUndo.length > 0
@@ -690,9 +696,25 @@ export function DualWorkspace({
 
   const feedback = useMemo(
     () =>
-      diagnoseNotepadIssue(level.id, expectedText, editorText, layout, isSolved),
-    [level.id, expectedText, editorText, layout, isSolved]
+      diagnoseNotepadIssue(
+        level.id,
+        expectedText,
+        editorText,
+        layout,
+        isSolved,
+        startText
+      ),
+    [level.id, expectedText, editorText, layout, isSolved, startText]
   );
+
+  const editLevel = isEditLevel(startText, expectedText);
+  const editDiff = useMemo(
+    () => (editLevel && expectedText ? diffEdit(startText, expectedText) : null),
+    [editLevel, startText, expectedText]
+  );
+  const matchesExpected =
+    !!expectedText &&
+    editorText.replace(/\r\n/g, "\n") === expectedText.replace(/\r\n/g, "\n");
 
   const checklist = useMemo(
     () =>
@@ -724,14 +746,20 @@ export function DualWorkspace({
               <span
                 className={cn(
                   "rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums",
-                  isSolved || sampleDiff.percent === 100
+                  isSolved || sampleDiff.percent === 100 || (editLevel && matchesExpected)
                     ? "bg-success/15 text-success"
-                    : sampleDiff.hasMismatch
+                    : !editLevel && sampleDiff.hasMismatch
                       ? "bg-error/15 text-error"
                       : "bg-surface-hover text-text-secondary"
                 )}
               >
-                {isSolved ? "100%" : `${sampleDiff.percent}%`}
+                {editLevel
+                  ? isSolved || matchesExpected
+                    ? "совпало"
+                    : "правим"
+                  : isSolved
+                    ? "100%"
+                    : `${sampleDiff.percent}%`}
               </span>
             )}
           </div>
@@ -758,7 +786,39 @@ export function DualWorkspace({
         </div>
 
         {/* Живая сверка с образцом (подсветка совпадений, текущего символа и расхождений) */}
-        {sampleDiff && (
+        {/* Правка готового текста: наглядно «Было → Должно стать» */}
+        {sampleDiff && editDiff && (
+          <div className="flex flex-col gap-3 border-b border-border-subtle bg-bg-primary/60 p-4">
+            {(
+              [
+                { key: "before", title: "Было сейчас в Блокноте", mid: editDiff.removed, tone: "text-error bg-error/15 line-through decoration-error" },
+                { key: "after", title: "Должно стать", mid: editDiff.added, tone: "text-success bg-success/15 font-bold" },
+              ] as const
+            ).map((b) => (
+              <div key={b.key}>
+                <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                  {b.title}
+                </div>
+                <div className="whitespace-pre-wrap break-words rounded-lg border border-border-subtle bg-bg-card px-3 py-2.5 font-mono text-[14px] leading-relaxed text-text-secondary">
+                  {editDiff.prefix}
+                  {b.mid && (
+                    <span className={cn("rounded-xs px-0.5", b.tone)}>
+                      {visibleSegment(b.mid)}
+                    </span>
+                  )}
+                  {editDiff.suffix}
+                </div>
+              </div>
+            ))}
+            <p className="text-[11.5px] leading-snug text-text-muted">
+              <span className="font-semibold text-error">Красным</span> — что убрать,{" "}
+              <span className="font-semibold text-success">зелёным</span> — что должно появиться.
+              Правь текст в Блокноте справа.
+            </p>
+          </div>
+        )}
+
+        {sampleDiff && !editDiff && (
           <div className="border-b border-border-subtle bg-bg-primary/60 p-4">
             <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-text-muted">
               <span>Ожидаемый результат</span>

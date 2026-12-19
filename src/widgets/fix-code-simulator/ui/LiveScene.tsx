@@ -2,6 +2,9 @@ import { useEffect, type RefObject } from "react";
 import { SCENE_SANDBOX, SCENE_SRCDOC, syncScene } from "../model/scene";
 import type { CodeState } from "../model/types";
 
+/** Документы сцены, на которые уже повешена защита от переходов по ссылкам. */
+const guardedDocs = new WeakSet<Document>();
+
 interface LiveSceneProps {
   iframeRef: RefObject<HTMLIFrameElement | null>;
   code: CodeState;
@@ -29,13 +32,29 @@ export function LiveScene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code.html, code.css, showBoxes, focus]);
 
+  // Ссылки и формы из кода ученика не должны никуда вести: клик по <a href="#"> иначе
+  // уводит iframe на адрес приложения, и сцена «сбрасывается».
+  const guard = () => {
+    const doc = iframeRef.current?.contentDocument;
+    if (!doc || guardedDocs.has(doc)) return;
+    guardedDocs.add(doc);
+    const stop = (e: Event) => {
+      const t = e.target as Element | null;
+      if (e.type === "submit" || t?.closest?.("a[href], area[href]")) e.preventDefault();
+    };
+    for (const type of ["click", "auxclick", "submit"]) doc.addEventListener(type, stop, true);
+  };
+
   return (
     <iframe
       ref={iframeRef}
       title="Живая сцена: результат твоего кода"
       sandbox={SCENE_SANDBOX}
       srcDoc={SCENE_SRCDOC}
-      onLoad={apply}
+      onLoad={() => {
+        guard();
+        apply();
+      }}
       className="h-full min-h-0 w-full flex-1 bg-white"
     />
   );

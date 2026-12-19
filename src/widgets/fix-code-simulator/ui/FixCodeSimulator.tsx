@@ -24,7 +24,9 @@ import { BOX_COLORS, syncScene } from "../model/scene";
 import { FIXCODE_TASKS } from "../model/tasks";
 import type { CodeState, FixCodeTask } from "../model/types";
 import { CodeEditor } from "./CodeEditor";
+import { FamilyTree } from "./FamilyTree";
 import { LiveScene } from "./LiveScene";
+import { ParentChildPrimer } from "./ParentChildPrimer";
 
 interface FixCodeSimulatorProps {
   level: TopicLevel;
@@ -158,6 +160,8 @@ function TaskView({
           </span>
         )}
       </div>
+
+      <ParentChildPrimer />
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {/* ===== Слева: редактор ===== */}
@@ -345,6 +349,8 @@ function TaskView({
               </li>
             </ul>
           )}
+
+          <FamilyTree html={code.html} focus={task.focus} />
         </div>
       </div>
 
