@@ -45,6 +45,15 @@ export function TouchpadSimulator({
     }, 380);
   }, []);
 
+  const completeThreeFingerTap = useCallback(
+    (label: string) => {
+      onStartTimer();
+      pulseFingers(3, label);
+      if (!isSolved) onSolved();
+    },
+    [isSolved, onSolved, onStartTimer, pulseFingers],
+  );
+
   useEffect(() => {
     setActiveFingers(0);
     setDeltaText("0, 0");
@@ -319,29 +328,61 @@ export function TouchpadSimulator({
           )}
 
           {level.id === "tp7" && (
-            <div
-              onAuxClick={(e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  onStartTimer();
-                  pulseFingers(3, "Тап тремя пальцами (Средний клик)");
-                  if (!isSolved) onSolved();
-                }
-              }}
-              onClick={(e) => {
-                if (e.ctrlKey || e.metaKey) {
-                  e.preventDefault();
-                  onStartTimer();
-                  pulseFingers(3, "Открыто в новой вкладке");
-                  if (!isSolved) onSolved();
-                }
-              }}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-primary hover:border-accent"
-            >
-              <span>Ссылка: Документация API</span>
-              <span className="font-mono text-xs text-text-secondary">
-                Тап 3 пальцами / Ctrl+клик
-              </span>
+            <div className="flex flex-col gap-3">
+              <div
+                role="link"
+                tabIndex={0}
+                // Колёсико/«тап тремя пальцами» (если ОС отдаёт его как средний клик): гасим автоскролл Windows
+                onMouseDown={(e) => {
+                  if (e.button === 1) e.preventDefault();
+                }}
+                onAuxClick={(e) => {
+                  if (e.button === 1) {
+                    e.preventDefault();
+                    completeThreeFingerTap("Тап тремя пальцами (Средний клик)");
+                  }
+                }}
+                onClick={(e) => {
+                  if (e.ctrlKey || e.metaKey) {
+                    e.preventDefault();
+                    completeThreeFingerTap("Открыто в новой вкладке (Ctrl + клик)");
+                  } else {
+                    pulseFingers(1, "Обычный клик — ссылка открылась бы в этой же вкладке. Нужна новая вкладка!");
+                  }
+                }}
+                className="flex cursor-pointer items-center justify-between rounded-xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-primary hover:border-accent"
+              >
+                <span>Ссылка: Документация API</span>
+                <span className="font-mono text-xs text-text-secondary">
+                  Тап 3 пальцами / Ctrl+клик
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-border-subtle bg-bg-card p-4 text-[13px] leading-snug text-text-secondary">
+                <p className="mb-2 font-semibold text-text-primary">
+                  Как выполнить этот жест
+                </p>
+                <ol className="list-decimal space-y-1 pl-5">
+                  <li>
+                    Проще всего: <b className="text-text-primary">зажми Ctrl</b> (на Mac — ⌘) и кликни по
+                    ссылке выше.
+                  </li>
+                  <li>
+                    Или нажми по ссылке <b className="text-text-primary">колёсиком мыши</b>.
+                  </li>
+                  <li>
+                    Тап тремя пальцами браузер может не увидеть: на многих ноутбуках его
+                    перехватывает система (поиск, жесты окон). Это нормально.
+                  </li>
+                </ol>
+                <button
+                  type="button"
+                  onClick={() => completeThreeFingerTap("Тап тремя пальцами (показан вручную)")}
+                  className="mt-3 cursor-pointer rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong"
+                >
+                  Мой тачпад не отдаёт жест — засчитать тап тремя пальцами
+                </button>
+              </div>
             </div>
           )}
 

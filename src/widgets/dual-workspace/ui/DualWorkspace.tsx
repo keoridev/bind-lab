@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   useCallback,
   useEffect,
@@ -30,7 +31,11 @@ import {
 } from "../model/drills";
 import {
   diagnoseNotepadIssue,
+  diffEdit,
+  diffKeep,
   diffExpectedText,
+  isEditLevel,
+  visibleSegment,
   getExpectedNotepadText,
   getNotepadChecklist,
 } from "../model/feedback";
@@ -82,6 +87,39 @@ function writeDetailsPref(open: boolean): void {
   }
 }
 
+/** Текст-«тень» для подсветки найденных мест: невидимый текст с цветными <mark>. */
+function renderHighlighted(
+  text: string,
+  positions: number[],
+  length: number,
+  active: { start: number; end: number } | null
+) {
+  const out: ReactNode[] = [];
+  let cursor = 0;
+  positions.forEach((pos, i) => {
+    if (pos < cursor) return;
+    out.push(text.slice(cursor, pos));
+    const isActive = active?.start === pos;
+    out.push(
+      <mark
+        key={i}
+        className={
+          isActive
+            ? "rounded-sm bg-orange-400 text-transparent shadow-[0_0_0_3px_rgb(251_146_60/0.45)]"
+            : "rounded-sm bg-yellow-300/80 text-transparent"
+        }
+      >
+        {text.slice(pos, pos + length)}
+      </mark>
+    );
+    cursor = pos + length;
+  });
+  out.push(text.slice(cursor));
+  // Последняя пустая строка нужна, чтобы высота «тени» совпала с полем
+  out.push("\n");
+  return out;
+}
+
 export function DualWorkspace({
   level,
   isSolved,
@@ -95,6 +133,8 @@ export function DualWorkspace({
 
   const [sourceText, setSourceText] = useState("");
   const [editorText, setEditorText] = useState("");
+  // Текст в редакторе в начале уровня — нужен, чтобы отличать «правку готового текста» от «набора с нуля»
+  const [startText, setStartText] = useState("");
   const [sourceSelLen, setSourceSelLen] = useState(0);
   const [editorSelLen, setEditorSelLen] = useState(0);
   const [cursorPos, setCursorPos] = useState(0);
@@ -115,6 +155,9 @@ export function DualWorkspace({
 
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
+  // Текущее найденное место (для яркой подсветки и счётчика «2 из 5»)
+  const [activeMatch, setActiveMatch] = useState<{ start: number; end: number } | null>(null);
+  const highlightRef = useRef<HTMLDivElement | null>(null);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [replaceFrom, setReplaceFrom] = useState("");
   const [replaceTo, setReplaceTo] = useState("");
@@ -333,6 +376,7 @@ export function DualWorkspace({
     setSourceText(src);
     setSourceSelLen(0);
     setSavedText(ed);
+    setStartText(ed);
     setDynamicExpected(dynExp);
     setUndoStack(
       initialUndo.length > 0
@@ -660,14 +704,36 @@ export function DualWorkspace({
   const goToNextMatch = () => {
     const { positions, length } = findResult;
     if (positions.length === 0) return;
-    const from = editorRef.current?.selectionEnd ?? 0;
+    // Идём дальше от текущего совпадения; фокус остаётся в строке поиска, как в настоящем Блокноте,
+    // поэтому повторный Enter снова ищет следующее, а не вставляет перенос строки в текст.
+    const from = activeMatch ? activeMatch.end : (editorRef.current?.selectionEnd ?? 0);
     const next = positions.find((p) => p >= from) ?? positions[0];
-    applyEditorSelection(editorText, next, next + length);
+    setActiveMatch({ start: next, end: next + length });
+    scrollEditorToOffset(next);
     addLog(`Найдено: «${editorText.slice(next, next + length)}» (Enter)`);
   };
 
+  /** Прокручивает поле так, чтобы найденное место было на виду (setSelectionRange сам этого не делает). */
+  const scrollEditorToOffset = (offset: number) => {
+    const el = editorRef.current;
+    if (!el) return;
+    const line = editorText.slice(0, offset).split("\n").length - 1;
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
+    const top = line * lh;
+    if (top < el.scrollTop || top > el.scrollTop + el.clientHeight - lh * 2) {
+      el.scrollTop = Math.max(0, top - el.clientHeight / 3);
+    }
+  };
+
   const closeFind = () => {
+    const match = activeMatch;
+    setActiveMatch(null);
     setFindOpen(false);
+    // Найденное место остаётся выделенным в тексте — с ним можно работать клавишами (Shift + End и т.д.)
+    if (match) {
+      applyEditorSelection(editorText, match.start, match.end);
+      return;
+    }
     requestAnimationFrame(() => editorRef.current?.focus());
   };
 
@@ -690,9 +756,29 @@ export function DualWorkspace({
 
   const feedback = useMemo(
     () =>
-      diagnoseNotepadIssue(level.id, expectedText, editorText, layout, isSolved),
-    [level.id, expectedText, editorText, layout, isSolved]
+      diagnoseNotepadIssue(
+        level.id,
+        expectedText,
+        editorText,
+        layout,
+        isSolved,
+        startText
+      ),
+    [level.id, expectedText, editorText, layout, isSolved, startText]
   );
+
+  const editLevel = isEditLevel(startText, expectedText);
+  const editDiff = useMemo(
+    () => (editLevel && expectedText ? diffEdit(startText, expectedText) : null),
+    [editLevel, startText, expectedText]
+  );
+  const keepDiff = useMemo(
+    () => (editLevel && expectedText ? diffKeep(startText, expectedText) : null),
+    [editLevel, startText, expectedText]
+  );
+  const matchesExpected =
+    !!expectedText &&
+    editorText.replace(/\r\n/g, "\n") === expectedText.replace(/\r\n/g, "\n");
 
   const checklist = useMemo(
     () =>
@@ -724,14 +810,20 @@ export function DualWorkspace({
               <span
                 className={cn(
                   "rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums",
-                  isSolved || sampleDiff.percent === 100
+                  isSolved || sampleDiff.percent === 100 || (editLevel && matchesExpected)
                     ? "bg-success/15 text-success"
-                    : sampleDiff.hasMismatch
+                    : !editLevel && sampleDiff.hasMismatch
                       ? "bg-error/15 text-error"
                       : "bg-surface-hover text-text-secondary"
                 )}
               >
-                {isSolved ? "100%" : `${sampleDiff.percent}%`}
+                {editLevel
+                  ? isSolved || matchesExpected
+                    ? "совпало"
+                    : "правим"
+                  : isSolved
+                    ? "100%"
+                    : `${sampleDiff.percent}%`}
               </span>
             )}
           </div>
@@ -758,7 +850,61 @@ export function DualWorkspace({
         </div>
 
         {/* Живая сверка с образцом (подсветка совпадений, текущего символа и расхождений) */}
-        {sampleDiff && (
+        {/* Правка готового текста: наглядно «Было → Должно стать» */}
+        {sampleDiff && editDiff && (
+          <div className="flex flex-col gap-3 border-b border-border-subtle bg-bg-primary/60 p-4">
+            {(
+              [
+                { key: "before", title: "Было сейчас в Блокноте", mid: editDiff.removed, tone: "text-error bg-error/15 line-through decoration-error" },
+                { key: "after", title: "Должно стать", mid: editDiff.added, tone: "text-success bg-success/15 font-bold" },
+              ] as const
+            ).map((b) => (
+              <div key={b.key}>
+                <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                  {b.title}
+                </div>
+                <div className="whitespace-pre-wrap break-words rounded-lg border border-border-subtle bg-bg-card px-3 py-2.5 font-mono text-[15px] leading-relaxed text-text-secondary">
+                  {keepDiff ? (
+                    b.key === "before" ? (
+                      <>
+                        <span className="rounded-xs bg-error/15 px-0.5 text-error line-through decoration-error">
+                          {keepDiff.before}
+                        </span>
+                        <span className="rounded-xs bg-success/15 px-0.5 font-bold text-success">
+                          {keepDiff.kept}
+                        </span>
+                        <span className="rounded-xs bg-error/15 px-0.5 text-error line-through decoration-error">
+                          {keepDiff.after}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="rounded-xs bg-success/15 px-0.5 font-bold text-success">
+                        {keepDiff.kept}
+                      </span>
+                    )
+                  ) : (
+                    <>
+                      {editDiff.prefix}
+                      {b.mid && (
+                        <span className={cn("rounded-xs px-0.5", b.tone)}>
+                          {visibleSegment(b.mid)}
+                        </span>
+                      )}
+                      {editDiff.suffix}
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+            <p className="text-[11.5px] leading-snug text-text-muted">
+              <span className="font-semibold text-error">Красным</span> — что убрать,{" "}
+              <span className="font-semibold text-success">зелёным</span> — что должно остаться или появиться.
+              Правь текст в Блокноте справа.
+            </p>
+          </div>
+        )}
+
+        {sampleDiff && !editDiff && (
           <div className="border-b border-border-subtle bg-bg-primary/60 p-4">
             <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-text-muted">
               <span>Ожидаемый результат</span>
@@ -768,7 +914,7 @@ export function DualWorkspace({
                 </span>
               )}
             </div>
-            <div className="whitespace-pre-wrap break-words rounded-lg border border-border-subtle bg-bg-card px-3 py-2.5 font-mono text-[14px] leading-relaxed">
+            <div className="whitespace-pre-wrap break-words rounded-lg border border-border-subtle bg-bg-card px-3 py-2.5 font-mono text-[15px] leading-relaxed">
               {sampleDiff.matched && (
                 <span className="rounded-xs bg-success/15 text-success">
                   {sampleDiff.matched}
@@ -828,7 +974,7 @@ export function DualWorkspace({
 
         {/* Чек-лист шагов текущего уровня */}
         <div className="flex flex-1 flex-col gap-2 bg-bg-card p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+          <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
             Шаги уровня
           </span>
           <ol className="flex flex-col gap-1.5">
@@ -836,19 +982,19 @@ export function DualWorkspace({
               <li
                 key={`${item.label}-${idx}`}
                 className={cn(
-                  "flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
+                  "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-[14.5px] leading-snug transition-colors",
                   item.done &&
-                    "border-transparent px-2.5 py-1 text-text-muted",
+                    "border-transparent py-1.5 text-text-muted",
                   item.active &&
-                    "border-accent/60 bg-accent/10 py-2 text-[13px] font-semibold text-text-primary shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_25%,transparent)]",
+                    "border-accent/60 bg-accent/10 py-2.5 text-[16px] font-semibold text-text-primary shadow-[0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_25%,transparent)]",
                   !item.done &&
                     !item.active &&
-                    "border-transparent text-text-faint"
+                    "border-transparent text-text-secondary"
                 )}
               >
                 <span
                   className={cn(
-                    "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold",
+                    "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold",
                     item.done
                       ? "bg-success text-on-success"
                       : item.active
@@ -858,8 +1004,20 @@ export function DualWorkspace({
                 >
                   {item.done ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : idx + 1}
                 </span>
-                <span className={cn(item.done && "line-through opacity-60")}>
-                  {item.label}
+                <span className="min-w-0">
+                  <span className={cn(item.done && "line-through opacity-60")}>
+                    {item.label}
+                  </span>
+                  {item.note && !item.done && (
+                    <span
+                      className={cn(
+                        "mt-1 block text-[13.5px] font-normal leading-relaxed",
+                        item.active ? "text-text-secondary" : "text-text-muted"
+                      )}
+                    >
+                      {item.note}
+                    </span>
+                  )}
                 </span>
               </li>
             ))}
@@ -938,7 +1096,10 @@ export function DualWorkspace({
               ref={findInputRef}
               type="text"
               value={findQuery}
-              onChange={(e) => setFindQuery(e.target.value)}
+              onChange={(e) => {
+                setFindQuery(e.target.value);
+                setActiveMatch(null);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -949,10 +1110,21 @@ export function DualWorkspace({
                 }
               }}
               placeholder="Что найти? Enter — перейти, Esc — закрыть"
-              className="h-8 flex-1 rounded-md border border-border-strong bg-bg-primary px-2.5 font-mono text-xs text-text-primary outline-none focus:border-accent"
+              className="h-9 flex-1 rounded-md border border-border-strong bg-bg-primary px-3 font-mono text-[14px] text-text-primary outline-none focus:border-accent"
             />
-            <span className="font-mono text-[11.5px] text-text-secondary">
-              {findMatchesCount} совп.
+            <span className="font-mono text-[13px] font-semibold text-text-primary">
+              {findMatchesCount === 0
+                ? findQuery.trim()
+                  ? "не найдено"
+                  : "введи слово"
+                : (() => {
+                    const idx = activeMatch
+                      ? findResult.positions.indexOf(activeMatch.start) + 1
+                      : 0;
+                    return idx > 0
+                      ? `${idx} из ${findMatchesCount}`
+                      : `${findMatchesCount} совп.`;
+                  })()}
             </span>
           </div>
         )}
@@ -1013,6 +1185,17 @@ export function DualWorkspace({
           </p>
         )}
 
+        <div className="relative min-h-[240px] flex-1 bg-bg-primary focus-within:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]">
+          {/* Подсветка поиска лежит под полем: все совпадения — жёлтым, текущее — оранжевым */}
+          {findOpen && findResult.positions.length > 0 && (
+            <div
+              ref={highlightRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-y-scroll whitespace-pre-wrap break-words p-4 font-mono text-[15px] leading-[1.65] text-transparent"
+            >
+              {renderHighlighted(editorText, findResult.positions, findResult.length, activeMatch)}
+            </div>
+          )}
         <textarea
           ref={editorRef}
           spellCheck={false}
@@ -1042,6 +1225,8 @@ export function DualWorkspace({
             if (sel) {
               setClipboardText(sel);
               addLog("Вырезано (Ctrl+X)");
+            } else {
+              addLog("Ничего не выделено — Ctrl + X вырезает только выделенный текст");
             }
             flagsRef.current.np4CutDone = true;
           }}
@@ -1054,8 +1239,12 @@ export function DualWorkspace({
           onContextMenu={onContextMenuBlocked}
           placeholder="Кликните сюда и работайте с клавиатуры..."
           aria-label="Рабочий Блокнот"
-          className="min-h-[220px] flex-1 resize-y bg-bg-primary p-4 font-mono text-[13.5px] leading-[1.65] text-text-primary placeholder-text-muted outline-none focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)]"
+          onScroll={(e) => {
+            if (highlightRef.current) highlightRef.current.scrollTop = e.currentTarget.scrollTop;
+          }}
+          className="editor-field absolute inset-0 h-full w-full resize-none overflow-y-scroll bg-transparent p-4 font-mono text-[15px] leading-[1.65] text-text-primary placeholder-text-muted outline-none"
         />
+        </div>
 
         {/* Живая диагностика расхождения / подсказка прямо под полем ввода */}
         {feedback && (
@@ -1063,7 +1252,7 @@ export function DualWorkspace({
             role="status"
             aria-live="polite"
             className={cn(
-              "flex items-start gap-2 border-t px-3.5 py-2 text-xs leading-snug",
+              "flex items-start gap-2 border-t px-3.5 py-2.5 text-[14px] leading-snug",
               feedback.kind === "success" &&
                 "border-success/30 bg-success/10 text-success",
               feedback.kind === "warning" &&
@@ -1075,11 +1264,11 @@ export function DualWorkspace({
             )}
           >
             {feedback.kind === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             ) : feedback.kind === "hint" ? (
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-muted" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />
             ) : (
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             )}
             <span>{feedback.message}</span>
           </div>

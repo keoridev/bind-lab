@@ -2,7 +2,7 @@ import type { CodeState } from "./types";
 
 /**
  * Эталонные решения для автотестов и проверки в браузере.
- * Не импортируется из интерфейса, поэтому не попадает в бандл приложения.
+ * Интерфейс берёт отсюда только картинку «как должно выглядеть» (см. target.ts) — код решения не показывается.
  * У каждой задачи 1–2 разных рабочих варианта: проверка не должна зависеть от формулировки.
  */
 type Patch = (code: CodeState) => CodeState;
@@ -243,6 +243,131 @@ export const FIXCODE_SOLUTIONS: Record<string, Patch[]> = {
 </article>`,
         })
       ),
+  ],
+
+  fc_div_siblings: [
+    (code) => ({
+      ...code,
+      html: `<div class="board">
+  <div class="card">
+    <h3>Урок 1</h3>
+  </div>
+  <div class="card">
+    <h3>Урок 2</h3>
+  </div>
+</div>`,
+    }),
+  ],
+  fc_card_footer: [
+    (code) => ({
+      ...code,
+      html: `<div class="card">
+  <h3 class="title">Домашнее задание</h3>
+  <p class="text">Собрать карточку с подвалом.</p>
+  <div class="card-footer">
+    <button class="btn">Открыть</button>
+  </div>
+</div>`,
+    }),
+  ],
+  fc_extra_wrapper: [
+    (code) => ({
+      ...code,
+      html: `<div class="grid">
+  <div class="tile">HTML</div>
+  <div class="tile">CSS</div>
+  <div class="tile">JS</div>
+</div>`,
+    }),
+  ],
+  fc_sidebar_layout: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".layout {\n",
+        ".layout {\n  display: flex;\n  gap: 12px;\n"
+      )({
+        ...code,
+        html: `<div class="layout">
+  <aside class="sidebar">Меню</aside>
+  <main class="content">Рабочая область</main>
+</div>`,
+      }),
+  ],
+  fc_nested_badge: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".head {\n",
+        ".head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n"
+      )({
+        ...code,
+        html: `<div class="head">
+  <h2 class="title">Курс HTML</h2>
+  <span class="badge">NEW</span>
+</div>`,
+      }),
+  ],
+  fc_modal_footer: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".modal-footer {\n",
+        ".modal-footer {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n"
+      )(code),
+  ],
+  fc_stat_row: [
+    (code) =>
+      replaceIn("css", ".stat {\n", ".stat {\n  flex: 1;\n")(
+        replaceIn(
+          "css",
+          ".stats {\n",
+          ".stats {\n  display: flex;\n  gap: 12px;\n"
+        )(code)
+      ),
+  ],
+  fc_chat_row: [
+    (code) =>
+      replaceIn("css", "  width: 140px;\n", "  flex: 1;\n")(
+        replaceIn(
+          "css",
+          ".msg {\n",
+          ".msg {\n  display: flex;\n  gap: 10px;\n"
+        )(code)
+      ),
+  ],
+  fc_breadcrumbs: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".crumbs {\n",
+        ".crumbs {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n"
+      )({
+        ...code,
+        html: `<nav class="crumbs">
+  <span class="crumb">Главная</span>
+  <span class="crumb">Программирование</span>
+  <span class="crumb">Вложенность</span>
+</nav>`,
+      }),
+  ],
+  fc_course_card: [
+    (code) =>
+      replaceIn(
+        "css",
+        ".course-title {",
+        ".course-top {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.course-title {"
+      )({
+        ...code,
+        html: `<div class="course">
+  <div class="course-top">
+    <h3 class="course-title">HTML и CSS</h3>
+    <span class="course-badge">10 уроков</span>
+  </div>
+  <p class="course-desc">Разбираемся с вложенностью и Flexbox.</p>
+  <button class="course-btn">Начать</button>
+</div>`,
+      }),
   ],
 };
 

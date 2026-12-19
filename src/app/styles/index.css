@@ -871,3 +871,9 @@ body {
   line-clamp: 2;
   overflow: hidden;
 }
+
+/* Выделение в рабочем Блокноте — яркое и читаемое (раньше сливалось с фоном) */
+.editor-field::selection {
+  background: color-mix(in oklab, var(--bl-accent) 80%, white);
+  color: #fff;
+}

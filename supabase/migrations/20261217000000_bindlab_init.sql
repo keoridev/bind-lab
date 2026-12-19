@@ -35,7 +35,7 @@ create policy "profiles_select_own"
   to authenticated
   using ((select auth.uid()) = id);
 
-create policy "profiles_insert_own"
+create policy "profiles_insert_own"  
   on public.profiles
   for insert
   to authenticated
@@ -71,3 +71,14 @@ create policy "user_progress_update_own"
 -- Явные права для роли authenticated (anon доступа не получает)
 grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update on public.user_progress to authenticated;
+
+
+
+Эрбол
+
+
+
+Эрбол
+Эрбол
+Эрбол
+Эрбол
