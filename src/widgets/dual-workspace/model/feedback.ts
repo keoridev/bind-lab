@@ -18,6 +18,8 @@ export interface NotepadFeedback {
 
 export interface ChecklistItem {
   label: string;
+  /** Пояснение под шагом: что происходит и какие есть другие способы. */
+  note?: string;
   done: boolean;
   active: boolean;
 }
@@ -134,6 +136,16 @@ export function diffEdit(from: string, to: string): EditDiff {
     added: b.slice(p, b.length - s),
     suffix: a.slice(a.length - s),
   };
+}
+
+/** Уровни «оставь только …»: образец целиком лежит внутри стартового текста. */
+export function diffKeep(from: string, to: string): { before: string; kept: string; after: string } | null {
+  const a = from.replace(/\r\n/g, "\n");
+  const b = to.replace(/\r\n/g, "\n");
+  if (!b.trim()) return null;
+  const i = a.indexOf(b);
+  if (i === -1 || b.length === a.length) return null;
+  return { before: a.slice(0, i), kept: b, after: a.slice(i + b.length) };
 }
 
 /** Делает пробелы и переносы в подсвеченном фрагменте видимыми. */
@@ -337,6 +349,13 @@ export function diagnoseNotepadIssue(
   return null;
 }
 
+/** Шаг хранится как «Что сделать||Пояснение». */
+export function splitStep(step: string): { label: string; note?: string } {
+  const [label, ...rest] = step.split("||");
+  const note = rest.join("||").trim();
+  return note ? { label: label.trim(), note } : { label: label.trim() };
+}
+
 /** Живой чек-лист шагов текущего уровня Блокнота. */
 export function getNotepadChecklist(
   levelId: string,
@@ -387,7 +406,7 @@ export function getNotepadChecklist(
       : 0;
 
   return levelSteps.map((step, idx) => ({
-    label: step,
+    ...splitStep(step),
     done: idx < doneCount,
     active: !isSolved && idx === doneCount,
   }));

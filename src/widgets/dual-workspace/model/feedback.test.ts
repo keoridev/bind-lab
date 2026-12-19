@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   diagnoseNotepadIssue,
   diffEdit,
+  diffKeep,
   diffExpectedText,
   isEditLevel,
   getNotepadChecklist,
@@ -106,5 +107,15 @@ describe("правка готового текста (np20): «было → до
     expect(d.prefix).toBe("Важный отчет: ");
     expect(d.removed).toBe("[СБОЙ_ДАННЫХ_###]");
     expect(d.added).toBe("система работает стабильно и без сбоев.");
+  });
+});
+
+describe("«оставь только …»", () => {
+  it("находит, что остаётся внутри стартового текста", () => {
+    const k = diffKeep("Журнал #1\nСЕКРЕТ: SYS-1\nконец", "SYS-1");
+    expect(k).toEqual({ before: "Журнал #1\nСЕКРЕТ: ", kept: "SYS-1", after: "\nконец" });
+  });
+  it("не срабатывает, если образца нет в старте", () => {
+    expect(diffKeep("abc", "xyz")).toBeNull();
   });
 });

@@ -804,3 +804,9 @@ body {
 [data-mode="kids"] [data-timer-ignore].opacity-65 {
   opacity: 1;
 }
+
+/* Выделение в рабочем Блокноте — яркое и читаемое (раньше сливалось с фоном) */
+.editor-field::selection {
+  background: color-mix(in oklab, var(--bl-accent) 80%, white);
+  color: #fff;
+}
