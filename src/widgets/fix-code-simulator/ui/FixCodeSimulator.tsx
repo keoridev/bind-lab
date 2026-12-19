@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Eye,
   FileCode2,
+  GitBranch,
   Lightbulb,
   Lock,
   Target,
@@ -27,6 +28,7 @@ import { FIXCODE_TASKS } from "../model/tasks";
 import { targetCode } from "../model/target";
 import type { CodeState, FixCodeTask } from "../model/types";
 import { CodeEditor } from "./CodeEditor";
+import { DomTreeView } from "./DomTreeView";
 import { FamilyTree } from "./FamilyTree";
 import { LiveScene } from "./LiveScene";
 import { LearnPanel } from "./LearnPanel";
@@ -49,8 +51,8 @@ type Result =
   | null;
 
 type Tab = "html" | "css";
-/** Что показывает сцена: результат кода ученика или образец */
-type SceneMode = "mine" | "target";
+/** Что показывает сцена: результат кода ученика, образец или дерево вложенности */
+type SceneMode = "mine" | "target" | "tree";
 
 const HINT_TITLES = ["Куда смотреть", "В чём ошибка", "Что сделать"];
 
@@ -314,7 +316,7 @@ function TaskView({
           )}
         </div>
 
-        {/* ===== Справа: живая сцена ===== */}
+        {/* ===== Справа: живая сцена / образец / дерево кода ===== */}
         <div className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
@@ -326,27 +328,36 @@ function TaskView({
                 [
                   { id: "mine", label: "Твой результат", icon: Play },
                   { id: "target", label: "Как должно выглядеть", icon: Eye },
+                  { id: "tree", label: "Дерево", icon: GitBranch },
                 ] as const
               ).map((m) => {
                 const disabled = m.id === "target" && !targetAvailable;
+                const active =
+                  m.id === "target"
+                    ? showTarget
+                    : m.id === "tree"
+                      ? sceneMode === "tree"
+                      : !showTarget && sceneMode !== "tree";
                 return (
                   <button
                     key={m.id}
                     type="button"
                     role="tab"
-                    aria-selected={(m.id === "target") === showTarget}
+                    aria-selected={active}
                     disabled={disabled}
                     title={
                       disabled && examMode
                         ? "В режиме экзамена образец скрыт"
                         : m.id === "target"
                           ? "Образец: так должна выглядеть сцена после исправления"
-                          : "То, что получается из твоего кода"
+                          : m.id === "tree"
+                            ? "Дерево вложенности: родитель, дети, внуки"
+                            : "То, что получается из твоего кода"
                     }
                     onClick={() => setSceneMode(m.id)}
                     className={cn(
-                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-                      (m.id === "target") === showTarget
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+                      active
                         ? "bg-bg-card font-semibold text-text-primary shadow-card"
                         : "text-text-secondary hover:text-text-primary",
                     )}
@@ -357,34 +368,37 @@ function TaskView({
                 );
               })}
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showBoxes}
-              onClick={toggleBoxes}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors",
-                showBoxes
-                  ? "border-accent bg-accent/10 text-text-primary"
-                  : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary",
-              )}
-            >
-              <span
-                aria-hidden="true"
+
+            {sceneMode !== "tree" && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showBoxes}
+                onClick={toggleBoxes}
                 className={cn(
-                  "relative h-3.5 w-6 rounded-full transition-colors",
-                  showBoxes ? "bg-accent" : "bg-border-strong",
+                  "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                  showBoxes
+                    ? "border-accent bg-accent/10 text-text-primary"
+                    : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary",
                 )}
               >
                 <span
+                  aria-hidden="true"
                   className={cn(
-                    "absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-all",
-                    showBoxes ? "left-3" : "left-0.5",
+                    "relative h-3.5 w-6 rounded-full transition-colors",
+                    showBoxes ? "bg-accent" : "bg-border-strong",
                   )}
-                />
-              </span>
-              Коробки: родитель / дети
-            </button>
+                >
+                  <span
+                    className={cn(
+                      "absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-all",
+                      showBoxes ? "left-3" : "left-0.5",
+                    )}
+                  />
+                </span>
+                Коробки
+              </button>
+            )}
           </div>
 
           <div
@@ -399,7 +413,10 @@ function TaskView({
               code={code}
               showBoxes={showBoxes}
               focus={task.focus}
-              className={cn("h-full min-h-0 w-full flex-1 bg-white", showTarget && "invisible")}
+              className={cn(
+                "h-full min-h-0 w-full flex-1 bg-white",
+                (showTarget || sceneMode === "tree") && "invisible",
+              )}
             />
             {showTarget && target && (
               <>
@@ -416,9 +433,14 @@ function TaskView({
                 </span>
               </>
             )}
+            {sceneMode === "tree" && (
+              <div className="absolute inset-0 flex flex-col">
+                <DomTreeView html={code.html} focus={task.focus} />
+              </div>
+            )}
           </div>
 
-          {showBoxes && (
+          {sceneMode !== "tree" && showBoxes && (
             <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-text-secondary">
               <li className="inline-flex items-center gap-1.5">
                 <span

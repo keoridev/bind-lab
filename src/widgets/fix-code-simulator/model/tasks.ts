@@ -795,4 +795,451 @@ li { padding: 4px 0; }
       { type: "atEdge", selector: ".buy", within: ".product", edge: "right", px: 4 },
     ],
   },
+
+  // ---- Этап 7: Архитектура div — родитель, ребёнок, соседи ----
+  fc_div_siblings: {
+    levelId: "fc_div_siblings",
+    goal: "Итог: обе карточки (.card) лежат прямо внутри .board как соседи, а не друг внутри друга.",
+    editable: { html: true, css: false },
+    focus: ".board",
+    starter: {
+      html: `<div class="board">
+  <div class="card">
+    <h3>Урок 1</h3>
+    <div class="card">
+      <h3>Урок 2</h3>
+    </div>
+  </div>
+</div>`,
+      css: `.board {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 2px solid #2563eb;
+  border-radius: 10px;
+}
+.card {
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+}
+h3 { margin: 0; font-size: 15px; }`,
+    },
+    hints: [
+      "Открой вкладку «Дерево» — сейчас у .board только один прямой ребёнок, а вторая карточка стала внуком.",
+      "Первый <div class=\"card\"> закрывается слишком поздно — после второй карточки.",
+      "Закрой первую карточку </div> сразу после <h3>Урок 1</h3>, до начала второй.",
+    ],
+    explanation:
+      "Два элемента становятся соседями, только когда первый закрылся до того, как открылся второй. Тогда оба лежат на одном уровне внутри родителя .board и красиво встают в ряд.",
+    checks: [
+      { type: "childrenCount", parent: ".board", selector: ".card", count: 2 },
+      { type: "sameRow", selectors: [".card"] },
+    ],
+  },
+
+  fc_card_footer: {
+    levelId: "fc_card_footer",
+    goal: "Итог: .card-footer лежит внутри .card, а кнопка .btn — внутри .card-footer.",
+    editable: { html: true, css: false },
+    focus: ".card",
+    starter: {
+      html: `<div class="card">
+  <h3 class="title">Домашнее задание</h3>
+  <p class="text">Собрать карточку с подвалом.</p>
+</div>
+<div class="card-footer">
+  <button class="btn">Открыть</button>
+</div>`,
+      css: `.card {
+  max-width: 340px;
+  padding: 14px;
+  border: 2px solid #6366f1;
+  border-radius: 12px;
+  background: #fafafa;
+}
+.title { margin: 0 0 6px; font-size: 16px; }
+.text { margin: 0 0 12px; color: #52525b; }
+.card-footer {
+  padding-top: 10px;
+  border-top: 1px solid #e4e4e7;
+}
+.btn {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #6366f1;
+  color: #fff;
+  font: inherit;
+}`,
+    },
+    hints: [
+      "Посмотри в «Дереве»: .card-footer сейчас лежит снаружи родителя .card.",
+      "Тег </div> после абзаца закрыл .card слишком рано.",
+      "Перенеси закрывающий </div> карточки в самый конец, после </div> подвала.",
+    ],
+    explanation:
+      "Когда подвал лежит внутри родительской карточки, он получает общую рамку, фон и отступы. А кнопка остаётся ребёнком подвала и внуком карточки.",
+    checks: [
+      { type: "child", parent: ".card", child: ".title" },
+      { type: "child", parent: ".card", child: ".text" },
+      { type: "child", parent: ".card", child: ".card-footer" },
+      { type: "child", parent: ".card-footer", child: ".btn" },
+      { type: "order", parent: ".card", selectors: [".title", ".text", ".card-footer"] },
+    ],
+  },
+
+  fc_extra_wrapper: {
+    levelId: "fc_extra_wrapper",
+    goal: "Итог: три плитки .tile — прямые дети .grid, стоят в одну строку с отступом 10px.",
+    editable: { html: true, css: false },
+    focus: ".grid",
+    starter: {
+      html: `<div class="grid">
+  <div class="wrap">
+    <div class="tile">HTML</div>
+    <div class="tile">CSS</div>
+    <div class="tile">JS</div>
+  </div>
+</div>`,
+      css: `.grid {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid #0ea5e9;
+  border-radius: 10px;
+}
+.tile {
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: #e0f2fe;
+  font-weight: 700;
+}`,
+    },
+    hints: [
+      "В «Дереве» видно: у .grid только один ребёнок (.wrap), а плитки стали внуками.",
+      "display: flex и gap на .grid действуют только на прямых детей, поэтому плитки стоят столбиком.",
+      "Удали открывающий <div class=\"wrap\"> и его закрывающий </div>.",
+    ],
+    explanation:
+      "Лишняя обёртка — частая причина, почему flex «не работает». Как только убрали .wrap, плитки снова стали прямыми детьми .grid и выстроились в ряд.",
+    checks: [
+      { type: "childrenCount", parent: ".grid", selector: ".tile", count: 3 },
+      { type: "sameRow", selectors: [".tile"] },
+      { type: "gapAtLeast", selector: ".tile", px: 8 },
+    ],
+  },
+
+  fc_sidebar_layout: {
+    levelId: "fc_sidebar_layout",
+    goal: "Итог: .sidebar слева и .content справа лежат внутри .layout в одну строку с отступом.",
+    editable: { html: true, css: true },
+    focus: ".layout",
+    starter: {
+      html: `<div class="layout">
+  <aside class="sidebar">Меню</aside>
+</div>
+<main class="content">Рабочая область</main>`,
+      css: `.layout {
+  padding: 12px;
+  border: 2px solid #8b5cf6;
+  border-radius: 10px;
+}
+.sidebar {
+  width: 110px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #ede9fe;
+  font-weight: 600;
+}
+.content {
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f4f4f5;
+}`,
+    },
+    hints: [
+      "Сначала проверь HTML в «Дереве»: .content сейчас снаружи .layout.",
+      "Перенеси <main class=\"content\"> внутрь .layout, а затем посмотри на CSS .layout.",
+      "Добавь .layout display: flex и gap: 12px.",
+    ],
+    explanation:
+      "Сначала чиним дерево (оба блока — прямые дети .layout), потом включаем flex на родителе. Тогда .sidebar остаётся слева, а .content с flex: 1 забирает остаток ширины.",
+    checks: [
+      { type: "child", parent: ".layout", child: ".sidebar" },
+      { type: "child", parent: ".layout", child: ".content" },
+      { type: "sameRow", selectors: [".sidebar", ".content"] },
+      { type: "leftToRight", selectors: [".sidebar", ".content"] },
+    ],
+  },
+
+  fc_nested_badge: {
+    levelId: "fc_nested_badge",
+    goal: "Итог: .badge лежит внутри .head справа от .title на одной линии по центру.",
+    editable: { html: true, css: true },
+    focus: ".head",
+    starter: {
+      html: `<div class="head">
+  <h2 class="title">Курс HTML</h2>
+</div>
+<span class="badge">NEW</span>`,
+      css: `.head {
+  padding: 10px 14px;
+  border: 2px solid #10b981;
+  border-radius: 10px;
+}
+.title { margin: 0; font-size: 16px; }
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #d1fae5;
+  color: #065f46;
+  font-size: 11px;
+  font-weight: 700;
+}`,
+    },
+    hints: [
+      "В «Дереве» видно, что .badge стоит после закрывающего </div> у .head.",
+      "Перенеси .badge внутрь .head, а затем добавь .head display: flex и gap: 8px.",
+      "Для ровной линии по вертикали добавь .head align-items: center.",
+    ],
+    explanation:
+      "Когда .title и .badge — прямые дети одного flex-родителя .head с align-items: center, они стоят аккуратно рядом на одной линии.",
+    checks: [
+      { type: "child", parent: ".head", child: ".title" },
+      { type: "child", parent: ".head", child: ".badge" },
+      { type: "sameRow", selectors: [".title", ".badge"] },
+      { type: "leftToRight", selectors: [".title", ".badge"] },
+      { type: "alignCenterY", selectors: [".title", ".badge"] },
+    ],
+  },
+
+  // ---- Этап 8: Реальные интерфейсы ----
+  fc_modal_footer: {
+    levelId: "fc_modal_footer",
+    goal: "Итог: кнопки «Отмена» и «Сохранить» стоят в ряд справа с отступом 8px.",
+    editable: { html: false, css: true },
+    focus: ".modal-footer",
+    starter: {
+      html: `<div class="modal-footer">
+  <button class="btn cancel">Отмена</button>
+  <button class="btn save">Сохранить</button>
+</div>`,
+      css: `.modal-footer {
+  padding: 12px;
+  border: 2px solid #3f3f46;
+  border-radius: 10px;
+}
+.btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #d4d4d8;
+  background: #fff;
+  font: inherit;
+}
+.save {
+  border-color: #18181b;
+  background: #18181b;
+  color: #fff;
+}`,
+    },
+    hints: [
+      "Сейчас у .modal-footer нет flex, поэтому кнопки не прижаты вправо и нет gap.",
+      "Добавь .modal-footer display: flex и gap: 8px.",
+      "Чтобы прижать детей к правому краю, добавь justify-content: flex-end.",
+    ],
+    explanation:
+      "justify-content: flex-end сдвигает всех прямых детей flex-контейнера к правому краю, сохраняя их порядок и отступ gap.",
+    checks: [
+      { type: "sameRow", selectors: [".cancel", ".save"] },
+      { type: "leftToRight", selectors: [".cancel", ".save"] },
+      { type: "gapAtLeast", selector: ".btn", px: 6 },
+      { type: "atEdge", selector: ".save", within: ".modal-footer", edge: "right", px: 4 },
+    ],
+  },
+
+  fc_stat_row: {
+    levelId: "fc_stat_row",
+    goal: "Итог: три карточки метрик в одну строку, равной ширины, с отступом 12px.",
+    editable: { html: false, css: true },
+    focus: ".stats",
+    starter: {
+      html: `<div class="stats">
+  <div class="stat">12 уроков</div>
+  <div class="stat">98% точность</div>
+  <div class="stat">5 дн.</div>
+</div>`,
+      css: `.stats {
+  padding: 12px;
+  border: 2px solid #2563eb;
+  border-radius: 10px;
+}
+.stat {
+  padding: 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  text-align: center;
+  font-weight: 700;
+}`,
+    },
+    hints: [
+      "Сначала поставь детей .stats в ряд: display: flex и gap: 12px.",
+      "После этого карточки будут разной ширины из-за разной длины текста.",
+      "Добавь .stat правило flex: 1, чтобы все три делили ширину поровну.",
+    ],
+    explanation:
+      "Связка display: flex + gap у родителя и flex: 1 у детей — стандартный приём для равных карточек метрик.",
+    checks: [
+      { type: "sameRow", selectors: [".stat"] },
+      { type: "equalWidth", selector: ".stat" },
+      { type: "gapAtLeast", selector: ".stat", px: 10 },
+      { type: "fitsWithin", selector: ".stat", within: ".stats" },
+    ],
+  },
+
+  fc_chat_row: {
+    levelId: "fc_chat_row",
+    goal: "Итог: аватар слева, облако .bubble справа в одну строку и растянуто на остаток ширины.",
+    editable: { html: false, css: true },
+    focus: ".msg",
+    starter: {
+      html: `<div class="msg">
+  <div class="avatar">А</div>
+  <div class="bubble">Привет! Ты уже прошёл уровень по Flexbox?</div>
+</div>`,
+      css: `.msg {
+  padding: 12px;
+  border: 2px solid #16a34a;
+  border-radius: 10px;
+}
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 700;
+}
+.bubble {
+  width: 140px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #dcfce7;
+}`,
+    },
+    hints: [
+      "Аватар и облако сейчас друг под другом — нужен flex у родителя .msg.",
+      "У .bubble стоит жёсткая ширина 140px — убери её или перекрой через flex: 1.",
+      "Добавь .msg display: flex; gap: 10px; а .bubble — flex: 1.",
+    ],
+    explanation:
+      "Фиксированный аватар с flex-shrink: 0 не сжимается, а сосед .bubble с flex: 1 аккуратно забирает всю оставшуюся ширину строки.",
+    checks: [
+      { type: "sameRow", selectors: [".avatar", ".bubble"] },
+      { type: "leftToRight", selectors: [".avatar", ".bubble"] },
+      { type: "widthRatio", selector: ".bubble", within: ".msg", min: 0.6 },
+    ],
+  },
+
+  fc_breadcrumbs: {
+    levelId: "fc_breadcrumbs",
+    goal: "Итог: все 3 пункта .crumb внутри .crumbs в одну строку с отступом 8px.",
+    editable: { html: true, css: true },
+    focus: ".crumbs",
+    starter: {
+      html: `<nav class="crumbs">
+  <span class="crumb">Главная</span>
+  <span class="crumb">Программирование</span>
+</nav>
+<span class="crumb">Вложенность</span>`,
+      css: `.crumbs {
+  padding: 10px 14px;
+  border: 2px solid #f59e0b;
+  border-radius: 10px;
+}
+.crumb {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #fef3c7;
+  font-size: 13px;
+}`,
+    },
+    hints: [
+      "Посмотри в «Дереве»: третий пункт «Вложенность» оказался за пределами <nav class=\"crumbs\">.",
+      "Перенеси его внутрь <nav>, до закрывающего </nav>.",
+      "В CSS добавь .crumbs display: flex; align-items: center; gap: 8px.",
+    ],
+    explanation:
+      "Навигационная цепочка — это единый родитель <nav>, внутри которого все шаги лежат прямыми детьми и выстроены в ряд.",
+    checks: [
+      { type: "childrenCount", parent: ".crumbs", selector: ".crumb", count: 3 },
+      { type: "sameRow", selectors: [".crumb"] },
+      { type: "gapAtLeast", selector: ".crumb", px: 6 },
+    ],
+  },
+
+  fc_course_card: {
+    levelId: "fc_course_card",
+    goal: "Итог: всё внутри .course; в шапке .course-top название слева и бейдж справа, ниже описание и кнопка.",
+    editable: { html: true, css: true },
+    focus: ".course",
+    starter: {
+      html: `<div class="course">
+  <div class="course-top">
+    <h3 class="course-title">HTML и CSS</h3>
+  </div>
+  <span class="course-badge">10 уроков</span>
+  <p class="course-desc">Разбираемся с вложенностью и Flexbox.</p>
+</div>
+<button class="course-btn">Начать</button>`,
+      css: `.course {
+  max-width: 360px;
+  padding: 14px;
+  border: 2px solid #18181b;
+  border-radius: 12px;
+}
+.course-title { margin: 0; font-size: 16px; }
+.course-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e4e4e7;
+  font-size: 11px;
+  font-weight: 700;
+}
+.course-desc { margin: 8px 0 12px; color: #52525b; }
+.course-btn {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #18181b;
+  color: #fff;
+  font: inherit;
+}`,
+    },
+    hints: [
+      "В HTML две ошибки: бейдж выпал из .course-top, а кнопка выпала из .course.",
+      "Перенеси .course-badge внутрь .course-top, а .course-btn — внутрь .course.",
+      "В CSS задай .course-top display: flex; justify-content: space-between; align-items: center.",
+    ],
+    explanation:
+      "Дерево карточки читается сверху вниз: родитель .course → три прямых ребёнка (.course-top, .course-desc, .course-btn) → внутри .course-top два внука (.course-title и .course-badge), разведённые по краям.",
+    checks: [
+      { type: "child", parent: ".course", child: ".course-top" },
+      { type: "child", parent: ".course", child: ".course-desc" },
+      { type: "child", parent: ".course", child: ".course-btn" },
+      { type: "child", parent: ".course-top", child: ".course-title" },
+      { type: "child", parent: ".course-top", child: ".course-badge" },
+      { type: "sameRow", selectors: [".course-title", ".course-badge"] },
+      { type: "alignCenterY", selectors: [".course-title", ".course-badge"] },
+      { type: "atEdge", selector: ".course-badge", within: ".course-top", edge: "right", px: 4 },
+      { type: "stacked", selectors: [".course-top", ".course-desc", ".course-btn"] },
+    ],
+  },
 };
