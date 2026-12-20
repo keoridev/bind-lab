@@ -13,6 +13,7 @@ import {
   Smile,
   Timer,
   Touchpad,
+  Trophy,
   Type,
   User,
   Zap,
@@ -27,6 +28,7 @@ import {
 } from "@/entities/level";
 import { computeStreakStats, useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
+import { LeaderboardDialog } from "@/features/leaderboard";
 import { ROUTES } from "@/shared/config";
 import { cn, useKidsMode } from "@/shared/lib";
 import { SettingsDrawer } from "./SettingsDrawer";
@@ -71,7 +73,8 @@ export function TrainerHeader({
   const activeTopic = useSessionStore((s) => s.activeTopic);
   const isLabActive =
     !kidsMode && !isProfilePage && !isGamesPage && isLabTopic(activeTopic);
-  const elapsedMs = useSessionStore((s) => s.elapsedMs);
+  const topicElapsedMs = useSessionStore((s) => s.topicElapsedMs[activeTopic] ?? 0);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const combo = useSessionStore((s) => s.combo);
   const activityDates = useSessionStore((s) => s.activityDates);
@@ -277,8 +280,8 @@ export function TrainerHeader({
             disabled={!timerRunning}
             title={
               timerRunning
-                ? "Поставить на паузу"
-                : "Пауза. Таймер пойдёт, когда продолжите задание"
+                ? `Время во вкладке «${TOPIC_META[activeTopic].title}». Нажми, чтобы поставить на паузу`
+                : `Время во вкладке «${TOPIC_META[activeTopic].title}». Пойдёт, когда продолжишь задание`
             }
             aria-label={timerRunning ? "Пауза таймера" : "Таймер на паузе"}
             className={cn(
@@ -294,8 +297,18 @@ export function TrainerHeader({
               <Timer className="h-3.5 w-3.5 text-text-muted" />
             )}
             <span className="font-semibold tabular-nums">
-              {formatTimeMs(elapsedMs)}
+              {formatTimeMs(topicElapsedMs)}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLeaderboardOpen(true)}
+            title="Лидерборд"
+            aria-label="Лидерборд"
+            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-warning transition-colors hover:bg-warning/12"
+          >
+            <Trophy className="h-4 w-4" />
           </button>
 
           <div
@@ -388,6 +401,10 @@ export function TrainerHeader({
           onClose={() => setInternalSettingsOpen(false)}
           onToggleFullscreen={onToggleFullscreen}
         />
+      )}
+
+      {leaderboardOpen && (
+        <LeaderboardDialog initialTopic={activeTopic} onClose={() => setLeaderboardOpen(false)} />
       )}
     </>
   );

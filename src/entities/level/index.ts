@@ -4,7 +4,7 @@ export type {
   KeyToken,
   TopicLevel,
 } from "./model/schema";
-export { LabSectionSchema } from "./model/schema";
+export { LabSectionSchema, TopicKeySchema } from "./model/schema";
 export {
   ALL_TOPIC_KEYS,
   LAB_TOPICS,

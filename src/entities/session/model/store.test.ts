@@ -131,6 +131,19 @@ describe("таймер", () => {
     useSessionStore.getState().addElapsedMs(5000);
     expect(useSessionStore.getState().elapsedMs).toBe(1000);
   });
+
+  it("копит время отдельно для каждой вкладки", () => {
+    useSessionStore.getState().switchTopic("typing");
+    useSessionStore.getState().ensureTimer();
+    useSessionStore.getState().addElapsedMs(1000);
+    useSessionStore.getState().switchTopic("notepad");
+    useSessionStore.getState().ensureTimer();
+    useSessionStore.getState().addElapsedMs(300);
+    const { topicElapsedMs, elapsedMs } = useSessionStore.getState();
+    expect(topicElapsedMs.typing).toBe(1000);
+    expect(topicElapsedMs.notepad).toBe(300);
+    expect(elapsedMs).toBe(1300);
+  });
 });
 
 describe("registerMistake", () => {

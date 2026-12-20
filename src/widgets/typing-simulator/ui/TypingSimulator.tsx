@@ -6,14 +6,13 @@ import {
   CheckCircle2,
   Flame,
   Gauge,
+  MoreHorizontal,
   Hand,
   HelpCircle,
   Lightbulb,
   Keyboard,
   Palette,
   RotateCcw,
-  Target,
-  Timer,
   XCircle,
 } from "lucide-react";
 import type { TopicLevel } from "@/entities/level";
@@ -755,62 +754,24 @@ export function TypingSimulator({
 
           {typingMode !== "inspector" && !showFreeSpeedTest && (
             <>
-              <span className="inline-flex items-center gap-1 font-mono text-text-secondary tabular-nums">
-                <Timer className="h-3.5 w-3.5 text-text-muted" />
-                <strong className="text-text-primary">{cpm}</strong> зн/м
-              </span>
-
-              <span className="inline-flex items-center gap-1 font-mono text-text-secondary tabular-nums">
-                <Target className="h-3.5 w-3.5 text-text-muted" />
-                <strong
-                  className={cn(
-                    accuracy >= 94 ? "text-success" : "text-text-primary"
-                  )}
-                >
+              <span
+                className="inline-flex items-center gap-2 rounded-md bg-bg-elevated px-2 py-1 font-mono text-[11px] text-text-secondary tabular-nums"
+                title="Скорость и точность в этом уроке"
+              >
+                <span>
+                  <strong className="text-text-primary">{cpm}</strong> зн/м
+                </span>
+                <span className={cn("font-semibold", accuracy >= 94 ? "text-success" : "text-text-primary")}>
                   {accuracy}%
-                </strong>
+                </span>
               </span>
 
-              <button
-                type="button"
-                onClick={toggleFingerZones}
-                aria-pressed={showFingerZones}
-                title="Подсветка цветовых зон пальцев"
-                className={cn(
-                  "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border transition-colors",
-                  showFingerZones
-                    ? "border-border-strong bg-surface-hover text-text-primary"
-                    : "border-border-subtle bg-bg-elevated text-text-muted hover:text-text-primary"
-                )}
-              >
-                <Palette className="h-3.5 w-3.5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowWarmup((v) => !v)}
-                aria-pressed={showWarmup}
-                title="Короткая разминка на слабых клавишах (60–90 секунд)"
-                className={cn(
-                  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors",
-                  showWarmup
-                    ? "border-accent bg-accent text-white"
-                    : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
-                )}
-              >
-                <Flame className="h-3 w-3" />
-                <span className="hidden sm:inline">Повтор слабых</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={resetLesson}
-                title="Начать уровень заново"
-                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2 text-[11px] font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span className="hidden sm:inline">Заново</span>
-              </button>
+              <ToolbarMoreMenu
+                showFingerZones={showFingerZones}
+                onToggleFingerZones={toggleFingerZones}
+                showWarmup={showWarmup}
+                onToggleWarmup={() => setShowWarmup((v) => !v)}
+              />
             </>
           )}
         </div>
@@ -1240,5 +1201,98 @@ export function TypingSimulator({
         </>
       )}
     </section>
+  );
+}
+
+/** Редкие действия панели «Печать» спрятаны в меню, чтобы панель не была перегружена. */
+function ToolbarMoreMenu({
+  showFingerZones,
+  onToggleFingerZones,
+  showWarmup,
+  onToggleWarmup,
+}: {
+  showFingerZones: boolean;
+  onToggleFingerZones: () => void;
+  showWarmup: boolean;
+  onToggleWarmup: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const item =
+    "flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary";
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-label="Ещё"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.currentTarget.blur();
+          setOpen((v) => !v);
+        }}
+        className={cn(
+          "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border transition-colors",
+          open || showWarmup
+            ? "border-border-strong bg-surface-hover text-text-primary"
+            : "border-border-subtle bg-bg-elevated text-text-muted hover:text-text-primary",
+        )}
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-1 w-60 rounded-lg border border-border-subtle bg-bg-card p-1 shadow-card"
+        >
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={showWarmup}
+            onClick={() => {
+              onToggleWarmup();
+              setOpen(false);
+            }}
+            className={item}
+          >
+            <Flame className="h-3.5 w-3.5 shrink-0" />
+            <span className="flex-1">Повтор слабых клавиш</span>
+            {showWarmup && <Check className="h-3.5 w-3.5 text-success" />}
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={showFingerZones}
+            onClick={() => {
+              onToggleFingerZones();
+              setOpen(false);
+            }}
+            className={item}
+          >
+            <Palette className="h-3.5 w-3.5 shrink-0" />
+            <span className="flex-1">Цветные зоны пальцев</span>
+            {showFingerZones && <Check className="h-3.5 w-3.5 text-success" />}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

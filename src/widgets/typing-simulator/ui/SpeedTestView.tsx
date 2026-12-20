@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, Clock, RefreshCw, Type } from "lucide-react";
 import {
   type AchievementItem,
   computeAchievements,
@@ -45,6 +45,36 @@ const LATIN_RE = /[a-zA-Z]/;
 const TIME_OPTIONS: (15 | 30 | 60)[] = [15, 30, 60];
 const WORD_OPTIONS: (15 | 30 | 50)[] = [15, 30, 50];
 
+const SETTINGS_KEY = "bindlab-speedtest-settings";
+
+/** Последние выбранные язык и длина теста — чтобы не настраивать каждый раз заново. */
+function readSettings(): { lang: SpeedTestLang; format: SpeedTestFormat } {
+  const fallback = { lang: "RU" as SpeedTestLang, format: { type: "time", value: 30 } as SpeedTestFormat };
+  try {
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as unknown;
+    if (!raw || typeof raw !== "object") return fallback;
+    const r = raw as { lang?: unknown; type?: unknown; value?: unknown };
+    const lang: SpeedTestLang = r.lang === "EN" ? "EN" : "RU";
+    if (r.type === "time" && TIME_OPTIONS.includes(r.value as 15 | 30 | 60)) {
+      return { lang, format: { type: "time", value: r.value as 15 | 30 | 60 } };
+    }
+    if (r.type === "words" && WORD_OPTIONS.includes(r.value as 15 | 30 | 50)) {
+      return { lang, format: { type: "words", value: r.value as 15 | 30 | 50 } };
+    }
+    return { ...fallback, lang };
+  } catch {
+    return fallback;
+  }
+}
+
+function writeSettings(lang: SpeedTestLang, format: SpeedTestFormat): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ lang, type: format.type, value: format.value }));
+  } catch {
+    /* приватный режим */
+  }
+}
+
 function getInitialWordCount(format: SpeedTestFormat): number {
   if (format.type === "words") return format.value;
   return format.value === 60 ? 140 : 90;
@@ -67,14 +97,12 @@ export function SpeedTestView() {
   const recordTypingResult = useSessionStore((s) => s.recordTypingResult);
   const speedTestRecords = useSessionStore((s) => s.speedTestRecords);
 
-  const [lang, setLang] = useState<SpeedTestLang>("RU");
-  const [format, setFormat] = useState<SpeedTestFormat>({
-    type: "time",
-    value: 30,
-  });
+  const [initialSettings] = useState(readSettings);
+  const [lang, setLang] = useState<SpeedTestLang>(initialSettings.lang);
+  const [format, setFormat] = useState<SpeedTestFormat>(initialSettings.format);
 
   const [targetText, setTargetText] = useState(() =>
-    generateSpeedTestText("RU", 90)
+    generateSpeedTestText(initialSettings.lang, getInitialWordCount(initialSettings.format))
   );
   const [typed, setTyped] = useState<string>("");
   const [isRunning, setIsRunning] = useState(false);
@@ -363,10 +391,6 @@ export function SpeedTestView() {
         ? showing.charsPerMin
         : showing.wordsPerMin;
   const speedUnit = unit === "chars" ? "зн/мин" : "слов/мин";
-  const shownSeconds =
-    isFinished && summary
-      ? summary.stats.seconds
-      : Math.round(elapsedMs / 100) / 10;
   const remainingTimeSec =
     format.type === "time"
       ? Math.max(0, Math.ceil(format.value - elapsedMs / 1000))
@@ -381,129 +405,103 @@ export function SpeedTestView() {
     }
   };
 
-  const pill = (active: boolean) =>
+  const applySettings = (nextLang: SpeedTestLang, nextFormat: SpeedTestFormat) => {
+    setLang(nextLang);
+    setFormat(nextFormat);
+    writeSettings(nextLang, nextFormat);
+    resetRun(nextLang, nextFormat, true);
+  };
+
+  const opt = (active: boolean) =>
     cn(
-      "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-      active
-        ? "bg-bg-card font-semibold text-text-primary shadow-card"
-        : "text-text-secondary hover:text-text-primary"
+      "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+      active ? "text-accent" : "text-text-muted hover:text-text-primary"
     );
-  const group =
-    "inline-flex items-center gap-0.5 rounded-lg bg-bg-elevated p-0.5";
+  const divider = <span aria-hidden="true" className="mx-1 h-4 w-px bg-border-subtle" />;
+  const lengthOptions = format.type === "time" ? TIME_OPTIONS : WORD_OPTIONS;
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Настройки: что печатаем, сколько и в чём считаем */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className={group} role="group" aria-label="Язык">
+    <div className="flex flex-col gap-6">
+      {/* Одна тонкая строка настроек. Выбор запоминается. */}
+      <div
+        className="mx-auto flex flex-wrap items-center justify-center gap-y-1 rounded-xl bg-bg-elevated/70 px-2 py-1"
+        data-testid="speed-settings"
+      >
+        <div role="group" aria-label="Язык" className="flex">
           {(["RU", "EN"] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                setLang(l);
-                resetRun(l, format, true);
-              }}
-              className={pill(lang === l)}
-            >
-              {l === "RU" ? "Русский" : "English"}
+            <button key={l} type="button" onClick={(e) => { e.currentTarget.blur(); applySettings(l, format); }} className={opt(lang === l)}>
+              {l === "RU" ? "русский" : "english"}
             </button>
           ))}
         </div>
-
-        <div className={group} role="group" aria-label="Сколько печатать">
-          {TIME_OPTIONS.map((sec) => (
+        {divider}
+        <div role="group" aria-label="Тест" className="flex">
+          <button
+            type="button"
+            onClick={(e) => { e.currentTarget.blur(); if (format.type !== "time") applySettings(lang, { type: "time", value: 30 }); }}
+            className={opt(format.type === "time")}
+          >
+            <Clock className="h-3.5 w-3.5" /> время
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.currentTarget.blur(); if (format.type !== "words") applySettings(lang, { type: "words", value: 30 }); }}
+            className={opt(format.type === "words")}
+          >
+            <Type className="h-3.5 w-3.5" /> слова
+          </button>
+        </div>
+        {divider}
+        <div role="group" aria-label={format.type === "time" ? "Сколько секунд" : "Сколько слов"} className="flex">
+          {lengthOptions.map((v) => (
             <button
-              key={`t-${sec}`}
+              key={v}
               type="button"
               onClick={(e) => {
                 e.currentTarget.blur();
-                const next: SpeedTestFormat = { type: "time", value: sec };
-                setFormat(next);
-                resetRun(lang, next, true);
+                applySettings(lang, format.type === "time" ? { type: "time", value: v as 15 | 30 | 60 } : { type: "words", value: v as 15 | 30 | 50 });
               }}
-              className={pill(format.type === "time" && format.value === sec)}
+              className={opt(format.value === v)}
             >
-              {sec} сек
-            </button>
-          ))}
-          {WORD_OPTIONS.map((cnt) => (
-            <button
-              key={`w-${cnt}`}
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                const next: SpeedTestFormat = { type: "words", value: cnt };
-                setFormat(next);
-                resetRun(lang, next, true);
-              }}
-              className={pill(format.type === "words" && format.value === cnt)}
-            >
-              {cnt} слов
+              {v}
             </button>
           ))}
         </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-text-muted">Скорость в:</span>
-          <div className={group} role="group" aria-label="Единицы скорости">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                changeUnit("chars");
-              }}
-              className={pill(unit === "chars")}
-            >
-              символах
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                changeUnit("words");
-              }}
-              className={pill(unit === "words")}
-            >
-              словах
-            </button>
-          </div>
+        {divider}
+        <div role="group" aria-label="Скорость в" className="flex">
+          <button type="button" onClick={(e) => { e.currentTarget.blur(); changeUnit("chars"); }} className={opt(unit === "chars")}>
+            зн/мин
+          </button>
+          <button type="button" onClick={(e) => { e.currentTarget.blur(); changeUnit("words"); }} className={opt(unit === "words")}>
+            слов/мин
+          </button>
         </div>
       </div>
 
       {layoutWarning && (
-        <div className="flex items-center gap-2 rounded-xl bg-warning/20 px-4 py-2 text-xs font-semibold text-warning ring-1 ring-warning/50">
+        <div className="mx-auto flex items-center gap-2 rounded-xl bg-warning/20 px-4 py-2 text-xs font-semibold text-warning ring-1 ring-warning/50">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>
-            Неверная раскладка: переключите на {layoutWarning} (Alt + Shift)
-          </span>
+          <span>Неверная раскладка: переключи на {layoutWarning} (Alt + Shift)</span>
         </div>
       )}
 
-      {/* Три главные цифры */}
-      <div className="grid grid-cols-3 gap-3" data-testid="speed-metrics">
-        <Metric label="Скорость" value={String(speedValue)} unit={speedUnit} />
-        <Metric label="Время" value={shownSeconds.toFixed(1)} unit="сек" />
-        <Metric label="Точность" value={`${showing.accuracy}`} unit="%" />
-      </div>
-
       {!isFinished ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-primary p-5">
-          <div className="flex items-center justify-between text-xs text-text-secondary">
-            <span className="font-mono text-sm font-semibold text-text-primary">
-              {format.type === "time"
-                ? `Осталось ${remainingTimeSec} сек`
-                : `${live.words} / ${format.value} слов`}
+        <div className="flex flex-col gap-4 px-2 py-10 sm:px-6">
+          {/* Во время печати — только счётчик, остальное не отвлекает */}
+          <div className="flex h-7 items-baseline gap-4 font-mono tabular-nums" data-testid="speed-metrics">
+            <span className="text-2xl font-bold text-accent">
+              {format.type === "time" ? remainingTimeSec : `${live.words}/${format.value}`}
             </span>
-            <span>
-              {isRunning
-                ? "Идёт замер…"
-                : "Начни печатать — время пойдёт само"}
-            </span>
+            {isRunning ? (
+              <span className="text-sm text-text-muted">
+                {speedValue} {speedUnit} · {showing.accuracy}%
+              </span>
+            ) : (
+              <span className="font-sans text-sm text-text-faint">Начни печатать — время пойдёт само</span>
+            )}
           </div>
 
-          <div className="max-h-[170px] overflow-hidden font-mono text-xl leading-[1.75] tracking-wide select-none">
+          <div className="max-h-[8.4em] overflow-hidden font-mono text-2xl leading-[1.75] tracking-wide select-none">
             {targetText.split("").map((ch, idx) => {
               const isTyped = idx < typed.length;
               const isCurrent = idx === typed.length;
@@ -520,7 +518,7 @@ export function SpeedTestView() {
                   )}
                 >
                   {isCurrent && (
-                    <span className="absolute -left-[1px] top-0.5 h-[1.25em] w-[2px] animate-pulse rounded-full bg-accent" />
+                    <span className="absolute -left-[1px] top-1 h-[1.2em] w-[2px] animate-pulse rounded-full bg-accent" />
                   )}
                   {ch}
                 </span>
@@ -528,19 +526,20 @@ export function SpeedTestView() {
             })}
           </div>
 
-          <div className="flex items-center justify-between border-t border-border-subtle/70 pt-2 text-[11px] text-text-muted">
-            <span>Backspace — исправить опечатку</span>
+          <div className="mt-6 flex flex-col items-center gap-1 text-[11px] text-text-faint">
             <button
               type="button"
+              aria-label="Другой текст"
+              title="Другой текст"
               onClick={(e) => {
                 e.currentTarget.blur();
                 resetRun(lang, format, true);
               }}
-              className="inline-flex cursor-pointer items-center gap-1 hover:text-text-primary"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
             >
-              <RefreshCw className="h-3 w-3" />
-              Другой текст
+              <RefreshCw className="h-4 w-4" />
             </button>
+            <span>Backspace — исправить · Tab + Enter — заново</span>
           </div>
         </div>
       ) : (
@@ -562,26 +561,6 @@ export function SpeedTestView() {
           />
         )
       )}
-    </div>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  unit,
-}: {
-  label: string;
-  value: string;
-  unit: string;
-}) {
-  return (
-    <div className="rounded-xl bg-bg-elevated px-4 py-3">
-      <div className="text-[11px] text-text-secondary">{label}</div>
-      <div className="mt-0.5 font-mono text-2xl font-bold text-text-primary tabular-nums">
-        {value}{" "}
-        <span className="text-xs font-normal text-text-secondary">{unit}</span>
-      </div>
     </div>
   );
 }

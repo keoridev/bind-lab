@@ -62,6 +62,8 @@ export interface SessionState {
   /** Даты занятий (YYYY-MM-DD) для расчёта стрика и календаря активности */
   activityDates: string[];
   elapsedMs: number;
+  /** Время занятий отдельно по каждой вкладке (Печать, Блокнот…), мс. */
+  topicElapsedMs: Partial<Record<TopicKey, number>>;
   timerRunning: boolean;
   combo: number;
   maxCombo: number;
@@ -150,6 +152,7 @@ export type PersistedSession = Partial<
     | "completedLevelIds"
     | "activityDates"
     | "elapsedMs"
+    | "topicElapsedMs"
     | "combo"
     | "maxCombo"
     | "totalErrors"
@@ -202,6 +205,17 @@ export function migrateTypingIndex(raw: unknown, version: number): unknown {
  * Приводит сохранённое состояние к актуальному набору уровней:
  * убирает id удалённых уровней и индексы, вышедшие за пределы темы.
  */
+/** Оставляет только известные вкладки с конечным неотрицательным временем. */
+export function sanitizeTopicElapsed(raw: unknown): Partial<Record<TopicKey, number>> {
+  const out: Partial<Record<TopicKey, number>> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const topic of ALL_TOPIC_KEYS) {
+    const v = (raw as Record<string, unknown>)[topic];
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) out[topic] = v;
+  }
+  return out;
+}
+
 export function sanitizePersistedSession(raw: unknown): PersistedSession {
   if (!raw || typeof raw !== "object") return {};
   const state = {
@@ -232,6 +246,8 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
     : [];
 
   state.keyStats = sanitizeKeyStats(state.keyStats);
+
+  state.topicElapsedMs = sanitizeTopicElapsed(state.topicElapsedMs);
 
   state.activityDates = Array.isArray(state.activityDates)
     ? [
@@ -264,6 +280,7 @@ export const useSessionStore = create<SessionState>()(
       completedLevelIds: [],
       activityDates: [],
       elapsedMs: 0,
+      topicElapsedMs: {},
       timerRunning: false,
       combo: 0,
       maxCombo: 0,
@@ -370,7 +387,13 @@ export const useSessionStore = create<SessionState>()(
 
       addElapsedMs: (deltaMs) => {
         if (!get().timerRunning || get().summaryVisible) return;
-        set((s) => ({ elapsedMs: s.elapsedMs + deltaMs }));
+        set((s) => ({
+          elapsedMs: s.elapsedMs + deltaMs,
+          topicElapsedMs: {
+            ...s.topicElapsedMs,
+            [s.activeTopic]: (s.topicElapsedMs[s.activeTopic] ?? 0) + deltaMs,
+          },
+        }));
       },
 
       completeLevel: (level) => {
@@ -600,6 +623,7 @@ export const useSessionStore = create<SessionState>()(
           topicIndices: { ...INITIAL_TOPIC_INDICES },
           completedLevelIds: [],
           elapsedMs: 0,
+      topicElapsedMs: {},
           timerRunning: false,
           combo: 0,
           maxCombo: 0,
@@ -633,6 +657,7 @@ export const useSessionStore = create<SessionState>()(
         completedLevelIds: state.completedLevelIds,
         activityDates: state.activityDates,
         elapsedMs: state.elapsedMs,
+        topicElapsedMs: state.topicElapsedMs,
         combo: state.combo,
         maxCombo: state.maxCombo,
         totalErrors: state.totalErrors,

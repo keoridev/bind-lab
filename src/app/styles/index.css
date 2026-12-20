@@ -631,11 +631,11 @@ body {
   --bl-text-secondary: #4a5878;
   --bl-text-muted: #6b7896;
   --bl-text-faint: #94a0ba;
-  --bl-accent: #6366f1;
-  --bl-accent-hover: #4f52e0;
-  --bl-accent-soft: #4f52e0;
-  --bl-accent-pale: #4338ca;
-  --bl-accent-faint: #312e81;
+  --bl-accent: #2563eb;
+  --bl-accent-hover: #1d4ed8;
+  --bl-accent-soft: #1d4ed8;
+  --bl-accent-pale: #1e40af;
+  --bl-accent-faint: #1e3a8a;
   --bl-success: #16a34a;
   --bl-success-strong: #15803d;
   --bl-error: #ef4444;
@@ -644,13 +644,13 @@ body {
 
   --bl-topic-typing: #22c55e;
   --bl-topic-notepad: #3b82f6;
-  --bl-topic-windows: #6366f1;
+  --bl-topic-windows: #14b8a6;
   --bl-topic-browser: #06b6d4;
   --bl-topic-mouse: #f59e0b;
   --bl-topic-touchpad: #ec4899;
   --bl-topic-typing-ink: #15803d;
   --bl-topic-notepad-ink: #1d4ed8;
-  --bl-topic-windows-ink: #4338ca;
+  --bl-topic-windows-ink: #0f766e;
   --bl-topic-browser-ink: #0e7490;
   --bl-topic-mouse-ink: #b45309;
   --bl-topic-touchpad-ink: #be185d;
@@ -821,11 +821,10 @@ body {
 [data-mode="teen"][data-theme="light"] {
   --bl-topic-typing-ink: #15803d;
   --bl-topic-notepad-ink: #1d4ed8;
-  --bl-topic-windows-ink: #4338ca;
+  --bl-topic-windows-ink: #0f766e;
   --bl-topic-browser-ink: #0e7490;
   --bl-topic-mouse-ink: #b45309;
   --bl-topic-touchpad-ink: #be185d;
-  --bl-accent-soft: #4f52e0;
 }
 [data-mode="teen"] [class*="text-[10"],
 [data-mode="teen"] [class*="text-[11"] {

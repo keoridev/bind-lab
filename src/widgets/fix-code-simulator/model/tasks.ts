@@ -758,8 +758,8 @@ li { padding: 4px 0; }
   width: 88px;
   height: 88px;
   border-radius: 8px;
-  background: #e0e7ff;
-  color: #4338ca;
+  background: #dbeafe;
+  color: #1d4ed8;
   font-weight: 700;
 }
 .title { margin: 0 0 4px; font-size: 16px; }

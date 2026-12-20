@@ -3,6 +3,7 @@ import { AppProviders } from "@/app/providers";
 import { refreshLevelContent } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
+import { useLeaderboardAutoSync } from "@/features/leaderboard";
 import { BootLoader } from "@/shared/ui";
 
 export function App() {
@@ -11,6 +12,7 @@ export function App() {
   const syncNow = useAuthStore((s) => s.syncNow);
   const completedCount = useSessionStore((s) => s.completedLevelIds.length);
   const speedRecords = useSessionStore((s) => s.speedTestRecords);
+  useLeaderboardAutoSync();
 
   useEffect(() => {
     return initAuth();
