@@ -22,11 +22,11 @@ interface Person {
 }
 
 const PEOPLE: Person[] = [
-  { name: "Аня", role: "Дизайнер", initials: "А", color: "#f472b6" },
-  { name: "Борис", role: "Фронтенд", initials: "Б", color: "#60a5fa" },
-  { name: "Вера", role: "Тимлид", initials: "В", color: "#34d399", tall: true },
-  { name: "Глеб", role: "Тестер", initials: "Г", color: "#fbbf24" },
-  { name: "Дина", role: "Аналитик", initials: "Д", color: "#a78bfa" },
+  { name: "Аня", role: "Дизайнер", initials: "А", color: "var(--bl-accent)" },
+  { name: "Борис", role: "Фронтенд", initials: "Б", color: "var(--bl-accent-hover)" },
+  { name: "Вера", role: "Тимлид", initials: "В", color: "var(--bl-accent)", tall: true },
+  { name: "Глеб", role: "Тестер", initials: "Г", color: "var(--bl-accent-hover)" },
+  { name: "Дина", role: "Аналитик", initials: "Д", color: "var(--bl-accent)" },
 ];
 
 /** Текст с `code` внутри — без dangerouslySetInnerHTML */

@@ -1,3 +1,4 @@
+import { AdminLink } from "@/features/auth";
 import { SystemCaptureToggle } from "@/features/system-keyboard";
 import { useEffect } from "react";
 import {
@@ -344,7 +345,8 @@ export function SettingsDrawer({
         </div>
 
         {/* 3. Сброс */}
-        <div className="mt-auto pt-2">
+        <div className="mt-auto flex flex-col gap-2 pt-2">
+          <AdminLink className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-medium text-text-primary transition-colors hover:border-border-strong" />
           <button
             type="button"
             onClick={() => {

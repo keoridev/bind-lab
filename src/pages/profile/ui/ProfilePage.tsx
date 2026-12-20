@@ -27,8 +27,7 @@ import {
   useSessionStore,
   type AchievementIconKey,
 } from "@/entities/session";
-import { AuthSection } from "@/features/auth";
-import { AdminLink } from "./AdminLink";
+import { AdminLink, AuthSection } from "@/features/auth";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import { TrainerHeader } from "@/widgets/trainer-header";

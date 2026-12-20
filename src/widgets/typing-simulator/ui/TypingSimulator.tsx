@@ -301,7 +301,7 @@ export function TypingSimulator({
 
   // Слушатель клавиатуры для всех 3 режимов (кроме свободного SpeedTestView)
   useEffect(() => {
-    if (showFreeSpeedTest && typingMode === "touch") return;
+    if (showFreeSpeedTest && typingMode !== "inspector") return;
     if (showWarmup && typingMode !== "inspector") return;
 
     const triggerWrong = () => {
@@ -734,7 +734,7 @@ export function TypingSimulator({
             </span>
           )}
 
-          {typingMode === "touch" && (
+          {typingMode !== "inspector" && (
             <button
               type="button"
               onClick={() => {
@@ -749,7 +749,7 @@ export function TypingSimulator({
               )}
             >
               <Gauge className="h-3.5 w-3.5" />
-              <span>{showFreeSpeedTest ? "К урокам" : "Свободный тест"}</span>
+              <span>{showFreeSpeedTest ? "К урокам" : "Проверить скорость"}</span>
             </button>
           )}
 
@@ -817,7 +817,7 @@ export function TypingSimulator({
       </div>
 
       {/* Свободный тест скорости внутри вкладки «Слепая печать» */}
-      {typingMode === "touch" && showFreeSpeedTest ? (
+      {typingMode !== "inspector" && showFreeSpeedTest ? (
         <SpeedTestView />
       ) : showWarmup && typingMode !== "inspector" ? (
         <WarmupView layout={activeLayout} onClose={() => setShowWarmup(false)} />

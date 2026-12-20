@@ -16,9 +16,9 @@ export const FIXCODE_TASKS: Record<string, FixCodeTask> = {
       css: `.card {
   max-width: 300px;
   padding: 16px;
-  border: 2px solid #6366f1;
+  border: 2px solid #2563eb;
   border-radius: 12px;
-  background: #eef2ff;
+  background: #eff6ff;
 }
 .title { margin: 0 0 8px; }
 .text { margin: 0 0 12px; }
@@ -26,7 +26,7 @@ export const FIXCODE_TASKS: Record<string, FixCodeTask> = {
   display: inline-block;
   padding: 8px 14px;
   border-radius: 8px;
-  background: #6366f1;
+  background: #2563eb;
   color: #fff;
   text-decoration: none;
 }`,
@@ -143,7 +143,7 @@ export const FIXCODE_TASKS: Record<string, FixCodeTask> = {
 </div>`,
       css: `.row {
   padding: 12px;
-  border: 2px solid #8b5cf6;
+  border: 2px solid #3b82f6;
   border-radius: 10px;
   gap: 12px;
 }
@@ -154,7 +154,7 @@ export const FIXCODE_TASKS: Record<string, FixCodeTask> = {
   width: 80px;
   height: 80px;
   border-radius: 8px;
-  background: #ede9fe;
+  background: #dbeafe;
   font-weight: 700;
 }`,
     },
@@ -313,7 +313,7 @@ export const FIXCODE_TASKS: Record<string, FixCodeTask> = {
       css: `.card {
   padding: 16px;
   gap: 16px;
-  border: 2px solid #6366f1;
+  border: 2px solid #2563eb;
   border-radius: 12px;
 }
 .avatar {
@@ -324,7 +324,7 @@ export const FIXCODE_TASKS: Record<string, FixCodeTask> = {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #6366f1;
+  background: #2563eb;
   color: #fff;
   font-weight: 700;
 }
@@ -650,7 +650,7 @@ li { padding: 4px 0; }
   display: flex;
   gap: 8px;
   padding: 12px;
-  border: 2px solid #6366f1;
+  border: 2px solid #2563eb;
   border-radius: 10px;
 }
 .field {
@@ -664,7 +664,7 @@ li { padding: 4px 0; }
   padding: 8px 14px;
   border: 0;
   border-radius: 8px;
-  background: #6366f1;
+  background: #2563eb;
   color: #fff;
   font: inherit;
 }`,
@@ -747,7 +747,7 @@ li { padding: 4px 0; }
       css: `.product {
   max-width: 440px;
   padding: 12px;
-  border: 2px solid #6366f1;
+  border: 2px solid #2563eb;
   border-radius: 12px;
 }
 .photo {
@@ -769,7 +769,7 @@ li { padding: 4px 0; }
   padding: 8px 14px;
   border: 0;
   border-radius: 8px;
-  background: #6366f1;
+  background: #2563eb;
   color: #fff;
   font: inherit;
 }`,
@@ -856,7 +856,7 @@ h3 { margin: 0; font-size: 15px; }`,
       css: `.card {
   max-width: 340px;
   padding: 14px;
-  border: 2px solid #6366f1;
+  border: 2px solid #2563eb;
   border-radius: 12px;
   background: #fafafa;
 }
@@ -870,7 +870,7 @@ h3 { margin: 0; font-size: 15px; }`,
   padding: 7px 14px;
   border: 0;
   border-radius: 8px;
-  background: #6366f1;
+  background: #2563eb;
   color: #fff;
   font: inherit;
 }`,
@@ -944,14 +944,14 @@ h3 { margin: 0; font-size: 15px; }`,
 <main class="content">Рабочая область</main>`,
       css: `.layout {
   padding: 12px;
-  border: 2px solid #8b5cf6;
+  border: 2px solid #3b82f6;
   border-radius: 10px;
 }
 .sidebar {
   width: 110px;
   padding: 12px;
   border-radius: 8px;
-  background: #ede9fe;
+  background: #dbeafe;
   font-weight: 600;
 }
 .content {

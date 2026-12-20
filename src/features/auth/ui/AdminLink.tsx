@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { isCurrentUserAdmin } from "@/entities/level";
-import { useAuthStore } from "@/features/auth";
+import { useAuthStore } from "../model/authStore";
 import { ROUTES } from "@/shared/config";
 
 /** Кнопка «Админка уровней» — видна только админам. */
-export function AdminLink() {
+export function AdminLink({ className }: { className?: string }) {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const [adminId, setAdminId] = useState<string | null>(null);
@@ -27,9 +27,12 @@ export function AdminLink() {
     <button
       type="button"
       onClick={() => navigate(ROUTES.ADMIN)}
-      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold text-text-primary hover:bg-accent/15"
+      className={
+        className ??
+        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-semibold text-text-primary hover:border-border-strong"
+      }
     >
-      <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+      <ShieldCheck className="h-3.5 w-3.5" />
       Админка уровней
     </button>
   );

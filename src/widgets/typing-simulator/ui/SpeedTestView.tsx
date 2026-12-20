@@ -1,16 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  Clock,
-  Code2,
-  Gauge,
-  RefreshCw,
-  RotateCcw,
-  Target,
-  Trophy,
-  Type,
-  Zap,
-} from "lucide-react";
+import { AlertTriangle, RefreshCw, RotateCcw, Trophy } from "lucide-react";
 import { useSessionStore } from "@/entities/session";
 import { cn, soundSynth } from "@/shared/lib";
 import {
@@ -18,11 +7,18 @@ import {
   type SpeedTestFormat,
   type SpeedTestLang,
 } from "../model/wordBank";
+import { computeSpeedStats, type SpeedStats } from "../model/speedStats";
 
-interface SpeedSample {
-  sec: number;
-  wpm: number;
-  cpm: number;
+/** В чём показывать скорость: символы или слова. */
+type Unit = "chars" | "words";
+const UNIT_KEY = "bindlab-speedtest-unit";
+
+function readUnit(): Unit {
+  try {
+    return localStorage.getItem(UNIT_KEY) === "words" ? "words" : "chars";
+  } catch {
+    return "chars";
+  }
 }
 
 const CYRILLIC_RE = /[а-яА-ЯёЁ]/;
@@ -59,13 +55,12 @@ export function SpeedTestView() {
   const [totalKeystrokes, setTotalKeystrokes] = useState(0);
   const [correctKeystrokes, setCorrectKeystrokes] = useState(0);
   const [mistakes, setMistakes] = useState(0);
-  const [corrections, setCorrections] = useState(0);
-  const [speedHistory, setSpeedHistory] = useState<SpeedSample[]>([]);
+  const [unit, setUnit] = useState<Unit>(readUnit);
+  const [result, setResult] = useState<SpeedStats | null>(null);
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [tabArmed, setTabArmed] = useState(false);
 
   const startTimeRef = useRef<number | null>(null);
-  const lastSampleSecRef = useRef(0);
   const typedRef = useRef(typed);
   const targetRef = useRef(targetText);
   const statsRef = useRef({
@@ -84,15 +79,6 @@ export function SpeedTestView() {
   const modeKey = `${lang}-${format.type}-${format.value}`;
   const currentBest = speedTestRecords[modeKey];
 
-  const countCorrectChars = useCallback((typedStr: string, targetStr: string) => {
-    let correct = 0;
-    const len = Math.min(typedStr.length, targetStr.length);
-    for (let i = 0; i < len; i++) {
-      if (typedStr[i] === targetStr[i]) correct++;
-    }
-    return correct;
-  }, []);
-
   const resetRun = useCallback(
     (nextLang = lang, nextFormat = format, regenerate = true) => {
       if (regenerate) {
@@ -108,12 +94,10 @@ export function SpeedTestView() {
       setTotalKeystrokes(0);
       setCorrectKeystrokes(0);
       setMistakes(0);
-      setCorrections(0);
-      setSpeedHistory([]);
+      setResult(null);
       setIsNewRecord(false);
       setTabArmed(false);
       startTimeRef.current = null;
-      lastSampleSecRef.current = 0;
     },
     [lang, format]
   );
@@ -124,37 +108,34 @@ export function SpeedTestView() {
       setIsFinished(true);
       setElapsedMs(finalElapsedMs);
 
-      const safeSec = Math.max(0.5, finalElapsedMs / 1000);
-      const correctChars = countCorrectChars(finalTyped, targetRef.current);
-      const cps = Number((correctChars / safeSec).toFixed(1));
-      const cpm = Math.round((correctChars / safeSec) * 60);
-      const wpm = Math.round((correctChars / 5) / (safeSec / 60));
-      const { totalKeystrokes: tk, correctKeystrokes: ck, mistakes: mk } =
-        statsRef.current;
-      const accuracy = tk > 0 ? Math.round((ck / tk) * 100) : 100;
-
-      setSpeedHistory((prev) => {
-        const lastSec = Math.max(1, Math.ceil(safeSec));
-        if (prev.length === 0 || prev[prev.length - 1].sec < lastSec) {
-          return [...prev, { sec: lastSec, wpm, cpm }];
-        }
-        return prev;
+      const { totalKeystrokes: tk, correctKeystrokes: ck, mistakes: mk } = statsRef.current;
+      const stats = computeSpeedStats({
+        typed: finalTyped,
+        target: targetRef.current,
+        totalKeystrokes: tk,
+        correctKeystrokes: ck,
+        elapsedMs: finalElapsedMs,
       });
+      setResult(stats);
 
+      // Рекорд по-прежнему хранится в «зн/мин» и «слов/мин» (5 знаков = слово), как раньше
+      const safeSec = Math.max(0.5, finalElapsedMs / 1000);
+      const wpm = Math.round(stats.chars / 5 / (safeSec / 60));
+      const cps = Number((stats.chars / safeSec).toFixed(1));
       const beatRecord = saveSpeedTestRecord(modeKey, {
         wpm,
-        cpm,
+        cpm: stats.charsPerMin,
         cps,
-        accuracy,
+        accuracy: stats.accuracy,
       });
-      setIsNewRecord(beatRecord && correctChars > 0);
+      setIsNewRecord(beatRecord && stats.chars > 0);
 
-      if (correctChars > 0) {
-        recordTypingResult(correctChars, mk, finalElapsedMs);
+      if (stats.chars > 0) {
+        recordTypingResult(stats.chars, mk, finalElapsedMs);
         soundSynth.playSuccess();
       }
     },
-    [countCorrectChars, modeKey, saveSpeedTestRecord, recordTypingResult]
+    [modeKey, saveSpeedTestRecord, recordTypingResult]
   );
 
   // Живой интервал обновления метрик каждые 200 мс
@@ -171,22 +152,10 @@ export function SpeedTestView() {
       }
 
       setElapsedMs(nowElapsed);
-
-      const wholeSec = Math.floor(nowElapsed / 1000);
-      if (wholeSec >= 1 && wholeSec > lastSampleSecRef.current) {
-        lastSampleSecRef.current = wholeSec;
-        const correctChars = countCorrectChars(
-          typedRef.current,
-          targetRef.current
-        );
-        const cpm = Math.round((correctChars / wholeSec) * 60);
-        const wpm = Math.round((correctChars / 5) / (wholeSec / 60));
-        setSpeedHistory((prev) => [...prev, { sec: wholeSec, wpm, cpm }]);
-      }
     }, 200);
 
     return () => window.clearInterval(id);
-  }, [isRunning, isFinished, format, countCorrectChars, finishRun]);
+  }, [isRunning, isFinished, format, finishRun]);
 
   // Перехват клавиш (печать, Backspace, Tab + Enter для рестарта)
   useEffect(() => {
@@ -216,7 +185,6 @@ export function SpeedTestView() {
         e.preventDefault();
         if (typedRef.current.length > 0) {
           setTyped((prev) => prev.slice(0, -1));
-          setCorrections((c) => c + 1);
         }
         return;
       }
@@ -273,254 +241,137 @@ export function SpeedTestView() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isFinished, tabArmed, lang, format, resetRun, finishRun]);
 
-  // Вычисление live-метрик
-  const liveMetrics = useMemo(() => {
-    const sec = elapsedMs / 1000;
-    const correctChars = countCorrectChars(typed, targetText);
-    const cps = sec >= 0.2 ? correctChars / sec : 0;
-    const cpm = sec >= 0.2 ? Math.round((correctChars / sec) * 60) : 0;
-    const wpm = sec >= 0.2 ? Math.round((correctChars / 5) / (sec / 60)) : 0;
-    const accuracy =
-      totalKeystrokes > 0
-        ? Math.round((correctKeystrokes / totalKeystrokes) * 100)
-        : 100;
-    return { cps, cpm, wpm, accuracy, correctChars };
-  }, [elapsedMs, typed, targetText, totalKeystrokes, correctKeystrokes, countCorrectChars]);
-
+  // Живые цифры: скорость в выбранных единицах, время и точность
+  const live = useMemo(
+    () =>
+      computeSpeedStats({
+        typed,
+        target: targetText,
+        totalKeystrokes,
+        correctKeystrokes,
+        elapsedMs: Math.max(elapsedMs, 500),
+      }),
+    [typed, targetText, totalKeystrokes, correctKeystrokes, elapsedMs],
+  );
+  const showing = isFinished && result ? result : live;
+  const speedValue = elapsedMs < 800 && !isFinished ? 0 : unit === "chars" ? showing.charsPerMin : showing.wordsPerMin;
+  const speedUnit = unit === "chars" ? "зн/мин" : "слов/мин";
+  const shownSeconds = isFinished && result ? result.seconds : Math.round(elapsedMs / 100) / 10;
   const remainingTimeSec =
-    format.type === "time"
-      ? Math.max(0, Math.ceil(format.value - elapsedMs / 1000))
-      : null;
+    format.type === "time" ? Math.max(0, Math.ceil(format.value - elapsedMs / 1000)) : null;
 
-  const typedWordsCount = typed.trim()
-    ? typed.trim().split(/\s+/).length
-    : 0;
+  const changeUnit = (next: Unit) => {
+    setUnit(next);
+    try {
+      localStorage.setItem(UNIT_KEY, next);
+    } catch {
+      /* приватный режим */
+    }
+  };
 
-  // Координаты для линейного SVG-графика скорости
-  const chartSvg = useMemo(() => {
-    const samples =
-      speedHistory.length >= 2
-        ? speedHistory
-        : [
-            { sec: 0, wpm: 0, cpm: 0 },
-            { sec: 1, wpm: liveMetrics.wpm, cpm: liveMetrics.cpm },
-          ];
-    const width = 560;
-    const height = 120;
-    const padX = 24;
-    const padY = 16;
-    const maxWpm = Math.max(20, ...samples.map((s) => s.wpm));
-    const maxSec = Math.max(1, samples[samples.length - 1].sec);
-
-    const points = samples.map((s) => {
-      const x = padX + (s.sec / maxSec) * (width - padX * 2);
-      const y = height - padY - (s.wpm / maxWpm) * (height - padY * 2);
-      return { x, y, ...s };
-    });
-
-    const polyline = points.map((p) => `${p.x},${p.y}`).join(" ");
-    const areaPath =
-      `M ${points[0].x},${height - padY} ` +
-      points.map((p) => `L ${p.x},${p.y}`).join(" ") +
-      ` L ${points[points.length - 1].x},${height - padY} Z`;
-
-    return { width, height, padX, padY, maxWpm, points, polyline, areaPath };
-  }, [speedHistory, liveMetrics.wpm, liveMetrics.cpm]);
+  const pill = (active: boolean) =>
+    cn(
+      "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+      active ? "bg-bg-card font-semibold text-text-primary shadow-card" : "text-text-secondary hover:text-text-primary",
+    );
+  const group = "inline-flex items-center gap-0.5 rounded-lg bg-bg-elevated p-0.5";
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Панель фильтров перед началом печати */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg-elevated px-3.5 py-2 text-xs">
-        {/* Язык текста */}
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-bg-primary p-0.5">
-          {(
-            [
-              { id: "RU", label: "Русский (RU)", icon: Type },
-              { id: "EN", label: "English (EN)", icon: Type },
-              { id: "CODE", label: "Код (HTML/JS)", icon: Code2 },
-            ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={(e) => {
-                  e.currentTarget.blur();
-                  setLang(item.id);
-                  resetRun(item.id, format, true);
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
-                  lang === item.id
-                    ? "bg-accent text-white"
-                    : "text-text-secondary hover:text-text-primary"
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+    <div className="flex flex-col gap-4">
+      {/* Настройки: что печатаем, сколько и в чём считаем */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className={group} role="group" aria-label="Язык">
+          {(["RU", "EN"] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setLang(l);
+                resetRun(l, format, true);
+              }}
+              className={pill(lang === l)}
+            >
+              {l === "RU" ? "Русский" : "English"}
+            </button>
+          ))}
         </div>
 
-        {/* Формат заезда: время или слова */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex items-center gap-0.5 rounded-lg bg-bg-primary p-0.5">
-            <Clock className="mx-1.5 h-3.5 w-3.5 text-text-muted" />
-            {TIME_OPTIONS.map((sec) => {
-              const active = format.type === "time" && format.value === sec;
-              return (
-                <button
-                  key={`t-${sec}`}
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    const next: SpeedTestFormat = { type: "time", value: sec };
-                    setFormat(next);
-                    resetRun(lang, next, true);
-                  }}
-                  className={cn(
-                    "rounded-md px-2 py-1 font-mono transition-colors",
-                    active
-                      ? "bg-surface-hover text-text-primary"
-                      : "text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  {sec} сек
-                </button>
-              );
-            })}
-          </div>
+        <div className={group} role="group" aria-label="Сколько печатать">
+          {TIME_OPTIONS.map((sec) => (
+            <button
+              key={`t-${sec}`}
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                const next: SpeedTestFormat = { type: "time", value: sec };
+                setFormat(next);
+                resetRun(lang, next, true);
+              }}
+              className={pill(format.type === "time" && format.value === sec)}
+            >
+              {sec} сек
+            </button>
+          ))}
+          {WORD_OPTIONS.map((cnt) => (
+            <button
+              key={`w-${cnt}`}
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                const next: SpeedTestFormat = { type: "words", value: cnt };
+                setFormat(next);
+                resetRun(lang, next, true);
+              }}
+              className={pill(format.type === "words" && format.value === cnt)}
+            >
+              {cnt} слов
+            </button>
+          ))}
+        </div>
 
-          <div className="inline-flex items-center gap-0.5 rounded-lg bg-bg-primary p-0.5">
-            {WORD_OPTIONS.map((cnt) => {
-              const active = format.type === "words" && format.value === cnt;
-              return (
-                <button
-                  key={`w-${cnt}`}
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    const next: SpeedTestFormat = { type: "words", value: cnt };
-                    setFormat(next);
-                    resetRun(lang, next, true);
-                  }}
-                  className={cn(
-                    "rounded-md px-2 py-1 font-mono transition-colors",
-                    active
-                      ? "bg-surface-hover text-text-primary"
-                      : "text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  {cnt} слов
-                </button>
-              );
-            })}
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-text-muted">Скорость в:</span>
+          <div className={group} role="group" aria-label="Единицы скорости">
+            <button type="button" onClick={(e) => { e.currentTarget.blur(); changeUnit("chars"); }} className={pill(unit === "chars")}>
+              символах
+            </button>
+            <button type="button" onClick={(e) => { e.currentTarget.blur(); changeUnit("words"); }} className={pill(unit === "words")}>
+              словах
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              resetRun(lang, format, true);
-            }}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface-hover px-2.5 font-medium text-text-primary transition-colors hover:bg-border-subtle"
-          >
-            <RefreshCw className="h-3.5 w-3.5 text-accent-soft" />
-            <span>Новый текст</span>
-          </button>
         </div>
       </div>
 
-      {/* Предупреждение о неверной раскладке */}
       {layoutWarning && (
         <div className="flex items-center gap-2 rounded-xl bg-warning/20 px-4 py-2 text-xs font-semibold text-warning ring-1 ring-warning/50">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
-          <span>
-            Неверная раскладка: переключите на {layoutWarning} (Alt + Shift)
-          </span>
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>Неверная раскладка: переключите на {layoutWarning} (Alt + Shift)</span>
         </div>
       )}
 
-      {/* 4 live-карточки метрик */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
-            <Zap className="h-3.5 w-3.5 text-warning" />
-            <span>Символов / сек</span>
-          </div>
-          <div className="mt-1 font-mono text-lg font-bold text-text-primary">
-            {liveMetrics.cps.toFixed(1)}{" "}
-            <span className="text-xs font-normal text-text-secondary">симв/с</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
-            <Gauge className="h-3.5 w-3.5 text-accent-soft" />
-            <span>Слов / мин</span>
-          </div>
-          <div className="mt-1 font-mono text-lg font-bold text-accent-soft">
-            {liveMetrics.wpm}{" "}
-            <span className="text-xs font-normal text-text-secondary">WPM</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
-            <Type className="h-3.5 w-3.5 text-topic-windows-ink" />
-            <span>Символов / мин</span>
-          </div>
-          <div className="mt-1 font-mono text-lg font-bold text-text-primary">
-            {liveMetrics.cpm}{" "}
-            <span className="text-xs font-normal text-text-secondary">зн/мин</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl bg-bg-primary px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
-            <Target className="h-3.5 w-3.5 text-success" />
-            <span>Точность</span>
-          </div>
-          <div className="mt-1 font-mono text-lg font-bold text-success">
-            {liveMetrics.accuracy}%
-          </div>
-        </div>
+      {/* Три главные цифры */}
+      <div className="grid grid-cols-3 gap-3" data-testid="speed-metrics">
+        <Metric label="Скорость" value={String(speedValue)} unit={speedUnit} />
+        <Metric label="Время" value={shownSeconds.toFixed(1)} unit="сек" />
+        <Metric label="Точность" value={`${showing.accuracy}`} unit="%" />
       </div>
 
-      {/* Область ввода или Экран результатов */}
       {!isFinished ? (
-        <div className="flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-bg-primary p-5">
+        <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-primary p-5">
           <div className="flex items-center justify-between text-xs text-text-secondary">
-            <span className="font-mono text-sm font-semibold text-accent-soft">
-              {format.type === "time"
-                ? `${remainingTimeSec} сек`
-                : `${typedWordsCount} / ${format.value} слов`}
+            <span className="font-mono text-sm font-semibold text-text-primary">
+              {format.type === "time" ? `Осталось ${remainingTimeSec} сек` : `${live.words} / ${format.value} слов`}
             </span>
-            <div className="flex items-center gap-3 font-mono text-[11px]">
-              {currentBest && (
-                <span>
-                  Рекорд: <strong className="text-text-primary">{currentBest.wpm} WPM</strong>
-                </span>
-              )}
-              <span>
-                {isRunning
-                  ? "Идёт замер..."
-                  : "Начни печатать — таймер запустится автоматически"}
-              </span>
-            </div>
+            <span>{isRunning ? "Идёт замер…" : "Начни печатать — время пойдёт само"}</span>
           </div>
 
-          {/* Поток текста с каретным курсором */}
           <div className="max-h-[170px] overflow-hidden font-mono text-xl leading-[1.75] tracking-wide select-none">
             {targetText.split("").map((ch, idx) => {
               const isTyped = idx < typed.length;
               const isCurrent = idx === typed.length;
               const isCorrect = isTyped && typed[idx] === ch;
               const isWrong = isTyped && typed[idx] !== ch;
-              const display = ch === " " ? " " : ch;
-
               return (
                 <span
                   key={idx}
@@ -528,13 +379,13 @@ export function SpeedTestView() {
                     "relative",
                     isCorrect && "text-text-primary",
                     isWrong && "rounded bg-error/20 text-error",
-                    !isTyped && "text-text-faint"
+                    !isTyped && "text-text-faint",
                   )}
                 >
                   {isCurrent && (
                     <span className="absolute -left-[1px] top-0.5 h-[1.25em] w-[2px] animate-pulse rounded-full bg-accent" />
                   )}
-                  {display}
+                  {ch}
                 </span>
               );
             })}
@@ -542,119 +393,73 @@ export function SpeedTestView() {
 
           <div className="flex items-center justify-between border-t border-border-subtle/70 pt-2 text-[11px] text-text-muted">
             <span>Backspace — исправить опечатку</span>
-            <span className={cn(tabArmed && "font-semibold text-accent-soft")}>
-              {tabArmed
-                ? "Нажми Enter для быстрого рестарта"
-                : "Tab + Enter — быстрый рестарт"}
-            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                resetRun(lang, format, true);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 hover:text-text-primary"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Другой текст
+            </button>
           </div>
         </div>
       ) : (
-        /* Экран результатов заезда */
-        <div className="flex flex-col gap-4 rounded-xl border border-border-subtle bg-bg-primary p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-semibold text-text-primary">
-                Итоги заезда ({lang} ·{" "}
-                {format.type === "time"
-                  ? `${format.value} сек`
-                  : `${format.value} слов`}
-                )
-              </h3>
-              <p className="text-xs text-text-secondary">
-                Ошибки: <strong className="font-mono text-error">{mistakes}</strong>{" "}
-                · Исправления:{" "}
-                <strong className="font-mono text-text-primary">{corrections}</strong>
-              </p>
-            </div>
-
+        result && (
+          <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-primary p-5" data-testid="speed-result">
+            <p className="text-base text-text-primary">
+              За <strong className="font-mono">{result.seconds.toFixed(1)} сек</strong> ты напечатал{" "}
+              <strong className="font-mono">{result.chars}</strong> {plural(result.chars, "символ", "символа", "символов")} и{" "}
+              <strong className="font-mono">{result.words}</strong> {plural(result.words, "слово", "слова", "слов")}
+              {" "}— точность <strong className="font-mono">{result.accuracy}%</strong>.
+            </p>
+            <p className="text-xs text-text-secondary">
+              Скорость: <strong className="font-mono text-text-primary">{result.charsPerMin} зн/мин</strong> ·{" "}
+              <strong className="font-mono text-text-primary">{result.wordsPerMin} слов/мин</strong>
+              {mistakes > 0 && <> · опечаток: {mistakes}</>}
+              {currentBest && !isNewRecord && <> · рекорд: {currentBest.cpm} зн/мин</>}
+            </p>
             {isNewRecord && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-warning/50 bg-warning/15 px-3 py-1 text-xs font-semibold text-warning">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-warning/15 px-3 py-1 text-xs font-semibold text-warning">
                 <Trophy className="h-3.5 w-3.5" />
-                <span>Новый личный рекорд</span>
+                Новый личный рекорд
               </span>
             )}
-          </div>
-
-          {/* Линейный SVG-график изменения скорости по секундам */}
-          <div className="rounded-lg border border-border-subtle bg-bg-elevated p-3">
-            <div className="mb-1 flex items-center justify-between text-[11px] text-text-secondary">
-              <span>График скорости по секундам (WPM)</span>
-              <span className="font-mono">Пик: {chartSvg.maxWpm} WPM</span>
+            <div>
+              <button
+                type="button"
+                onClick={() => resetRun(lang, format, true)}
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Ещё раз
+              </button>
+              <span className="ml-3 font-mono text-[11px] text-text-muted">Tab + Enter — быстрый повтор</span>
             </div>
-            <svg
-              viewBox={`0 0 ${chartSvg.width} ${chartSvg.height}`}
-              className="h-28 w-full overflow-visible"
-              aria-label="График скорости печати"
-            >
-              <defs>
-                <linearGradient id="speedGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--bl-accent)" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="var(--bl-accent)" stopOpacity="0.02" />
-                </linearGradient>
-              </defs>
-
-              <line
-                x1={chartSvg.padX}
-                y1={chartSvg.height - chartSvg.padY}
-                x2={chartSvg.width - chartSvg.padX}
-                y2={chartSvg.height - chartSvg.padY}
-                stroke="var(--bl-border-subtle)"
-                strokeWidth="1"
-              />
-              <line
-                x1={chartSvg.padX}
-                y1={chartSvg.padY}
-                x2={chartSvg.width - chartSvg.padX}
-                y2={chartSvg.padY}
-                stroke="var(--bl-border-subtle)"
-                strokeDasharray="4 4"
-                strokeWidth="1"
-              />
-
-              <path d={chartSvg.areaPath} fill="url(#speedGrad)" />
-              <polyline
-                fill="none"
-                stroke="var(--bl-accent-soft)"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={chartSvg.polyline}
-              />
-
-              {chartSvg.points.map((pt, idx) => (
-                <circle
-                  key={idx}
-                  cx={pt.x}
-                  cy={pt.y}
-                  r="3"
-                  fill="var(--bl-text-primary)"
-                  stroke="var(--bl-accent)"
-                  strokeWidth="1.5"
-                />
-              ))}
-            </svg>
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => resetRun(lang, format, true)}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Повторить заезд</span>
-            </button>
-
-            <span className="font-mono text-xs text-text-muted">
-              {tabArmed
-                ? "Нажми Enter для рестарта"
-                : "Подсказка: Tab + Enter для мгновенного повтора"}
-            </span>
-          </div>
-        </div>
+        )
       )}
     </div>
   );
 }
 
+function Metric({ label, value, unit }: { label: string; value: string; unit: string }) {
+  return (
+    <div className="rounded-xl bg-bg-elevated px-4 py-3">
+      <div className="text-[11px] text-text-secondary">{label}</div>
+      <div className="mt-0.5 font-mono text-2xl font-bold text-text-primary tabular-nums">
+        {value} <span className="text-xs font-normal text-text-secondary">{unit}</span>
+      </div>
+    </div>
+  );
+}
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}

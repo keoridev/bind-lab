@@ -223,15 +223,15 @@ function AdminEditor() {
                   onClick={() => select(l.id)}
                   className={cn(
                     "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px]",
-                    draft?.id === l.id ? "bg-accent/15 text-text-primary" : "text-text-secondary hover:bg-bg-elevated",
+                    draft?.id === l.id ? "bg-bg-elevated font-semibold text-text-primary" : "text-text-secondary hover:bg-bg-elevated",
                   )}
                 >
                   <span className="w-5 shrink-0 text-right font-mono text-[11px] text-text-muted">{l.order}</span>
                   <span className="min-w-0 flex-1 truncate">{l.title}</span>
                   {r?.is_custom ? (
-                    <Badge className="bg-success/15 text-success">новый</Badge>
+                    <Badge>новый</Badge>
                   ) : r ? (
-                    <Badge className="bg-warning/15 text-warning">изменён</Badge>
+                    <Badge>изменён</Badge>
                   ) : null}
                 </button>
               </li>
@@ -243,7 +243,7 @@ function AdminEditor() {
       {/* ===== Форма ===== */}
       <section className="rounded-xl border border-border-subtle bg-bg-card p-4">
         {!draft ? (
-          <p className="text-sm text-text-muted">Выбери уровень слева или создай новый.</p>
+          <HowTo topic={topic} />
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -332,6 +332,37 @@ function AdminEditor() {
 }
 
 type Setter = <K extends keyof Draft>(key: K, value: Draft[K]) => void;
+
+function HowTo({ topic }: { topic: EditableTopic }) {
+  const steps =
+    topic === "notepad"
+      ? [
+          "Выбери уровень слева — или нажми «Новый уровень».",
+          "Впиши название, описание и шаги (по одному на строке).",
+          "«Стартовый текст» — что видит ученик, «|» — где стоит курсор. «Что должно получиться» — итог.",
+          "Нажми «Сохранить». «Открыть в тренажёре» — сразу попробовать самому.",
+        ]
+      : [
+          "Выбери задачу слева — или нажми «Новый уровень».",
+          "Впиши тексты и выбери этап (задача встанет в его конец).",
+          "Вставь сломанный код и решение, добавь проверки (клик по типу справа — готовый пример).",
+          "Нажми «Проверить уровень»: старт должен не проходить, решение — проходить. Потом «Сохранить».",
+        ];
+  return (
+    <div className="flex max-w-xl flex-col gap-3">
+      <h2 className="text-base font-bold text-text-primary">Как работать</h2>
+      <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[13px] leading-snug text-text-secondary">
+        {steps.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ol>
+      <p className="text-[12px] text-text-muted">
+        Встроенные уровни можно править, но не удалять: кнопка «Вернуть как было» отменяет правки. Удалять можно только
+        уровни, которые создал ты.
+      </p>
+    </div>
+  );
+}
 
 function NotepadFields({ draft, set }: { draft: Draft; set: Setter }) {
   return (
@@ -428,7 +459,7 @@ function FixcodeFields({ draft, set }: { draft: Draft; set: Setter }) {
                 onClick={() => addExample(c.example)}
                 className="cursor-pointer rounded-md px-2 py-1 text-left hover:bg-bg-card"
               >
-                <span className="font-mono text-[11.5px] text-accent">{c.type}</span>
+                <span className="font-mono text-[11.5px] text-text-primary">{c.type}</span>
                 <span className="block text-[11px] leading-snug text-text-muted">{c.text}</span>
               </button>
             ))}
@@ -464,8 +495,8 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function Badge({ className, children }: { className: string; children: ReactNode }) {
-  return <span className={cn("shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold", className)}>{children}</span>;
+function Badge({ children }: { children: ReactNode }) {
+  return <span className="shrink-0 rounded-full bg-bg-elevated px-1.5 py-px text-[10px] font-medium text-text-muted">{children}</span>;
 }
 
 const input =
