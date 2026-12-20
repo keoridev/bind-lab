@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
+import { Award, CheckCircle2, RotateCcw, Sparkles, ThumbsUp, Trophy } from "lucide-react";
 import type { AchievementItem } from "@/entities/session";
 import { cn } from "@/shared/lib";
 import type {
@@ -9,7 +9,7 @@ import type {
   SpeedStats,
   SpeedTimelinePoint,
 } from "../model/speedStats";
-import { resultMood } from "../model/resultMood";
+import { resultMood, resultMoodKind } from "../model/resultMood";
 
 interface SpeedResultCardProps {
   result: SpeedStats;
@@ -42,7 +42,19 @@ export function SpeedResultCard({
 }: SpeedResultCardProps) {
   const speed = unit === "chars" ? result.charsPerMin : result.wordsPerMin;
   const speedLabel = unit === "chars" ? "знаков в минуту" : "слов в минуту";
-  const mood = resultMood({ isNewRecord, accuracy: result.accuracy, consistency, chars: result.chars });
+  const moodInput = { isNewRecord, accuracy: result.accuracy, consistency, chars: result.chars };
+  const mood = resultMood(moodInput);
+  const moodKind = resultMoodKind(moodInput);
+  const MoodIcon =
+    moodKind === "record"
+      ? Trophy
+      : moodKind === "accuracy"
+        ? Sparkles
+        : moodKind === "steady"
+          ? ThumbsUp
+          : moodKind === "good"
+            ? CheckCircle2
+            : null;
   const weakKeys = bottlenecks.filter((b) => b.mistakes > 0).slice(0, 4);
   const chips = [
     ...unlockedProfileAchievements.map((a) => ({ id: `p-${a.id}`, title: a.title, desc: a.desc })),
@@ -51,8 +63,21 @@ export function SpeedResultCard({
 
   return (
     <div className="flex flex-col gap-8 py-4" data-testid="speed-result">
-      <p className="text-center text-lg font-semibold text-text-primary" data-testid="speed-mood">
-        {mood}
+      <p
+        className="flex items-center justify-center gap-2 text-center text-lg font-semibold text-text-primary"
+        data-testid="speed-mood"
+      >
+        {MoodIcon && (
+          <MoodIcon
+            className={cn(
+              "h-5 w-5 shrink-0",
+              moodKind === "record" && "text-warning",
+              moodKind === "accuracy" && "text-accent-soft",
+              (moodKind === "steady" || moodKind === "good") && "text-success"
+            )}
+          />
+        )}
+        <span>{mood}</span>
       </p>
 
       <div className="grid items-center gap-6 md:grid-cols-[auto_1fr]">
@@ -105,9 +130,10 @@ export function SpeedResultCard({
                 <span
                   key={c.id}
                   title={c.desc}
-                  className="rounded-full bg-success/12 px-3 py-1 text-xs font-semibold text-success"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-3 py-1 text-xs font-semibold text-success"
                 >
-                  🏅 {c.title}
+                  <Award className="h-3.5 w-3.5 shrink-0" />
+                  <span>{c.title}</span>
                 </span>
               ))}
             </div>

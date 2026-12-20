@@ -13,7 +13,7 @@ export const WAKE_REPLIES = [
 
 export function wakeReply(count: number): string {
   if (count <= 0) return LAZY_DEV_PHRASE;
-  if (count % 10 === 0) return `${count} раз будили! Разработчик почти проснулся 👀`;
+  if (count % 10 === 0) return `${count} раз будили! Разработчик почти проснулся.`;
   return WAKE_REPLIES[(count - 1) % WAKE_REPLIES.length];
 }
 
