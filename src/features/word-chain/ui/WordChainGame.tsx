@@ -18,7 +18,6 @@ import {
   Play,
   RotateCcw,
   Send,
-  Shuffle,
   SkipForward,
   Trophy,
   Users,
@@ -27,7 +26,13 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { createPlayerId, generateRoomCode } from "@/features/word-duel";
+import {
+  createPlayerId,
+  generateRoomCode,
+  isValidRoomCode,
+  normalizeRoomCode,
+  ROOM_CODE_LENGTH,
+} from "@/features/word-duel";
 import { isSupabaseConfigured } from "@/shared/api";
 import { cn, soundSynth } from "@/shared/lib";
 import {
@@ -49,14 +54,12 @@ import {
   CHAIN_CATEGORIES,
   type ChainCategory,
   pickBotChainWord,
-  PLAYABLE_LETTERS,
 } from "../model/dictionary";
 
 const NICK_KEY_1 = "bindlab-chain-nick-1";
 const NICK_KEY_2 = "bindlab-chain-nick-2";
 
 type ChainMode = "online" | "local" | "bot";
-type StarterChoice = "first" | "second" | "random";
 
 function readStoredName(key: string, fallback: string): string {
   try {
@@ -78,7 +81,7 @@ export function WordChainGame() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialRoomParam =
     searchParams.get("game") === "chain"
-      ? (searchParams.get("room") ?? "").toUpperCase().slice(0, 5)
+      ? normalizeRoomCode(searchParams.get("room") ?? "")
       : "";
 
   const [playerId] = useState<string>(() => createPlayerId());
@@ -96,8 +99,6 @@ export function WordChainGame() {
     readStoredName(NICK_KEY_2, "Игрок 2")
   );
   const [category, setCategory] = useState<ChainCategory>("all");
-  const [startingLetter, setStartingLetter] = useState<string>("К");
-  const [starterChoice, setStarterChoice] = useState<StarterChoice>("first");
 
   // Онлайн-комната
   const [roomCode, setRoomCode] = useState(initialRoomParam);
@@ -110,6 +111,10 @@ export function WordChainGame() {
   // Состояние матча
   const [game, setGame] = useState<ChainGameState>(createLobbyChainState);
   const [draft, setDraft] = useState("");
+  const gameRef = useRef(game);
+  useEffect(() => {
+    gameRef.current = game;
+  }, [game]);
 
   const handleNameOneChange = (val: string) => {
     const clean = val.slice(0, 18);
@@ -138,13 +143,9 @@ export function WordChainGame() {
 
   const connectOnlineRoom = useCallback(
     (rawCode: string) => {
-      const code = rawCode
-        .trim()
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "")
-        .slice(0, 5);
-      if (code.length < 4) {
-        toast.error("Введи код комнаты из 4–5 символов");
+      const code = normalizeRoomCode(rawCode);
+      if (!isValidRoomCode(code)) {
+        toast.error(`Код комнаты — ${ROOM_CODE_LENGTH} цифры, например 4821`);
         return;
       }
       if (!isSupabaseConfigured) {
@@ -171,6 +172,11 @@ export function WordChainGame() {
         onStatus: (ok) => setConnected(ok),
         onPresence: (list) => {
           setPeers(list.length > 0 ? list : [selfPeer]);
+          // Друг переподключился во время партии — первый в комнате досылает ему текущую игру
+          const current = gameRef.current;
+          if (list[0]?.id === playerId && current.phase !== "lobby") {
+            connRef.current?.broadcastState(current);
+          }
         },
         onStateSync: (remoteState) => {
           setGame(remoteState);
@@ -247,14 +253,10 @@ export function WordChainGame() {
     return () => window.clearTimeout(timerId);
   }, [game, mode]);
 
-  const resolveStartingPlayerIndex = (): 0 | 1 => {
-    if (starterChoice === "first") return 0;
-    if (starterChoice === "second") return 1;
-    return Math.random() < 0.5 ? 0 : 1;
-  };
-
   const handleStartMatch = () => {
-    const startIdx = resolveStartingPlayerIndex();
+    // Буква выпадает сама, первый ход — по жребию: детям не нужно ничего настраивать
+    const startIdx: 0 | 1 = Math.random() < 0.5 ? 0 : 1;
+    const startingLetter = pickRandomStartingLetter(category);
 
     if (mode === "online") {
       if (peers.length < 2) {
@@ -358,17 +360,6 @@ export function WordChainGame() {
       toast.info(`Код комнаты: ${roomCode}`);
     }
   };
-
-  const firstPlayerLabel =
-    mode === "online"
-      ? peers[0]?.name || playerOneName.trim() || "Игрок 1"
-      : playerOneName.trim() || "Игрок 1";
-  const secondPlayerLabel =
-    mode === "online"
-      ? peers[1]?.name || "Второй игрок"
-      : mode === "bot"
-        ? "Бот-словесник"
-        : playerTwoName.trim() || "Игрок 2";
 
   const winnerPlayer = game.players.find((p) => p.id === game.winnerId) ?? null;
 
@@ -547,93 +538,6 @@ export function WordChainGame() {
               </div>
             </div>
 
-            {/* Выбор стартовой буквы */}
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                  Первая буква раунда:{" "}
-                  <strong className="font-mono text-xs text-accent-soft">
-                    «{startingLetter}»
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setStartingLetter(pickRandomStartingLetter(category))
-                  }
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2 py-0.5 text-[11px] font-medium text-text-secondary hover:border-border-strong hover:text-text-primary"
-                >
-                  <Shuffle className="h-3 w-3" />
-                  Случайная буква
-                </button>
-              </div>
-              <div className="grid grid-cols-7 gap-1 sm:grid-cols-14">
-                {PLAYABLE_LETTERS.map((letter) => {
-                  const selected = startingLetter === letter;
-                  return (
-                    <button
-                      key={letter}
-                      type="button"
-                      onClick={() => setStartingLetter(letter)}
-                      className={cn(
-                        "flex h-8 cursor-pointer items-center justify-center rounded-md border font-mono text-xs font-bold transition-colors",
-                        selected
-                          ? "border-accent bg-accent text-white"
-                          : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
-                      )}
-                    >
-                      {letter}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Кто начинает первым */}
-            <div>
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                Кто начинает первым
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setStarterChoice("first")}
-                  className={cn(
-                    "cursor-pointer truncate rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
-                    starterChoice === "first"
-                      ? "border-accent bg-accent/10 text-text-primary"
-                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  {firstPlayerLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStarterChoice("second")}
-                  className={cn(
-                    "cursor-pointer truncate rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
-                    starterChoice === "second"
-                      ? "border-accent bg-accent/10 text-text-primary"
-                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  {secondPlayerLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStarterChoice("random")}
-                  className={cn(
-                    "inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
-                    starterChoice === "random"
-                      ? "border-accent bg-accent/10 text-text-primary"
-                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  <Shuffle className="h-3 w-3" />
-                  Случайно
-                </button>
-              </div>
-            </div>
           </div>
 
           {/* Правая карточка: правила + старт или вход в онлайн-комнату */}
@@ -647,10 +551,12 @@ export function WordChainGame() {
                   1.
                 </span>
                 <span>
-                  Первый игрок пишет слово на выбранную букву (например,{" "}
+                  Буква выпадает сама. Первый пишет слово на неё (
                   <strong className="text-text-primary">К → карандаш</strong>),
-                  второй отвечает на последнюю букву (
+                  второй — на последнюю букву (
                   <strong className="text-text-primary">Ш → школа</strong>).
+                  Если слово кончается на Ь, Ъ или Ы — берём букву перед ней (
+                  <strong className="text-text-primary">соль → Л</strong>).
                 </span>
               </li>
               <li className="flex items-start gap-2">
@@ -694,19 +600,23 @@ export function WordChainGame() {
 
                 <div className="flex items-center gap-2 text-[11px] text-text-faint">
                   <span className="h-px flex-1 bg-border-subtle" />
-                  <span>или войти по коду друга</span>
+                  <span>или введи 4 цифры от друга</span>
                   <span className="h-px flex-1 bg-border-subtle" />
                 </div>
 
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    aria-label="Код комнаты"
                     value={joinInput}
-                    onChange={(e) =>
-                      setJoinInput(e.target.value.toUpperCase().slice(0, 5))
-                    }
-                    placeholder="КОД"
-                    className="h-9 flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 font-mono text-sm uppercase tracking-widest text-text-primary focus:border-border-strong focus:outline-none"
+                    onChange={(e) => setJoinInput(normalizeRoomCode(e.target.value))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") connectOnlineRoom(joinInput);
+                    }}
+                    placeholder="1234"
+                    className="h-11 flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 text-center font-mono text-xl font-bold tracking-[0.4em] text-text-primary focus:border-border-strong focus:outline-none"
                   />
                   <button
                     type="button"
@@ -754,7 +664,7 @@ export function WordChainGame() {
                 >
                   <Play className="h-4 w-4" />
                   {peers.length >= 2
-                    ? `Начать с буквы «${startingLetter}»`
+                    ? "Начать игру"
                     : "Ожидание второго игрока..."}
                 </button>
               </div>
@@ -766,7 +676,7 @@ export function WordChainGame() {
                   className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
                 >
                   <Play className="h-4 w-4" />
-                  Начать игру с буквы «{startingLetter}»
+                  Начать игру
                 </button>
               </div>
             )}
@@ -894,9 +804,13 @@ export function WordChainGame() {
                   </strong>{" "}
                   — напиши слово на букву:
                 </div>
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-accent bg-accent/10 font-mono text-3xl font-extrabold text-text-primary">
-                  {game.currentLetter}
-                </div>
+                {game.history.length === 0 ? (
+                  <LetterDrop key={`${game.players[0].id}-${game.players[1].id}-${game.currentLetter}`} letter={game.currentLetter} />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-accent bg-accent/10 font-mono text-3xl font-extrabold text-text-primary">
+                    {game.currentLetter}
+                  </div>
+                )}
               </div>
 
               <form
@@ -1064,6 +978,44 @@ export function WordChainGame() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const DROP_LETTERS = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ";
+
+/** «Барабан»: в начале партии буквы мелькают ~1 секунду и останавливаются на выпавшей. */
+function LetterDrop({ letter }: { letter: string }) {
+  const [shown, setShown] = useState<string>(() => DROP_LETTERS[0]);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    let ticks = 0;
+    const id = window.setInterval(() => {
+      ticks += 1;
+      if (ticks >= 12) {
+        window.clearInterval(id);
+        setShown(letter);
+        setDone(true);
+        return;
+      }
+      setShown(DROP_LETTERS[Math.floor(Math.random() * DROP_LETTERS.length)]);
+    }, 80);
+    return () => window.clearInterval(id);
+  }, [letter]);
+
+  return (
+    <div
+      aria-live="polite"
+      aria-label={done ? `Выпала буква ${letter}` : "Буква выпадает"}
+      className={cn(
+        "flex h-16 w-16 items-center justify-center rounded-2xl border-2 font-mono text-3xl font-extrabold transition-all",
+        done
+          ? "scale-110 border-accent bg-accent/10 text-text-primary"
+          : "border-border-strong bg-bg-elevated text-text-muted",
+      )}
+    >
+      {shown}
     </div>
   );
 }

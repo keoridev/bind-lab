@@ -8,6 +8,9 @@ export {
 } from "./model/duelClient";
 export {
   generateRoomCode,
+  isValidRoomCode,
+  normalizeRoomCode,
+  ROOM_CODE_LENGTH,
   generateRoundWords,
   getWordPack,
   WORD_PACKS,

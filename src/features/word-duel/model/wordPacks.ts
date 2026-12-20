@@ -107,12 +107,23 @@ export function generateRoundWords(
   return result;
 }
 
-const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+/** Длина кода комнаты: 4 цифры — легко продиктовать и набрать при любой раскладке. */
+export const ROOM_CODE_LENGTH = 4;
 
-export function generateRoomCode(length = 5): string {
-  let out = "";
-  for (let i = 0; i < length; i += 1) {
-    out += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
+/** Код комнаты из цифр: дети с русской раскладкой не смогут набрать латинские буквы. */
+export function generateRoomCode(length = ROOM_CODE_LENGTH): string {
+  let out = String(1 + Math.floor(Math.random() * 9)); // без ведущего нуля
+  for (let i = 1; i < length; i += 1) {
+    out += String(Math.floor(Math.random() * 10));
   }
   return out;
+}
+
+/** Оставляет только цифры кода: «12 34», «№1234» и т. п. превращаются в «1234». */
+export function normalizeRoomCode(raw: string): string {
+  return raw.replace(/\D/g, "").slice(0, ROOM_CODE_LENGTH);
+}
+
+export function isValidRoomCode(code: string): boolean {
+  return new RegExp(`^\\d{${ROOM_CODE_LENGTH}}$`).test(code);
 }

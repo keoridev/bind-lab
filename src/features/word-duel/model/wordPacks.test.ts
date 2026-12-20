@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   generateRoomCode,
+  isValidRoomCode,
+  normalizeRoomCode,
   generateRoundWords,
   WORD_PACKS,
 } from "./wordPacks";
@@ -22,8 +24,17 @@ describe("wordPacks для игры «Дуэль слов»", () => {
     expect(a).toHaveLength(15);
   });
 
-  it("generateRoomCode генерирует короткий читаемый код", () => {
-    const code = generateRoomCode(5);
-    expect(code).toMatch(/^[A-Z2-9]{5}$/);
+  it("код комнаты — 4 цифры, без ведущего нуля", () => {
+    for (let i = 0; i < 50; i++) {
+      const code = generateRoomCode();
+      expect(code).toMatch(/^[1-9]\d{3}$/);
+      expect(isValidRoomCode(code)).toBe(true);
+    }
+  });
+
+  it("код комнаты чистится от пробелов и лишних знаков", () => {
+    expect(normalizeRoomCode(" 12 34 ")).toBe("1234");
+    expect(normalizeRoomCode("№1234567")).toBe("1234");
+    expect(isValidRoomCode(normalizeRoomCode("12"))).toBe(false);
   });
 });

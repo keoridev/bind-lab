@@ -26,6 +26,9 @@ import {
 import {
   generateRoomCode,
   generateRoundWords,
+  isValidRoomCode,
+  normalizeRoomCode,
+  ROOM_CODE_LENGTH,
   getWordPack,
   WORD_PACKS,
   type WordPackId,
@@ -67,7 +70,7 @@ export function WordRaceGame() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialRoom =
     searchParams.get("game") !== "chain"
-      ? (searchParams.get("room") ?? "").toUpperCase().slice(0, 5)
+      ? normalizeRoomCode(searchParams.get("room") ?? "")
       : "";
 
   const [playerId] = useState<string>(() => createPlayerId());
@@ -182,13 +185,9 @@ export function WordRaceGame() {
 
   const connectToRoom = useCallback(
     (rawCode: string) => {
-      const code = rawCode
-        .trim()
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "")
-        .slice(0, 5);
-      if (code.length < 4) {
-        toast.error("Введи код комнаты (4–5 символов)");
+      const code = normalizeRoomCode(rawCode);
+      if (!isValidRoomCode(code)) {
+        toast.error(`Код комнаты — ${ROOM_CODE_LENGTH} цифры, например 4821`);
         return;
       }
       if (!isSupabaseConfigured) {
@@ -636,19 +635,23 @@ export function WordRaceGame() {
 
                 <div className="my-1 flex items-center gap-2 text-[11px] text-text-faint">
                   <span className="h-px flex-1 bg-border-subtle" />
-                  <span>или подключиться</span>
+                  <span>или введи 4 цифры от друга</span>
                   <span className="h-px flex-1 bg-border-subtle" />
                 </div>
 
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    aria-label="Код комнаты"
                     value={joinInput}
-                    onChange={(e) =>
-                      setJoinInput(e.target.value.toUpperCase().slice(0, 5))
-                    }
-                    placeholder="КОД"
-                    className="h-9 flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 font-mono text-sm uppercase tracking-widest text-text-primary focus:border-border-strong focus:outline-none"
+                    onChange={(e) => setJoinInput(normalizeRoomCode(e.target.value))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") connectToRoom(joinInput);
+                    }}
+                    placeholder="1234"
+                    className="h-11 flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 text-center font-mono text-xl font-bold tracking-[0.4em] text-text-primary focus:border-border-strong focus:outline-none"
                   />
                   <button
                     type="button"
