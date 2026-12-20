@@ -137,7 +137,7 @@ function BigNumber({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div className="text-sm text-text-muted">{label}</div>
-      <div className="font-mono text-5xl leading-tight font-bold text-accent tabular-nums">{value}</div>
+      <div className="font-mono text-5xl leading-tight font-bold text-text-primary tabular-nums">{value}</div>
     </div>
   );
 }
@@ -213,8 +213,8 @@ function TempoChart({ timeline, unit }: { timeline: SpeedTimelinePoint[]; unit: 
     <figure className="m-0">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label="Как менялась скорость во время заезда">
         <line x1={PAD.l} x2={W - PAD.r} y1={chart.baseY} y2={chart.baseY} stroke="var(--bl-border-subtle)" />
-        <path d={chart.area} fill="var(--bl-accent)" opacity="0.08" />
-        <path d={chart.line} fill="none" stroke="var(--bl-accent)" strokeWidth="2.5" strokeLinecap="round" />
+        <path d={chart.area} fill="var(--bl-text-primary)" opacity="0.06" />
+        <path d={chart.line} fill="none" stroke="var(--bl-text-secondary)" strokeWidth="2.5" strokeLinecap="round" />
         {chart.pts
           .filter((p) => p.errors > 0)
           .map((p) => (

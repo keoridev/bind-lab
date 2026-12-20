@@ -415,7 +415,7 @@ export function SpeedTestView() {
   const opt = (active: boolean) =>
     cn(
       "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
-      active ? "text-accent" : "text-text-muted hover:text-text-primary"
+      active ? "font-semibold text-text-primary" : "text-text-faint hover:text-text-secondary"
     );
   const divider = <span aria-hidden="true" className="mx-1 h-4 w-px bg-border-subtle" />;
   const lengthOptions = format.type === "time" ? TIME_OPTIONS : WORD_OPTIONS;
@@ -489,7 +489,7 @@ export function SpeedTestView() {
         <div className="flex flex-col gap-4 px-2 py-10 sm:px-6">
           {/* Во время печати — только счётчик, остальное не отвлекает */}
           <div className="flex h-7 items-baseline gap-4 font-mono tabular-nums" data-testid="speed-metrics">
-            <span className="text-2xl font-bold text-accent">
+            <span className="text-2xl font-bold text-text-primary">
               {format.type === "time" ? remainingTimeSec : `${live.words}/${format.value}`}
             </span>
             {isRunning ? (
