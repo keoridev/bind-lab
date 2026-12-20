@@ -1,5 +1,6 @@
 -- BindLab: уровни из админки («Блокнот» и «Почини код») и список админов.
 -- Выполните в Supabase SQL Editor или через `supabase db push`.
+-- Скрипт можно запускать повторно: политики пересоздаются, таблицы и данные не трогаются.
 --
 -- Как сделать себя админом (один раз, в SQL Editor):
 --   insert into public.admins (user_id)
@@ -40,6 +41,7 @@ grant execute on function public.is_admin() to authenticated;
 
 -- admins: пользователь видит только свою строку (так клиент узнаёт, админ ли он).
 -- Добавлять и удалять админов можно только из SQL Editor (service role).
+drop policy if exists "admins_select_own" on public.admins;
 create policy "admins_select_own"
   on public.admins
   for select
@@ -47,18 +49,21 @@ create policy "admins_select_own"
   using ((select auth.uid()) = user_id);
 
 -- level_content: читают все (уровни нужны и гостям), пишут только админы.
+drop policy if exists "level_content_select_all" on public.level_content;
 create policy "level_content_select_all"
   on public.level_content
   for select
   to anon, authenticated
   using (true);
 
+drop policy if exists "level_content_insert_admin" on public.level_content;
 create policy "level_content_insert_admin"
   on public.level_content
   for insert
   to authenticated
   with check ((select public.is_admin()));
 
+drop policy if exists "level_content_update_admin" on public.level_content;
 create policy "level_content_update_admin"
   on public.level_content
   for update
@@ -66,6 +71,7 @@ create policy "level_content_update_admin"
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
 
+drop policy if exists "level_content_delete_admin" on public.level_content;
 create policy "level_content_delete_admin"
   on public.level_content
   for delete
