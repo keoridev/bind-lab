@@ -706,7 +706,7 @@ body {
 
 /* Руки: активный палец ярче */
 :is([data-mode="kids"], [data-mode="teen"]) .kids-hands {
-  filter: saturate(1.4) drop-shadow(0 0 6px rgb(99 102 241 / 0.35));
+  filter: saturate(1.4) drop-shadow(0 0 6px color-mix(in oklab, var(--bl-accent) 35%, transparent));
 }
 
 /* Мишень в модуле «Мышь» */
@@ -807,26 +807,13 @@ body {
 
 /* ==========================================================================
    РЕЖИМ «ШКОЛЬНИК» (<html data-mode="teen">, 10–12 лет)
-   Тема (светлая/тёмная) остаётся выбранной пользователем; добавляются яркие акценты
-   модулей, чуть крупнее текст, меньше технического шума и «взрослого» оформления.
+   Тема (светлая/тёмная) и её цвета остаются выбранными пользователем; добавляются
+   чуть более крупный текст, мягкие углы и меньше технического шума.
    ========================================================================== */
 [data-mode="teen"] {
+  /* «Школьник»: чуть крупнее и мягче. Цвета не трогаем — работает выбранная тема:
+     один основной (primary) и один вторичный (secondary) акцент, без радуги. */
   font-size: 108%;
-  --bl-accent: #6366f1;
-  --bl-accent-hover: #4f52e0;
-  --bl-accent-soft: #818cf8;
-  --bl-topic-typing: #22c55e;
-  --bl-topic-notepad: #3b82f6;
-  --bl-topic-windows: #6366f1;
-  --bl-topic-browser: #06b6d4;
-  --bl-topic-mouse: #f59e0b;
-  --bl-topic-touchpad: #ec4899;
-  --bl-topic-typing-ink: #22c55e;
-  --bl-topic-notepad-ink: #60a5fa;
-  --bl-topic-windows-ink: #818cf8;
-  --bl-topic-browser-ink: #22d3ee;
-  --bl-topic-mouse-ink: #fbbf24;
-  --bl-topic-touchpad-ink: #f472b6;
   --radius-lg: 0.875rem;
   --radius-xl: 1.125rem;
   --radius-2xl: 1.375rem;
