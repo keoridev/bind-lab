@@ -14,6 +14,9 @@ const ResultsPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import("@/pages/profile").then((m) => ({ default: m.ProfilePage }))
 );
+const GamesPage = lazy(() =>
+  import("@/pages/games").then((m) => ({ default: m.GamesPage }))
+);
 
 const AdminPage = lazy(() =>
   import("@/pages/admin").then((m) => ({ default: m.AdminPage }))
@@ -66,6 +69,11 @@ const router = createBrowserRouter([
   {
     path: ROUTES.SANDBOX,
     element: <SandboxPage />,
+    errorElement: <RouteErrorFallback />,
+  },
+  {
+    path: ROUTES.GAMES,
+    element: withSuspense(<GamesPage />),
     errorElement: <RouteErrorFallback />,
   },
   {

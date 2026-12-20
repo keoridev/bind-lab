@@ -3,6 +3,7 @@ import {
   FileText,
   FlaskConical,
   Flame,
+  Gamepad2,
   Globe,
   LayoutGrid,
   Mouse,
@@ -64,10 +65,12 @@ export function TrainerHeader({
   const navigate = useNavigate();
   const location = useLocation();
   const isProfilePage = location.pathname === ROUTES.PROFILE;
+  const isGamesPage = location.pathname === ROUTES.GAMES;
 
   const { kidsMode, toggleKidsMode } = useKidsMode();
   const activeTopic = useSessionStore((s) => s.activeTopic);
-  const isLabActive = !kidsMode && !isProfilePage && isLabTopic(activeTopic);
+  const isLabActive =
+    !kidsMode && !isProfilePage && !isGamesPage && isLabTopic(activeTopic);
   const elapsedMs = useSessionStore((s) => s.elapsedMs);
   const timerRunning = useSessionStore((s) => s.timerRunning);
   const combo = useSessionStore((s) => s.combo);
@@ -137,7 +140,8 @@ export function TrainerHeader({
           >
             {TOPIC_ORDER.map((topicKey) => {
               const Icon = TOPIC_ICONS[topicKey] ?? FileText;
-              const isActive = !isProfilePage && topicKey === activeTopic;
+              const isActive =
+                !isProfilePage && !isGamesPage && topicKey === activeTopic;
               const colors = TOPIC_COLOR_CLASSES[topicKey];
 
               return (
@@ -146,7 +150,7 @@ export function TrainerHeader({
                   type="button"
                   onClick={() => {
                     switchTopic(topicKey);
-                    if (isProfilePage) navigate(ROUTES.HOME);
+                    if (isProfilePage || isGamesPage) navigate(ROUTES.HOME);
                   }}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
@@ -187,7 +191,7 @@ export function TrainerHeader({
                   type="button"
                   onClick={() => {
                     switchTopic(LAB_TOPICS[0]);
-                    if (isProfilePage) navigate(ROUTES.HOME);
+                    if (isProfilePage || isGamesPage) navigate(ROUTES.HOME);
                   }}
                   aria-current={isLabActive ? "page" : undefined}
                   title="Экспериментальный раздел"
@@ -219,6 +223,34 @@ export function TrainerHeader({
                 </button>
               </>
             )}
+            <button
+              type="button"
+              onClick={() =>
+                navigate(isGamesPage ? ROUTES.HOME : ROUTES.GAMES)
+              }
+              aria-current={isGamesPage ? "page" : undefined}
+              title="Дуэль слов: играй с другом по коду или с ботом"
+              className={cn(
+                "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
+                isGamesPage
+                  ? "font-semibold text-text-primary"
+                  : "text-text-secondary hover:text-text-primary",
+              )}
+            >
+              <Gamepad2
+                className={cn(
+                  "h-3.5 w-3.5",
+                  isGamesPage ? "text-accent-soft" : "text-text-muted",
+                )}
+              />
+              <span>Игры</span>
+              {isGamesPage && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full bg-accent"
+                />
+              )}
+            </button>
           </nav>
         </div>
 

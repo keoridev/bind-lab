@@ -72,13 +72,3 @@ create policy "user_progress_update_own"
 grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update on public.user_progress to authenticated;
 
-
-
-Эрбол
-
-
-
-Эрбол
-Эрбол
-Эрбол
-Эрбол
