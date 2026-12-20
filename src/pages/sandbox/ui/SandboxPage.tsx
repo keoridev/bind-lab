@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { LEVELS_BY_TOPIC, isLabTopic, useLevelContentVersion } from "@/entities/level";
+import { LEVELS_BY_TOPIC, TOPIC_META, isLabTopic, useLevelContentVersion } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { KeycapMascot, resolveMascotState } from "@/features/mascot";
@@ -16,6 +16,7 @@ import { useKidsMode } from "@/shared/lib";
 import { Confetti, PageLoader } from "@/shared/ui";
 import { LabBar } from "@/widgets/lab-bar";
 import { TaskBanner } from "@/widgets/task-banner";
+import { LazyDevStub } from "@/widgets/lazy-dev-stub";
 import {
   LevelSidebar,
   ProgressStrip,
@@ -107,6 +108,9 @@ export function SandboxPage() {
   const contentVersion = useLevelContentVersion();
   // «Код / Языки» — отдельный мини-эксперимент без уровней: сайдбар, баннер и прогресс скрыты
   const levelless = inLab && labSection === "languages";
+  /** Разделы, которые пока не готовы: вместо уровней — мемная заглушка с маскотом. */
+  const underConstruction = !levelless && (activeTopic === "windows" || activeTopic === "browser");
+  const hideLevels = levelless || underConstruction;
 
   const topicLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
   const rawIdx = topicIndices[activeTopic] ?? 0;
@@ -356,7 +360,7 @@ export function SandboxPage() {
       />
 
       <div className="flex min-h-0 flex-1">
-        {!levelless && (
+        {!hideLevels && (
           <LevelSidebar
             mobileOpen={mobileSidebarOpen}
             onCloseMobile={() => setMobileSidebarOpen(false)}
@@ -374,7 +378,18 @@ export function SandboxPage() {
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
           {inLab && <LabBar section={labSection} onChange={setLabSection} />}
 
-          {!levelless && <ProgressStrip />}
+          {!hideLevels && <ProgressStrip />}
+
+          {underConstruction && (
+            <main className="flex-1">
+              <LazyDevStub
+                key={activeTopic}
+                sectionTitle={TOPIC_META[activeTopic].title}
+                usefulLabel="Пока потренируюсь в Печати"
+                onGoUseful={() => switchTopic("typing")}
+              />
+            </main>
+          )}
 
           {levelless && (
             <main className="mx-auto w-full max-w-[1160px] flex-1 p-3 sm:p-4">
@@ -384,7 +399,7 @@ export function SandboxPage() {
             </main>
           )}
 
-          {!levelless &&
+          {!hideLevels &&
             !(activeTopic === "typing" && typingMode === "inspector") && (
               <TaskBanner
                 level={{ ...currentLevel, order: displayOrder }}
@@ -413,7 +428,7 @@ export function SandboxPage() {
               />
             )}
 
-          {!levelless && (
+          {!hideLevels && (
             <main className="mx-auto w-full max-w-[1160px] flex-1 p-3 sm:p-4">
               <Suspense
                 key={`${resetNonce}:${contentVersion}`}

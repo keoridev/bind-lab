@@ -863,3 +863,21 @@ body {
   background: color-mix(in oklab, var(--bl-accent) 80%, white);
   color: #fff;
 }
+
+/* Заглушка «разработчику лень»: маскот выезжает снизу и сопит */
+@keyframes lazy-dev-enter {
+  from { opacity: 0; transform: translateY(40px) scale(0.9); }
+  70% { opacity: 1; transform: translateY(-6px) scale(1.02); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lazy-dev-z {
+  0% { opacity: 0; transform: translate(0, 6px); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(8px, -14px); }
+}
+.lazy-dev-enter { animation: lazy-dev-enter 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.lazy-dev-z { animation: lazy-dev-z 2.4s ease-in-out infinite; }
+.lazy-dev-z-2 { animation-delay: 1.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .lazy-dev-enter, .lazy-dev-z { animation: none; }
+}
