@@ -1,3 +1,4 @@
+import { getNotepadDrillOverride } from "@/entities/level";
 /**
  * Уровни «правка текста без мыши»: стартовый текст, где стоит курсор и что должно получиться.
  * Курсор задаётся маркером «|» в start (маркер в текст не попадает).
@@ -21,6 +22,11 @@ const LONG_TEXT = [
   "Я научился плавать и кататься на велосипеде.",
   "Это было лучшее лето в моей жизни.",
 ].join("\n");
+
+/** Уровень правки текста: сначала правка из админки, потом встроенный. */
+export function getTextDrill(levelId: string): TextDrill | undefined {
+  return getNotepadDrillOverride(levelId) ?? TEXT_DRILLS[levelId];
+}
 
 export const TEXT_DRILLS: Record<string, TextDrill> = {
   np17: {

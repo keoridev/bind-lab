@@ -28,6 +28,7 @@ import {
   type AchievementIconKey,
 } from "@/entities/session";
 import { AuthSection } from "@/features/auth";
+import { AdminLink } from "./AdminLink";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import { TrainerHeader } from "@/widgets/trainer-header";
@@ -142,6 +143,7 @@ export function ProfilePage() {
               Аккаунт и облако
             </span>
             <AuthSection />
+            <AdminLink />
 
             <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">

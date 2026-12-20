@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { LEVELS_BY_TOPIC, isLabTopic } from "@/entities/level";
+import { LEVELS_BY_TOPIC, isLabTopic, useLevelContentVersion } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { KeycapMascot, resolveMascotState } from "@/features/mascot";
@@ -103,6 +103,8 @@ export function SandboxPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const inLab = isLabTopic(activeTopic);
+  // Уровни из админки пришли или поменялись — перерисовываем список и открытое задание
+  const contentVersion = useLevelContentVersion();
   // «Код / Языки» — отдельный мини-эксперимент без уровней: сайдбар, баннер и прогресс скрыты
   const levelless = inLab && labSection === "languages";
 
@@ -414,7 +416,7 @@ export function SandboxPage() {
           {!levelless && (
             <main className="mx-auto w-full max-w-[1160px] flex-1 p-3 sm:p-4">
               <Suspense
-                key={resetNonce}
+                key={`${resetNonce}:${contentVersion}`}
                 fallback={<PageLoader label="Загружаем модуль…" />}
               >
                 {activeTopic === "typing" && (

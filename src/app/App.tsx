@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { AppProviders } from "@/app/providers";
+import { refreshLevelContent } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
 import { BootLoader } from "@/shared/ui";
@@ -14,6 +15,11 @@ export function App() {
   useEffect(() => {
     return initAuth();
   }, [initAuth]);
+
+  // Уровни из админки: кэш уже применён при загрузке, здесь — свежая версия из базы
+  useEffect(() => {
+    void refreshLevelContent();
+  }, []);
 
   // Автосохранение прогресса в Supabase при изменении пройденных уровней или рекордов
   useEffect(() => {

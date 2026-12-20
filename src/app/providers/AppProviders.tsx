@@ -15,6 +15,10 @@ const ProfilePage = lazy(() =>
   import("@/pages/profile").then((m) => ({ default: m.ProfilePage }))
 );
 
+const AdminPage = lazy(() =>
+  import("@/pages/admin").then((m) => ({ default: m.AdminPage }))
+);
+
 function withSuspense(node: ReactNode) {
   return <Suspense fallback={<PageLoader />}>{node}</Suspense>;
 }
@@ -72,6 +76,11 @@ const router = createBrowserRouter([
   {
     path: ROUTES.RESULTS,
     element: withSuspense(<ResultsPage />),
+    errorElement: <RouteErrorFallback />,
+  },
+  {
+    path: ROUTES.ADMIN,
+    element: withSuspense(<AdminPage />),
     errorElement: <RouteErrorFallback />,
   },
   {

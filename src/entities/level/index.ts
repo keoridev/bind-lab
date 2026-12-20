@@ -18,3 +18,32 @@ export {
 } from "./model/levels";
 export { TOPIC_COLOR_CLASSES } from "./model/topicColors";
 export { LEGACY_TYPING_IDS_V4, LEGACY_TYPING_IDS_V5 } from "./model/touchLevels";
+export {
+  EDITABLE_TOPICS,
+  LevelContentDataSchema,
+  LevelContentRowSchema,
+  NotepadDrillSchema,
+  applyLevelContent,
+  cacheLevelContent,
+  getBaseLevel,
+  getFixcodeOverride,
+  getLevelContentRow,
+  getLevelContentRows,
+  getLevelContentVersion,
+  getNotepadDrillOverride,
+  isBuiltInLevel,
+  isCustomLevelId,
+  makeCustomLevelId,
+  subscribeLevelContent,
+  type EditableTopic,
+  type LevelContentData,
+  type LevelContentRow,
+  type NotepadDrill,
+} from "./model/content";
+export { useLevelContentVersion } from "./model/useLevelContentVersion";
+export {
+  deleteLevelContent,
+  isCurrentUserAdmin,
+  refreshLevelContent,
+  saveLevelContent,
+} from "./api/levelContentApi";

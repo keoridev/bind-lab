@@ -1,5 +1,5 @@
 import type { KeyboardLayout } from "@/shared/lib";
-import { TEXT_DRILLS } from "./drills";
+import { getTextDrill } from "./drills";
 
 export interface ExpectedDiff {
   matched: string;
@@ -64,7 +64,7 @@ export function getExpectedNotepadText(
     case "np16":
       return "Домашнее задание по русскому языку\nУпражнение 245";
     default:
-      return TEXT_DRILLS[levelId]?.expected ?? null;
+      return getTextDrill(levelId)?.expected ?? null;
   }
 }
 

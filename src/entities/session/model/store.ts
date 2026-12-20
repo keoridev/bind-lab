@@ -10,6 +10,7 @@ import {
   TOTAL_ALL_LEVELS,
   countMainCompleted,
   isLabTopic,
+  isCustomLevelId,
   type LabSection,
   type TopicKey,
   type TopicLevel,
@@ -227,7 +228,7 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
   state.topicIndices = indices;
 
   state.completedLevelIds = Array.isArray(state.completedLevelIds)
-    ? [...new Set(state.completedLevelIds.filter((id) => KNOWN_LEVEL_IDS.has(id)))]
+    ? [...new Set(state.completedLevelIds.filter((id) => KNOWN_LEVEL_IDS.has(id) || isCustomLevelId(id)))]
     : [];
 
   state.keyStats = sanitizeKeyStats(state.keyStats);

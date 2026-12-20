@@ -11,7 +11,7 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
-import type { TopicLevel } from "@/entities/level";
+import { useLevelContentVersion, type TopicLevel } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { cn, soundSynth } from "@/shared/lib";
 import {
@@ -24,7 +24,7 @@ import {
 import { diagnoseHtml } from "../model/htmlBalance";
 import { runChecks } from "../model/runChecks";
 import { BOX_COLORS, syncScene } from "../model/scene";
-import { FIXCODE_TASKS } from "../model/tasks";
+import { getFixCodeTask } from "../model/taskSource";
 import { targetCode } from "../model/target";
 import type { CodeState, FixCodeTask } from "../model/types";
 import { CodeEditor } from "./CodeEditor";
@@ -57,9 +57,11 @@ type SceneMode = "mine" | "target" | "tree";
 const HINT_TITLES = ["Куда смотреть", "В чём ошибка", "Что сделать"];
 
 export function FixCodeSimulator(props: FixCodeSimulatorProps) {
-  const task = FIXCODE_TASKS[props.level.id];
+  const task = getFixCodeTask(props.level.id);
   // Сброс прогресса в настройках увеличивает epoch — задача начинается заново
   const epoch = useSessionStore((s) => s.progressEpoch);
+  // Админ поменял задачу — открываем её заново
+  const contentVersion = useLevelContentVersion();
   if (!task) {
     return (
       <p className="rounded-xl border border-border-subtle bg-bg-card p-4 text-sm text-text-secondary">
@@ -68,7 +70,7 @@ export function FixCodeSimulator(props: FixCodeSimulatorProps) {
     );
   }
   // Новый уровень — свежее состояние редактора, подсказок и результата
-  return <TaskView key={`${task.levelId}:${epoch}`} task={task} {...props} />;
+  return <TaskView key={`${task.levelId}:${epoch}:${contentVersion}`} task={task} {...props} />;
 }
 
 function TaskView({

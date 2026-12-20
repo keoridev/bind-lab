@@ -26,8 +26,8 @@ import { PresetToolbar } from "@/features/preset-loader";
 import {
   countsAsPress,
   drillSolved,
+  getTextDrill,
   parseDrillStart,
-  TEXT_DRILLS,
 } from "../model/drills";
 import {
   diagnoseNotepadIssue,
@@ -356,7 +356,7 @@ export function DualWorkspace({
         selEnd = 6;
         break;
       default: {
-        const d = TEXT_DRILLS[level.id];
+        const d = getTextDrill(level.id);
         if (d) {
           const parsed = parseDrillStart(d.start);
           src = d.source;
@@ -486,7 +486,7 @@ export function DualWorkspace({
             flagsRef.current.np16SavedText === val && /\b245\b/.test(val);
           break;
         default: {
-          const d = TEXT_DRILLS[level.id];
+          const d = getTextDrill(level.id);
           if (d) passed = drillSolved(d, val);
           break;
         }
