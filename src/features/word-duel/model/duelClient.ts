@@ -11,6 +11,17 @@ export interface DuelPlayerState {
   wpm: number;
   accuracy: number;
   finishedMs: number | null;
+  /** Ведущий комнаты (создатель): только он запускает гонки. Приходит из presence. */
+  host?: boolean;
+  /** Ведущий, который не печатает, а только смотрит. Такого игрока в гонке нет. */
+  spectator?: boolean;
+}
+
+/** Что каждый участник сообщает остальным о себе. */
+export interface DuelPresenceMeta {
+  name: string;
+  host: boolean;
+  spectator: boolean;
 }
 
 export interface DuelRoundConfig {
@@ -32,7 +43,7 @@ export interface DuelRoomHandlers {
 export interface DuelRoomConnection {
   sendStart: (config: DuelRoundConfig) => void;
   sendProgress: (player: DuelPlayerState) => void;
-  updatePresenceName: (name: string) => void;
+  updatePresence: (meta: DuelPresenceMeta) => void;
   leave: () => void;
 }
 
@@ -43,6 +54,7 @@ export interface DuelRoomConnection {
 export function joinDuelRoom(
   roomCode: string,
   self: DuelPlayerState,
+  initialMeta: DuelPresenceMeta,
   handlers: DuelRoomHandlers
 ): DuelRoomConnection | null {
   if (!supabase) return null;
@@ -62,6 +74,8 @@ export function joinDuelRoom(
     const raw = channel.presenceState<{
       id: string;
       name: string;
+      host?: boolean;
+      spectator?: boolean;
     }>();
     const list: DuelPlayerState[] = [];
     for (const entries of Object.values(raw)) {
@@ -70,6 +84,8 @@ export function joinDuelRoom(
       list.push({
         id: first.id,
         name: first.name,
+        host: Boolean(first.host),
+        spectator: Boolean(first.spectator),
         progress: 0,
         wordIndex: 0,
         wpm: 0,
@@ -97,7 +113,7 @@ export function joinDuelRoom(
     .subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
         handlers.onStatus(true);
-        await channel.track({ id: self.id, name: self.name });
+        await channel.track({ id: self.id, ...initialMeta });
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
         handlers.onStatus(false);
       }
@@ -118,8 +134,8 @@ export function joinDuelRoom(
         payload: player,
       });
     },
-    updatePresenceName: (name) => {
-      void channel.track({ id: self.id, name });
+    updatePresence: (meta) => {
+      void channel.track({ id: self.id, ...meta });
     },
     leave: () => {
       void client.removeChannel(channel);

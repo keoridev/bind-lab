@@ -38,3 +38,9 @@ export {
   type ThemePreset,
 } from "./appearance";
 export * from "./layoutConvert";
+export {
+  cleanPlayerName,
+  dedupePlayerNames,
+  isRealPlayerName,
+  PLAYER_NAME_MAX,
+} from "./playerName";

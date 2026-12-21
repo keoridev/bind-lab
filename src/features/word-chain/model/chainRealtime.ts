@@ -54,7 +54,8 @@ export function joinChainRoom(
         joinedAt: first.joinedAt ?? 0,
       });
     }
-    peers.sort((a, b) => a.joinedAt - b.joinedAt);
+    // Порядок должен быть одинаковым у всех, даже если двое вошли в одну миллисекунду
+    peers.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
     handlers.onPresence(peers);
   };
 

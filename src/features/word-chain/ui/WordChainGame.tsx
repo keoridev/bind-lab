@@ -2,6 +2,7 @@ import {
   type FormEvent,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -34,7 +35,7 @@ import {
   ROOM_CODE_LENGTH,
 } from "@/features/word-duel";
 import { isSupabaseConfigured } from "@/shared/api";
-import { cn, soundSynth } from "@/shared/lib";
+import { cn, dedupePlayerNames, isRealPlayerName, soundSynth } from "@/shared/lib";
 import {
   type ChainGameState,
   createLobbyChainState,
@@ -90,7 +91,7 @@ export function WordChainGame() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const [mode, setMode] = useState<ChainMode>(
-    initialRoomParam ? "online" : "local"
+    initialRoomParam || isSupabaseConfigured ? "online" : "local"
   );
   const [playerOneName, setPlayerOneName] = useState(() =>
     readStoredName(NICK_KEY_1, "Игрок 1")
@@ -107,6 +108,10 @@ export function WordChainGame() {
   const [connected, setConnected] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [peers, setPeers] = useState<ChainPresencePeer[]>([]);
+  const [nameError, setNameError] = useState(false);
+  const peerNames = useMemo(() => dedupePlayerNames(peers), [peers]);
+  // Если имя уже сохранено, по ссылке входим сразу; иначе ребёнок сначала пишет имя
+  const [autoJoinOk] = useState(() => isRealPlayerName(readStoredName(NICK_KEY_1, "")));
 
   // Состояние матча
   const [game, setGame] = useState<ChainGameState>(createLobbyChainState);
@@ -119,6 +124,7 @@ export function WordChainGame() {
   const handleNameOneChange = (val: string) => {
     const clean = val.slice(0, 18);
     setPlayerOneName(clean);
+    setNameError(false);
     const saved = clean.trim() || "Игрок 1";
     writeStoredName(NICK_KEY_1, saved);
     connRef.current?.updatePresenceName(saved);
@@ -143,6 +149,12 @@ export function WordChainGame() {
 
   const connectOnlineRoom = useCallback(
     (rawCode: string) => {
+      if (!isRealPlayerName(playerOneName)) {
+        setNameError(true);
+        toast.error("Сначала напиши своё имя");
+        document.getElementById("chain-p1")?.focus();
+        return;
+      }
       const code = normalizeRoomCode(rawCode);
       if (!isValidRoomCode(code)) {
         toast.error(`Код комнаты — ${ROOM_CODE_LENGTH} цифры, например 4821`);
@@ -191,7 +203,12 @@ export function WordChainGame() {
   // Автоподключение по ссылке /games?game=chain&room=XXXXX
   const autoJoinedRef = useRef(false);
   useEffect(() => {
-    if (autoJoinedRef.current || !initialRoomParam || !isSupabaseConfigured) {
+    if (
+      autoJoinedRef.current ||
+      !initialRoomParam ||
+      !isSupabaseConfigured ||
+      !autoJoinOk
+    ) {
       return;
     }
     autoJoinedRef.current = true;
@@ -200,7 +217,7 @@ export function WordChainGame() {
       0
     );
     return () => window.clearTimeout(id);
-  }, [initialRoomParam, connectOnlineRoom]);
+  }, [initialRoomParam, connectOnlineRoom, autoJoinOk]);
 
   useEffect(() => {
     return () => {
@@ -263,12 +280,17 @@ export function WordChainGame() {
         toast.error("Дождись подключения второго игрока по коду комнаты");
         return;
       }
+      if (peers[0].id !== playerId) {
+        toast.info(`Игру начинает ${peers[0].name}`);
+        return;
+      }
       const p0 = peers[0];
       const p1 = peers[1];
+      const uniqueNames = dedupePlayerNames([p0, p1]);
       const next = startChainMatch({
         players: [
-          { id: p0.id, name: p0.name },
-          { id: p1.id, name: p1.name },
+          { id: p0.id, name: uniqueNames[p0.id] },
+          { id: p1.id, name: uniqueNames[p1.id] },
         ],
         startingLetter,
         startingPlayerIndex: startIdx,
@@ -483,9 +505,20 @@ export function WordChainGame() {
                   type="text"
                   value={playerOneName}
                   onChange={(e) => handleNameOneChange(e.target.value)}
-                  placeholder="Например, Тимур"
-                  className="h-9 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-border-strong focus:outline-none"
+                  aria-invalid={nameError}
+                  placeholder={mode === "online" ? "Напиши, как тебя зовут" : "Например, Тимур"}
+                  className={cn(
+                    "h-9 w-full rounded-lg border bg-bg-elevated px-3 text-sm text-text-primary focus:outline-none",
+                    nameError
+                      ? "border-error focus:border-error"
+                      : "border-border-subtle focus:border-border-strong"
+                  )}
                 />
+                {nameError && (
+                  <p className="mt-1 text-[11px] text-error">
+                    Без имени соперник не поймёт, кто ты.
+                  </p>
+                )}
               </div>
 
               {mode === "local" && (
@@ -630,8 +663,14 @@ export function WordChainGame() {
             ) : mode === "online" && inRoom ? (
               <div className="mt-auto flex flex-col gap-2.5 pt-2">
                 <div className="text-xs font-semibold text-text-secondary">
-                  Игроки в комнате ({peers.length}/2):
+                  Игроки в комнате ({Math.min(peers.length, 2)}/2):
                 </div>
+                {peers.length > 2 && (
+                  <p className="rounded-lg bg-warning/15 px-3 py-2 text-[11px] text-warning" role="status">
+                    В «Слове» играют двое. Остальные могут смотреть, а для своей игры пусть
+                    создадут новую комнату.
+                  </p>
+                )}
                 <ul className="flex flex-col gap-1.5">
                   {peers.map((p, idx) => (
                     <li
@@ -639,7 +678,7 @@ export function WordChainGame() {
                       className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs"
                     >
                       <span className="font-medium text-text-primary">
-                        {idx + 1}. {p.name}
+                        {idx + 1}. {peerNames[p.id] ?? p.name}
                         {p.id === playerId && (
                           <span className="ml-1.5 text-[11px] text-text-muted">
                             (ты)
@@ -651,22 +690,31 @@ export function WordChainGame() {
                   ))}
                 </ul>
 
-                <button
-                  type="button"
-                  disabled={peers.length < 2}
-                  onClick={handleStartMatch}
-                  className={cn(
-                    "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors",
-                    peers.length >= 2
-                      ? "cursor-pointer bg-accent text-white hover:bg-accent-hover"
-                      : "cursor-not-allowed border border-border-subtle bg-bg-elevated text-text-muted"
-                  )}
-                >
-                  <Play className="h-4 w-4" />
-                  {peers.length >= 2
-                    ? "Начать игру"
-                    : "Ожидание второго игрока..."}
-                </button>
+                {peers.length >= 2 && peers[0].id !== playerId ? (
+                  <div
+                    role="status"
+                    className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5 text-center text-xs text-text-secondary"
+                  >
+                    Ждём, пока {peers[0].name} начнёт игру…
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={peers.length < 2}
+                    onClick={handleStartMatch}
+                    className={cn(
+                      "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors",
+                      peers.length >= 2
+                        ? "cursor-pointer bg-accent text-white hover:bg-accent-hover"
+                        : "cursor-not-allowed border border-border-subtle bg-bg-elevated text-text-muted"
+                    )}
+                  >
+                    <Play className="h-4 w-4" />
+                    {peers.length >= 2
+                      ? "Начать игру"
+                      : "Ждём второго игрока…"}
+                  </button>
+                )}
               </div>
             ) : (
               <div className="mt-auto pt-2">
@@ -909,14 +957,20 @@ export function WordChainGame() {
                 </p>
               )}
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={handleStartMatch}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Сыграть ещё раз
-                </button>
+                {mode === "online" && peers[0]?.id !== playerId ? (
+                  <span className="text-xs text-text-secondary" role="status">
+                    Новую игру начнёт {peers[0]?.name ?? "соперник"}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStartMatch}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Сыграть ещё раз
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleReturnToLobby}
