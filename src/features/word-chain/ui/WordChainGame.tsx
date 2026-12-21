@@ -392,8 +392,8 @@ export function WordChainGame() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Плашка комнаты если в онлайне */}
-      {mode === "online" && inRoom && (
+      {/* Плашка комнаты во время игры */}
+      {mode === "online" && inRoom && game.phase !== "lobby" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-card px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs">
             {connected ? (
@@ -438,306 +438,375 @@ export function WordChainGame() {
 
       {/* ===== ЭКРАН 1: НАСТРОЙКА ПЕРЕД ИГРОЙ (ЛОББИ) ===== */}
       {game.phase === "lobby" && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
-          {/* Левая карточка: параметры партии */}
-          <div className="flex flex-col gap-4 rounded-xl border border-border-subtle bg-bg-card p-4">
-            {/* Формат игры */}
-            <div>
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                Как играем
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (inRoom) leaveOnlineRoom();
-                    setMode("local");
-                  }}
-                  className={cn(
-                    "flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors",
-                    mode === "local"
-                      ? "border-accent bg-accent/10 text-text-primary"
-                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  <Monitor className="h-3.5 w-3.5" />
-                  Вдвоём на 1 ПК
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("online")}
-                  className={cn(
-                    "flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors",
-                    mode === "online"
-                      ? "border-accent bg-accent/10 text-text-primary"
-                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  С другом по коду
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (inRoom) leaveOnlineRoom();
-                    setMode("bot");
-                  }}
-                  className={cn(
-                    "flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors",
-                    mode === "bot"
-                      ? "border-accent bg-accent/10 text-text-primary"
-                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
-                  )}
-                >
-                  <Bot className="h-3.5 w-3.5" />
-                  Против бота
-                </button>
-              </div>
-            </div>
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+          <header className="text-center">
+            <h1 className="text-2xl font-bold text-text-primary">
+              Цепочка слов
+            </h1>
+            <p className="mt-1 text-sm text-text-secondary">
+              По очереди на последнюю букву (К → карандаш → Ш → школа). Без
+              повторов, {MAX_HEARTS} сердечка и {MAX_ATTEMPTS} попыток.
+            </p>
+          </header>
 
-            {/* Имена игроков */}
+          {!inRoom && (
             <div
-              className={cn(
-                "grid gap-2.5",
-                mode === "local" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
-              )}
+              role="radiogroup"
+              aria-label="Как играем"
+              className="grid grid-cols-1 gap-1.5 rounded-xl border border-border-subtle bg-bg-elevated p-1 sm:grid-cols-3"
             >
-              <div>
-                <label
-                  htmlFor="chain-p1"
-                  className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-text-muted"
-                >
-                  {mode === "local" ? "Имя 1-го игрока" : "Твоё имя"}
-                </label>
-                <input
-                  id="chain-p1"
-                  type="text"
-                  value={playerOneName}
-                  onChange={(e) => handleNameOneChange(e.target.value)}
-                  aria-invalid={nameError}
-                  placeholder={mode === "online" ? "Напиши, как тебя зовут" : "Например, Тимур"}
-                  className={cn(
-                    "h-9 w-full rounded-lg border bg-bg-elevated px-3 text-sm text-text-primary focus:outline-none",
-                    nameError
-                      ? "border-error focus:border-error"
-                      : "border-border-subtle focus:border-border-strong"
-                  )}
-                />
-                {nameError && (
-                  <p className="mt-1 text-[11px] text-error">
-                    Без имени соперник не поймёт, кто ты.
-                  </p>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "local"}
+                onClick={() => {
+                  if (inRoom) leaveOnlineRoom();
+                  setMode("local");
+                }}
+                className={cn(
+                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  mode === "local"
+                    ? "bg-bg-card text-text-primary shadow-card"
+                    : "text-text-secondary hover:text-text-primary"
                 )}
-              </div>
+              >
+                <Monitor className="h-4 w-4 shrink-0" />
+                <span>На одном ПК</span>
+              </button>
 
-              {mode === "local" && (
-                <div>
-                  <label
-                    htmlFor="chain-p2"
-                    className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-text-muted"
-                  >
-                    Имя 2-го игрока
-                  </label>
-                  <input
-                    id="chain-p2"
-                    type="text"
-                    value={playerTwoName}
-                    onChange={(e) => handleNameTwoChange(e.target.value)}
-                    placeholder="Например, Алина"
-                    className="h-9 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-border-strong focus:outline-none"
-                  />
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "online"}
+                onClick={() => setMode("online")}
+                className={cn(
+                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  mode === "online"
+                    ? "bg-bg-card text-text-primary shadow-card"
+                    : "text-text-secondary hover:text-text-primary"
+                )}
+              >
+                <Users className="h-4 w-4 shrink-0" />
+                <span>С другом по коду</span>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "bot"}
+                onClick={() => {
+                  if (inRoom) leaveOnlineRoom();
+                  setMode("bot");
+                }}
+                className={cn(
+                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  mode === "bot"
+                    ? "bg-bg-card text-text-primary shadow-card"
+                    : "text-text-secondary hover:text-text-primary"
+                )}
+              >
+                <Bot className="h-4 w-4 shrink-0" />
+                <span>Против бота</span>
+              </button>
+            </div>
+          )}
+
+          {mode === "online" && inRoom ? (
+            <section className="flex flex-col gap-5 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-card">
+              <div className="flex flex-col items-center gap-2 text-center">
+                <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                  Код комнаты
+                </span>
+                <div className="font-mono text-5xl font-bold tracking-[0.2em] text-text-primary sm:text-6xl">
+                  {roomCode}
                 </div>
-              )}
-            </div>
-
-            {/* Тема словаря */}
-            <div>
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                Категория слов
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {CHAIN_CATEGORIES.map((cat) => {
-                  const active = category === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setCategory(cat.id)}
-                      className={cn(
-                        "flex cursor-pointer flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors",
-                        active
-                          ? "border-accent bg-accent/10 text-text-primary"
-                          : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
-                      )}
-                    >
-                      <span className="text-xs font-semibold">{cat.title}</span>
-                      <span className="text-[11px] leading-snug text-text-muted">
-                        {cat.desc}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-          </div>
-
-          {/* Правая карточка: правила + старт или вход в онлайн-комнату */}
-          <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-card p-4">
-            <div className="text-sm font-semibold text-text-primary">
-              Правила «Цепочки слов»
-            </div>
-            <ul className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-bg-elevated p-3 text-xs leading-relaxed text-text-secondary">
-              <li className="flex items-start gap-2">
-                <span className="mt-0.5 font-mono font-bold text-accent-soft">
-                  1.
-                </span>
-                <span>
-                  Буква выпадает сама. Первый пишет слово на неё (
-                  <strong className="text-text-primary">К → карандаш</strong>),
-                  второй — на последнюю букву (
-                  <strong className="text-text-primary">Ш → школа</strong>).
-                  Если слово кончается на Ь, Ъ или Ы — берём букву перед ней (
-                  <strong className="text-text-primary">соль → Л</strong>).
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="mt-0.5 font-mono font-bold text-accent-soft">
-                  2.
-                </span>
-                <span>
-                  <strong className="text-text-primary">Без повторов:</strong>{" "}
-                  слово, которое уже называли в этом раунде, вводить повторно
-                  нельзя.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="mt-0.5 font-mono font-bold text-accent-soft">
-                  3.
-                </span>
-                <span>
-                  На каждый ход даётся{" "}
-                  <strong className="text-text-primary">
-                    {MAX_ATTEMPTS} попыток
-                  </strong>{" "}
-                  на правильное написание и{" "}
-                  <strong className="text-text-primary">
-                    {MAX_HEARTS} сердечка
-                  </strong>{" "}
-                  на пропуск трудного слова.
-                </span>
-              </li>
-            </ul>
-
-            {mode === "online" && !inRoom ? (
-              <div className="mt-auto flex flex-col gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => connectOnlineRoom(generateRoomCode())}
-                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
-                >
-                  <Users className="h-4 w-4" />
-                  Создать комнату для игры
-                </button>
-
-                <div className="flex items-center gap-2 text-[11px] text-text-faint">
-                  <span className="h-px flex-1 bg-border-subtle" />
-                  <span>или введи 4 цифры от друга</span>
-                  <span className="h-px flex-1 bg-border-subtle" />
-                </div>
-
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    aria-label="Код комнаты"
-                    value={joinInput}
-                    onChange={(e) => setJoinInput(normalizeRoomCode(e.target.value))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") connectOnlineRoom(joinInput);
-                    }}
-                    placeholder="1234"
-                    className="h-11 flex-1 rounded-lg border border-border-subtle bg-bg-elevated px-3 text-center font-mono text-xl font-bold tracking-[0.4em] text-text-primary focus:border-border-strong focus:outline-none"
-                  />
+                <p className="max-w-md text-sm text-text-secondary">
+                  Назови эти 4 цифры другу или отправь ссылку — он войдёт и
+                  можно начинать.
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => connectOnlineRoom(joinInput)}
-                    className="cursor-pointer rounded-lg border border-border-strong bg-bg-elevated px-3.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+                    onClick={() => void handleCopyInvite()}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
                   >
-                    Войти
+                    {copiedLink ? (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-success" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span>
+                      {copiedLink ? "Ссылка скопирована" : "Скопировать ссылку"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={leaveOnlineRoom}
+                    className="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                  >
+                    Выйти из комнаты
                   </button>
                 </div>
               </div>
-            ) : mode === "online" && inRoom ? (
-              <div className="mt-auto flex flex-col gap-2.5 pt-2">
-                <div className="text-xs font-semibold text-text-secondary">
-                  Игроки в комнате ({Math.min(peers.length, 2)}/2):
+
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between text-xs font-semibold text-text-secondary">
+                  <span>Игроки в комнате ({Math.min(peers.length, 2)}/2)</span>
+                  {connected && (
+                    <span className="inline-flex items-center gap-1 text-success">
+                      <Wifi className="h-3.5 w-3.5 shrink-0" /> на связи
+                    </span>
+                  )}
                 </div>
+
                 {peers.length > 2 && (
-                  <p className="rounded-lg bg-warning/15 px-3 py-2 text-[11px] text-warning" role="status">
-                    В «Слове» играют двое. Остальные могут смотреть, а для своей игры пусть
-                    создадут новую комнату.
+                  <p
+                    className="rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning"
+                    role="status"
+                  >
+                    В цепочке играют двое. Остальные могут создать свою комнату.
                   </p>
                 )}
-                <ul className="flex flex-col gap-1.5">
+
+                <ul className="grid gap-2 sm:grid-cols-2">
                   {peers.map((p, idx) => (
                     <li
                       key={p.id}
-                      className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-elevated px-3.5 py-2.5 text-sm"
                     >
-                      <span className="font-medium text-text-primary">
+                      <span className="truncate font-medium text-text-primary">
                         {idx + 1}. {peerNames[p.id] ?? p.name}
                         {p.id === playerId && (
-                          <span className="ml-1.5 text-[11px] text-text-muted">
+                          <span className="ml-1.5 text-xs text-text-muted">
                             (ты)
                           </span>
                         )}
                       </span>
-                      <span className="h-2 w-2 rounded-full bg-success" />
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
                     </li>
                   ))}
                 </ul>
+              </div>
 
-                {peers.length >= 2 && peers[0].id !== playerId ? (
-                  <div
-                    role="status"
-                    className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2.5 text-center text-xs text-text-secondary"
-                  >
-                    Ждём, пока {peers[0].name} начнёт игру…
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={peers.length < 2}
-                    onClick={handleStartMatch}
-                    className={cn(
-                      "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors",
-                      peers.length >= 2
-                        ? "cursor-pointer bg-accent text-white hover:bg-accent-hover"
-                        : "cursor-not-allowed border border-border-subtle bg-bg-elevated text-text-muted"
-                    )}
-                  >
-                    <Play className="h-4 w-4" />
+              {/* Категория слов перед стартом */}
+              <div className="flex flex-col gap-2 border-t border-border-subtle pt-4">
+                <span className="text-xs font-semibold text-text-muted">
+                  Категория слов
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {CHAIN_CATEGORIES.map((cat) => {
+                    const active = category === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setCategory(cat.id)}
+                        className={cn(
+                          "flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
+                          active
+                            ? "border-accent bg-accent/10 text-text-primary"
+                            : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
+                        )}
+                      >
+                        <span className="text-sm font-semibold">
+                          {cat.title}
+                        </span>
+                        <span className="text-xs leading-snug text-text-muted">
+                          {cat.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {peers.length >= 2 && peers[0].id !== playerId ? (
+                <div
+                  role="status"
+                  className="rounded-xl border border-border-subtle bg-bg-elevated px-4 py-3 text-center text-sm text-text-secondary"
+                >
+                  Ждём, пока {peers[0].name} начнёт игру…
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={peers.length < 2}
+                  onClick={handleStartMatch}
+                  className={cn(
+                    "inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-bold transition-colors",
+                    peers.length >= 2
+                      ? "cursor-pointer bg-accent text-white hover:bg-accent-hover"
+                      : "cursor-not-allowed border border-border-subtle bg-bg-elevated text-text-muted"
+                  )}
+                >
+                  <Play className="h-5 w-5 shrink-0" />
+                  <span>
                     {peers.length >= 2
                       ? "Начать игру"
                       : "Ждём второго игрока…"}
-                  </button>
+                  </span>
+                </button>
+              )}
+            </section>
+          ) : (
+            <section className="flex flex-col gap-5 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-card">
+              {/* Имена игроков */}
+              <div
+                className={cn(
+                  "grid gap-3",
+                  mode === "local" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
+                )}
+              >
+                <div className="min-w-0">
+                  <label
+                    htmlFor="chain-p1"
+                    className="mb-1.5 block text-xs font-semibold text-text-muted"
+                  >
+                    {mode === "local" ? "Имя 1-го игрока" : "Твоё имя"}
+                  </label>
+                  <input
+                    id="chain-p1"
+                    type="text"
+                    value={playerOneName}
+                    onChange={(e) => handleNameOneChange(e.target.value)}
+                    aria-invalid={nameError}
+                    placeholder={
+                      mode === "online"
+                        ? "Напиши, как тебя зовут"
+                        : "Например, Тимур"
+                    }
+                    className={cn(
+                      "h-11 w-full min-w-0 rounded-xl border bg-bg-elevated px-3.5 text-sm text-text-primary focus:outline-none",
+                      nameError
+                        ? "border-error focus:border-error"
+                        : "border-border-subtle focus:border-accent"
+                    )}
+                  />
+                  {nameError && (
+                    <p className="mt-1 text-xs text-error">
+                      Без имени соперник не поймёт, кто ты.
+                    </p>
+                  )}
+                </div>
+
+                {mode === "local" && (
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="chain-p2"
+                      className="mb-1.5 block text-xs font-semibold text-text-muted"
+                    >
+                      Имя 2-го игрока
+                    </label>
+                    <input
+                      id="chain-p2"
+                      type="text"
+                      value={playerTwoName}
+                      onChange={(e) => handleNameTwoChange(e.target.value)}
+                      placeholder="Например, Алина"
+                      className="h-11 w-full min-w-0 rounded-xl border border-border-subtle bg-bg-elevated px-3.5 text-sm text-text-primary focus:border-accent focus:outline-none"
+                    />
+                  </div>
                 )}
               </div>
-            ) : (
-              <div className="mt-auto pt-2">
+
+              {/* Категория слов */}
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-text-muted">
+                  Категория слов
+                </span>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {CHAIN_CATEGORIES.map((cat) => {
+                    const active = category === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setCategory(cat.id)}
+                        className={cn(
+                          "flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
+                          active
+                            ? "border-accent bg-accent/10 text-text-primary"
+                            : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
+                        )}
+                      >
+                        <span className="text-sm font-semibold">
+                          {cat.title}
+                        </span>
+                        <span className="text-xs leading-snug text-text-muted">
+                          {cat.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Действие: вход/создание комнаты или сразу старт */}
+              {mode === "online" ? (
+                <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-semibold text-text-muted">
+                      Введи 4 цифры от друга
+                    </span>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        aria-label="Код комнаты"
+                        value={joinInput}
+                        onChange={(e) =>
+                          setJoinInput(normalizeRoomCode(e.target.value))
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") connectOnlineRoom(joinInput);
+                        }}
+                        placeholder="0000"
+                        className="h-12 min-w-0 flex-1 rounded-xl border-2 border-border-subtle bg-bg-elevated px-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-text-primary placeholder:text-text-faint focus:border-accent focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => connectOnlineRoom(joinInput)}
+                        disabled={joinInput.length < ROOM_CODE_LENGTH}
+                        className="h-12 shrink-0 cursor-pointer rounded-xl bg-accent px-5 text-sm font-bold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Войти
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-xs text-text-faint">
+                    <span className="h-px flex-1 bg-border-subtle" />
+                    <span>или</span>
+                    <span className="h-px flex-1 bg-border-subtle" />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => connectOnlineRoom(generateRoomCode())}
+                    className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover"
+                  >
+                    <Users className="h-4 w-4 shrink-0" />
+                    <span>Создать комнату для игры</span>
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
                   onClick={handleStartMatch}
-                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
+                  className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-white transition-colors hover:bg-accent-hover"
                 >
-                  <Play className="h-4 w-4" />
-                  Начать игру
+                  <Play className="h-5 w-5 shrink-0" />
+                  <span>Начать игру</span>
                 </button>
-              </div>
-            )}
-          </div>
+              )}
+            </section>
+          )}
+
+          <p className="text-center text-xs text-text-muted">
+            Буква выпадает сама · если слово кончается на Ь, Ъ или Ы — берём
+            букву перед ней (соль → Л)
+          </p>
         </div>
       )}
 
