@@ -1,3 +1,4 @@
+import { normalizeSupabaseUrl } from "@/shared/api/normalizeUrl";
 import { useEffect, useState } from "react";
 import { Loader2, RefreshCw, WifiOff } from "lucide-react";
 import { diagnoseSupabase, explainDiagnosis, type SupabaseDiagnosis } from "@/shared/api";
@@ -27,7 +28,7 @@ export function ConnectionHelp({ reason, onRetry }: ConnectionHelpProps) {
     if (!stuck) return;
     let alive = true;
     void diagnoseSupabase(
-      import.meta.env.VITE_SUPABASE_URL as string | undefined,
+      normalizeSupabaseUrl(import.meta.env.VITE_SUPABASE_URL as string | undefined),
       import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined,
     ).then((d) => {
       if (alive) setDiagnosis(d);
@@ -46,7 +47,7 @@ export function ConnectionHelp({ reason, onRetry }: ConnectionHelpProps) {
   }
 
   const info = diagnosis ? explainDiagnosis(diagnosis, reason) : null;
-  const usedUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "";
+  const usedUrl = normalizeSupabaseUrl(import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "";
   return (
     <div role="alert" className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
       <div className="flex items-center gap-2 font-semibold text-text-primary">
