@@ -36,6 +36,7 @@ import {
   type VirtualKeyDef,
 } from "../model/typingData";
 import { getExamAdvice } from "../model/examAdvice";
+import { segmentText } from "../model/textSegments";
 import { HandsGuide } from "./HandsGuide";
 import { KeyFinder } from "./KeyFinder";
 import { SpeedTestView } from "./SpeedTestView";
@@ -1066,17 +1067,47 @@ export function TypingSimulator({
                   <span className="inline-block h-8 w-[2px] animate-pulse bg-accent" />
                 </div>
               ) : (
-                /* Вариант В: Стандартный / CapsLock набор текста */
-                <div className="w-full max-w-[820px] select-none py-1 text-center font-mono text-2xl leading-relaxed tracking-wide sm:text-[26px]">
-                  {targetText.split("").map((char, idx) => {
-                    const isTyped = idx < cursorIndex;
-                    const isCurrent = idx === cursorIndex;
-                    if (char === "\n") {
+                /* Вариант В: Стандартный / CapsLock набор текста — крупно, как на Monkeytype:
+                   слова не рвутся при переносе, курсор — тонкая черта перед буквой */
+                <div className="w-full max-w-[900px] select-none py-2 text-center font-mono text-[28px] leading-[1.6] sm:text-[34px]">
+                  {segmentText(targetText).map((seg) => {
+                    const renderChar = (char: string, idx: number) => {
+                      const isTyped = idx < cursorIndex;
+                      const isCurrent = idx === cursorIndex;
                       return (
-                        <span key={idx}>
+                        <span
+                          key={idx}
+                          className={cn(
+                            "relative rounded-[3px] transition-colors",
+                            isTyped && "text-text-primary",
+                            !isTyped && !isCurrent && "text-text-faint",
+                            isCurrent &&
+                              (wrongFlash
+                                ? "bg-error/25 text-error"
+                                : "bg-accent/15 text-text-primary")
+                          )}
+                        >
+                          {isCurrent && (
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "absolute -left-[2px] top-[12%] h-[76%] w-[3px] animate-pulse rounded-full",
+                                wrongFlash ? "bg-error" : "bg-accent"
+                              )}
+                            />
+                          )}
+                          {char}
+                        </span>
+                      );
+                    };
+                    if (seg.kind === "newline") {
+                      const isTyped = seg.index < cursorIndex;
+                      const isCurrent = seg.index === cursorIndex;
+                      return (
+                        <span key={seg.index}>
                           <span
                             className={cn(
-                              "mx-1 inline-flex items-center rounded px-1.5 text-sm font-semibold",
+                              "mx-1 inline-flex items-center rounded px-1.5 align-middle text-base font-semibold",
                               isTyped && "text-success",
                               isCurrent && "bg-accent text-white",
                               !isTyped && !isCurrent && "text-text-faint"
@@ -1088,20 +1119,10 @@ export function TypingSimulator({
                         </span>
                       );
                     }
+                    if (seg.kind === "space") return renderChar(" ", seg.index);
                     return (
-                      <span
-                        key={idx}
-                        className={cn(
-                          "inline-block rounded-xs px-[1px] transition-colors",
-                          isTyped && "text-text-primary",
-                          isCurrent &&
-                            (wrongFlash
-                              ? "bg-error text-white"
-                              : "bg-accent text-white"),
-                          !isTyped && !isCurrent && "text-text-faint"
-                        )}
-                      >
-                        {char === " " ? "\u00A0" : char}
+                      <span key={`w${seg.start}`} className="whitespace-nowrap">
+                        {[...seg.text].map((ch, k) => renderChar(ch, seg.start + k))}
                       </span>
                     );
                   })}

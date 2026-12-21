@@ -26,6 +26,7 @@ import {
   type SpeedStats,
   type SpeedTimelinePoint,
 } from "../model/speedStats";
+import { segmentText } from "../model/textSegments";
 import { SpeedResultCard } from "./SpeedResultCard";
 
 /** В чём показывать скорость: символы или слова. */
@@ -161,6 +162,18 @@ export function SpeedTestView() {
       ? `${lang}-sent-${format.type}-${format.value}`
       : `${lang}-${format.type}-${format.value}`;
   const currentBest = speedTestRecords[modeKey];
+
+  // Прокрутка как на Monkeytype: видно 3 строки, курсор держится на второй
+  const textBoxRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const box = textBoxRef.current;
+    if (!box) return;
+    const caret = box.querySelector<HTMLElement>("[data-caret]");
+    const line = parseFloat(getComputedStyle(box).lineHeight) || 0;
+    const shift =
+      caret && line > 0 ? Math.max(0, Math.floor(caret.offsetTop / line) - 1) * line : 0;
+    box.style.transform = `translateY(-${shift}px)`;
+  }, [typed, targetText]);
 
   const resetRun = useCallback(
     (nextLang = lang, nextFormat = format, regenerate = true, nextContent = content) => {
@@ -547,29 +560,46 @@ export function SpeedTestView() {
             )}
           </div>
 
-          <div className="max-h-[8.4em] overflow-hidden font-mono text-2xl leading-[1.75] tracking-wide select-none">
-            {targetText.split("").map((ch, idx) => {
-              const isTyped = idx < typed.length;
-              const isCurrent = idx === typed.length;
-              const isCorrect = isTyped && typed[idx] === ch;
-              const isWrong = isTyped && typed[idx] !== ch;
-              return (
-                <span
-                  key={idx}
-                  className={cn(
-                    "relative",
-                    isCorrect && "text-text-primary",
-                    isWrong && "rounded bg-error/20 text-error",
-                    !isTyped && "text-text-faint"
-                  )}
-                >
-                  {isCurrent && (
-                    <span className="absolute -left-[1px] top-1 h-[1.2em] w-[2px] animate-pulse rounded-full bg-accent" />
-                  )}
-                  {ch}
-                </span>
-              );
+          {/* Крупный текст как на Monkeytype: слова не рвутся, курсор — тонкая черта */}
+          <div className="h-[4.8em] overflow-hidden font-mono text-[28px] leading-[1.6] select-none sm:text-[32px]">
+            <div
+              ref={textBoxRef}
+              className="relative transition-transform duration-150"
+            >
+            {segmentText(targetText).map((seg) => {
+              const renderChar = (ch: string, idx: number) => {
+                const isTyped = idx < typed.length;
+                const isCurrent = idx === typed.length;
+                const isCorrect = isTyped && typed[idx] === ch;
+                const isWrong = isTyped && typed[idx] !== ch;
+                return (
+                  <span
+                    key={idx}
+                    data-caret={isCurrent ? "" : undefined}
+                    className={cn(
+                      "relative",
+                      isCorrect && "text-text-primary",
+                      isWrong && "rounded bg-error/20 text-error",
+                      !isTyped && "text-text-faint"
+                    )}
+                  >
+                    {isCurrent && (
+                      <span className="absolute -left-[2px] top-[12%] h-[76%] w-[3px] animate-pulse rounded-full bg-accent" />
+                    )}
+                    {ch === " " && isWrong ? "·" : ch}
+                  </span>
+                );
+              };
+              if (seg.kind === "word") {
+                return (
+                  <span key={`w${seg.start}`} className="whitespace-nowrap">
+                    {[...seg.text].map((ch, k) => renderChar(ch, seg.start + k))}
+                  </span>
+                );
+              }
+              return renderChar(seg.kind === "space" ? " " : "\n", seg.index);
             })}
+            </div>
           </div>
 
           <div className="mt-6 flex flex-col items-center gap-1 text-[11px] text-text-faint">

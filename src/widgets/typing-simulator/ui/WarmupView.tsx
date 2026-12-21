@@ -178,7 +178,7 @@ function WarmupRound({
 
       <div
         aria-label="Серия для разминки"
-        className="rounded-lg border border-border-subtle bg-bg-primary p-4 font-mono text-[18px] leading-8 whitespace-pre-wrap break-words"
+        className="rounded-lg border border-border-subtle bg-bg-primary p-4 font-mono text-[26px] leading-[1.6] whitespace-pre-wrap break-words"
       >
         {[...text].map((ch, i) => {
           const done = i < state.pos;
