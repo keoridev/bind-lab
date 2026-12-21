@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlarmClock, ArrowRight } from "lucide-react";
 import { cn } from "@/shared/lib";
-import { wakeReply } from "../model/wakeReplies";
+import { wakeProgressState, wakeReply } from "../model/wakeReplies";
 
 interface LazyDevStubProps {
   sectionTitle: string;
@@ -14,6 +14,7 @@ interface LazyDevStubProps {
 export function LazyDevStub({ sectionTitle, onGoUseful, usefulLabel }: LazyDevStubProps) {
   const [wakes, setWakes] = useState(0);
   const phrase = wakeReply(wakes);
+  const progress = wakeProgressState(wakes);
   const [typedLen, setTypedLen] = useState(0);
 
   // Фраза печатается по буквам, как будто маскот правда говорит
@@ -69,12 +70,15 @@ export function LazyDevStub({ sectionTitle, onGoUseful, usefulLabel }: LazyDevSt
       <div className="w-full max-w-sm">
         <div className="mb-1 flex justify-between text-xs text-text-muted">
           <span>Готовность</span>
-          <span className="font-mono">99%</span>
+          <span className="font-mono">{progress.percentLabel}</span>
         </div>
         <div className="h-2.5 overflow-hidden rounded-full bg-bg-elevated">
-          <div className="h-full w-[99%] rounded-full bg-accent" />
+          <div
+            style={{ width: `${progress.widthPercent}%` }}
+            className="h-full rounded-full bg-accent transition-all duration-300"
+          />
         </div>
-        <p className="mt-1.5 text-[11px] text-text-faint">Висит на 99% с прошлого понедельника.</p>
+        <p className="mt-1.5 text-[11px] text-text-faint">{progress.caption}</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-2">
