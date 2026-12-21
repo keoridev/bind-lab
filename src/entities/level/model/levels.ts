@@ -1,6 +1,7 @@
 import { LEVEL_STEPS } from "./levelSteps";
 import type { TopicKey, TopicLevel } from "./schema";
 import { FIXCODE_LEVELS } from "./fixCodeLevels";
+import { PHRASE_LEVELS } from "./phraseLevels";
 import { TOUCH_LEVELS } from "./touchLevels";
 
 export const TOPIC_META: Record<TopicKey, { title: string }> = {
@@ -267,6 +268,10 @@ const RAW_LEVELS: Omit<TopicLevel, "steps">[] = [
 
   // ==================== ПЕЧАТЬ: РЕЖИМ 2 «СЛЕПАЯ ПЕЧАТЬ» (23) — см. touchLevels.ts ====================
   ...TOUCH_LEVELS,
+
+  // ==================== ПЕЧАТЬ: РЕЖИМ 3 «ПРЕДЛОЖЕНИЯ» (8) — см. phraseLevels.ts ====================
+  // Стоит в конце «Печати»: сохранённые индексы прежних уровней не сдвигаются.
+  ...PHRASE_LEVELS,
 
   // ==================== БЛОКНОТ (33) ====================
   {

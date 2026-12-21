@@ -87,11 +87,11 @@ export function PackPicker({ value, onChange }: { value: WordPackId; onChange: (
               : "border-border-subtle bg-bg-elevated hover:border-border-strong",
           )}
         >
-          <span className="flex items-center justify-between gap-2 text-sm font-semibold text-text-primary">
+          <span className="flex items-center justify-between gap-2 text-base font-bold text-text-primary">
             {p.title}
             <span className="rounded bg-bg-card px-1.5 py-px font-mono text-[10px] text-text-muted">{p.lang}</span>
           </span>
-          <span className="text-[11px] leading-snug text-text-muted">{p.desc}</span>
+          <span className="text-sm leading-snug text-text-muted">{p.desc}</span>
         </button>
       ))}
     </div>

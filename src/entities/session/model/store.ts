@@ -50,7 +50,7 @@ export interface SpeedTestRecord {
   accuracy: number;
 }
 
-export type TypingHubMode = "keys" | "touch" | "inspector";
+export type TypingHubMode = "keys" | "touch" | "phrases" | "inspector";
 
 export interface SessionState {
   activeTopic: TopicKey;

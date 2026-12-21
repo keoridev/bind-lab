@@ -1,3 +1,5 @@
+import { PHRASE_POOLS } from "./phraseTexts";
+
 export type TypingLayout = "RU" | "EN";
 
 export type FingerId =
@@ -522,4 +524,11 @@ export const TYPING_EXERCISES: Record<string, TypingExercise> = {
     ru: "Навык слепой печати помогает думать о задаче, а не искать глазами буквы на клавиатуре.",
     en: "Touch typing lets you focus on your ideas instead of looking down at the keyboard keys.",
   },
+  // ===== РЕЖИМ 3: ПРЕДЛОЖЕНИЯ — первая фраза набора; в тренажёре фраза меняется каждую попытку =====
+  ...Object.fromEntries(
+    Object.entries(PHRASE_POOLS).map(([id, pool]) => [
+      id,
+      { ru: pool.ru[0], en: pool.en[0] },
+    ])
+  ),
 };

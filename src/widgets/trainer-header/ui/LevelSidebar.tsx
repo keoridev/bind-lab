@@ -1,5 +1,12 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { Award, Check, HelpCircle, Keyboard, X } from "lucide-react";
+import {
+  Award,
+  Check,
+  HelpCircle,
+  Keyboard,
+  MessageSquareText,
+  X,
+} from "lucide-react";
 import {
   LEVELS_BY_TOPIC,
   TOPIC_COLOR_CLASSES,
@@ -64,7 +71,9 @@ export function LevelSidebar({
         ? "Изучение клавиш"
         : typingMode === "touch"
           ? "Слепая печать"
-          : "Что за клавиша?"
+          : typingMode === "phrases"
+            ? "Предложения"
+            : "Что за клавиша?"
       : TOPIC_META[activeTopic].title;
 
   useEffect(() => {
@@ -206,6 +215,17 @@ export function LevelSidebar({
             >
               <Award className="h-3.5 w-3.5 text-text-muted" />
               <span>Слепая печать</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTypingMode("phrases");
+                onCloseMobile?.();
+              }}
+              className="flex cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-bg-card px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-surface-hover"
+            >
+              <MessageSquareText className="h-3.5 w-3.5 text-text-muted" />
+              <span>Предложения</span>
             </button>
           </div>
         </div>

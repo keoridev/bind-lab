@@ -9,6 +9,7 @@ import {
   MoreHorizontal,
   Hand,
   HelpCircle,
+  MessageSquareText,
   Lightbulb,
   Keyboard,
   Palette,
@@ -36,6 +37,7 @@ import {
   type VirtualKeyDef,
 } from "../model/typingData";
 import { getExamAdvice } from "../model/examAdvice";
+import { PHRASE_POOLS, pickPhrase } from "../model/phraseTexts";
 import { HandsGuide } from "./HandsGuide";
 import { KeyFinder } from "./KeyFinder";
 import { SpeedTestView } from "./SpeedTestView";
@@ -121,6 +123,7 @@ const MODE_TABS: { id: TypingHubMode; label: string; icon: typeof Keyboard }[] =
   [
     { id: "keys", label: "Изучение клавиш", icon: Keyboard },
     { id: "touch", label: "Слепая печать", icon: Hand },
+    { id: "phrases", label: "Предложения", icon: MessageSquareText },
     { id: "inspector", label: "Что за клавиша?", icon: HelpCircle },
   ];
 
@@ -160,7 +163,16 @@ export function TypingSimulator({
 
   const exercise = TYPING_EXERCISES[level.id] ?? TYPING_EXERCISES.typ_space;
   const activeLayout: TypingLayout = exercise.forcedLayout ?? selectedLayout;
-  const targetText = activeLayout === "RU" ? exercise.ru : exercise.en;
+  // Курс «Предложения»: каждая попытка — новая фраза из набора
+  const [phraseSeed, setPhraseSeed] = useState(() =>
+    Math.floor(Math.random() * 1000)
+  );
+  const phrasePool = PHRASE_POOLS[level.id];
+  const targetText = phrasePool
+    ? pickPhrase(activeLayout === "RU" ? phrasePool.ru : phrasePool.en, phraseSeed)
+    : activeLayout === "RU"
+      ? exercise.ru
+      : exercise.en;
 
   const isExamLevel = Boolean(level.isExam);
   const hideHints = examMode || isExamLevel || level.hintMode === "none";
@@ -205,6 +217,8 @@ export function TypingSimulator({
   };
 
   const resetLesson = useCallback(() => {
+    // Новая попытка — новая фраза (для курса «Предложения»)
+    setPhraseSeed((s) => s + 1);
     setCursorIndex(0);
     setSequenceIndex(0);
     setErrors(0);

@@ -8,7 +8,7 @@ export interface ExamAdviceInput {
 }
 
 export interface ExamAdviceContext {
-  typingTrack?: "keys" | "touch";
+  typingTrack?: "keys" | "touch" | "phrases";
   isSequence: boolean;
 }
 
