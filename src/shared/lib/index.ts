@@ -44,3 +44,4 @@ export {
   isRealPlayerName,
   PLAYER_NAME_MAX,
 } from "./playerName";
+export { readSharedNick, writeSharedNick } from "./playerNick";

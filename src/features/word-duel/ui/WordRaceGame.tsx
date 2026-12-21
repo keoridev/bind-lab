@@ -14,7 +14,11 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { isSupabaseConfigured } from "@/shared/api";
+import {
+  createFreeRoomCode,
+  findRoom,
+  isSupabaseConfigured,
+} from "@/shared/api";
 import { ConnectionHelp } from "@/shared/ui";
 import {
   cleanPlayerName,
@@ -22,7 +26,9 @@ import {
   dedupePlayerNames,
   isRealPlayerName,
   PLAYER_NAME_MAX,
+  readSharedNick,
   soundSynth,
+  writeSharedNick,
 } from "@/shared/lib";
 import {
   createPlayerId,
@@ -42,9 +48,14 @@ import {
   getWordPack,
   type WordPackId,
 } from "../model/wordPacks";
-import { Avatar, PackPicker, PlayerChip, Segmented, StepTitle } from "./LobbyParts";
+import {
+  Avatar,
+  PackPicker,
+  PlayerChip,
+  Segmented,
+  StepTitle,
+} from "./LobbyParts";
 
-const NICK_STORAGE_KEY = "bindlab-duel-nick";
 const WORD_COUNTS = [10, 15, 25] as const;
 
 type GameMode = "friend" | "bot";
@@ -56,22 +67,14 @@ const BOT_SPEED_WPM: Record<BotDifficulty, { label: string; wpm: number }> = {
   pro: { label: "Чемпион", wpm: 62 },
 };
 
-/** Сохранённое имя. «Игрок» и пустое имя не считаются: ребёнок должен назваться сам. */
+/** Сохранённое имя (общее с «Цепочкой слов»). «Игрок» и пустое имя не считаются. */
 function readNick(): string {
-  try {
-    const saved = localStorage.getItem(NICK_STORAGE_KEY) ?? "";
-    return isRealPlayerName(saved) ? cleanPlayerName(saved) : "";
-  } catch {
-    return "";
-  }
+  const saved = readSharedNick();
+  return saved ? cleanPlayerName(saved) : "";
 }
 
 function saveNick(name: string) {
-  try {
-    localStorage.setItem(NICK_STORAGE_KEY, name);
-  } catch {
-    // ignore
-  }
+  writeSharedNick(name);
 }
 
 function formatFinishMs(ms: number): string {
@@ -92,10 +95,13 @@ export function WordRaceGame() {
 
   const [nickname, setNickname] = useState(readNick);
   const [nameError, setNameError] = useState(false);
+  // Проверка кода: пока идёт, кнопка «Войти» занята; если комнаты нет — пишем причину под полем
+  const [checking, setChecking] = useState(false);
+  const [joinError, setJoinError] = useState("");
   // Если имя уже сохранено, по ссылке входим сразу; иначе ребёнок сначала пишет имя
   const [autoJoinOk] = useState(() => readNick() !== "");
   const [gameMode, setGameMode] = useState<GameMode>(
-    initialRoom ? "friend" : isSupabaseConfigured ? "friend" : "bot"
+    initialRoom ? "friend" : isSupabaseConfigured ? "friend" : "bot",
   );
   const [packId, setPackId] = useState<WordPackId>("words");
   const [wordCount, setWordCount] = useState<number>(15);
@@ -110,7 +116,9 @@ export function WordRaceGame() {
   const [copiedLink, setCopiedLink] = useState(false);
   // Ведущий — тот, кто создал комнату: только он запускает гонки
   const [isHost, setIsHost] = useState(false);
-  const [hostInfo, setHostInfo] = useState<{ id: string; name: string } | null>(null);
+  const [hostInfo, setHostInfo] = useState<{ id: string; name: string } | null>(
+    null,
+  );
   const [spectating, setSpectating] = useState(false);
   const spectatingRef = useRef(false);
   const isHostRef = useRef(false);
@@ -134,7 +142,7 @@ export function WordRaceGame() {
       host: isHostRef.current,
       spectator: spectatingRef.current,
     }),
-    []
+    [],
   );
 
   const updateNick = (val: string) => {
@@ -192,7 +200,7 @@ export function WordRaceGame() {
       const roundWords = generateRoundWords(
         config.packId,
         config.wordCount,
-        config.seed
+        config.seed,
       );
       setPackId(config.packId);
       setWordCount(config.wordCount);
@@ -245,29 +253,36 @@ export function WordRaceGame() {
         return next;
       });
     },
-    [nickname, botDiff, playerId]
+    [nickname, botDiff, playerId],
   );
 
-  const connectToRoom = useCallback(
-    (rawCode: string, asHost = false) => {
+  /** Проверяет имя, код и связь. Возвращает чистый код или null (с подсказкой ребёнку). */
+  const validateJoin = useCallback(
+    (rawCode: string): string | null => {
       if (!isRealPlayerName(nickname)) {
         setNameError(true);
         toast.error("Сначала напиши своё имя");
         document.getElementById("duel-nick")?.focus();
-        return;
+        return null;
       }
       const code = normalizeRoomCode(rawCode);
       if (!isValidRoomCode(code)) {
-        toast.error(`Код комнаты — ${ROOM_CODE_LENGTH} цифры, например 4821`);
-        return;
+        setJoinError(`Код — ${ROOM_CODE_LENGTH} цифры, например 4821`);
+        return null;
       }
       if (!isSupabaseConfigured) {
         toast.error(
-          "Онлайн-комнаты недоступны без ключей Supabase — играй против бота"
+          "Онлайн-комнаты недоступны без ключей Supabase — играй против бота",
         );
-        return;
+        return null;
       }
+      return code;
+    },
+    [nickname],
+  );
 
+  const openRoom = useCallback(
+    (code: string, asHost = false) => {
       connRef.current?.leave();
       setRoomCode(code);
       setSearchParams({ game: "race", room: code });
@@ -320,15 +335,56 @@ export function WordRaceGame() {
       });
       connRef.current = conn;
     },
-    [nickname, beginRound, setSearchParams, playerId, presenceMeta]
+    [nickname, beginRound, setSearchParams, playerId, presenceMeta],
   );
+
+  /**
+   * Вход по коду: сначала проверяем, что комната есть.
+   * Если код от «Цепочки слов» — открываем её; если такой комнаты нет — говорим об этом.
+   */
+  const connectToRoom = useCallback(
+    async (rawCode: string) => {
+      const code = validateJoin(rawCode);
+      if (!code) return;
+      setJoinError("");
+      setChecking(true);
+      const lookup = await findRoom(code);
+      setChecking(false);
+      if (lookup.checked && lookup.kind === null) {
+        setJoinError(`Комнаты ${code} нет. Проверь цифры у ведущего.`);
+        return;
+      }
+      if (lookup.kind === "chain") {
+        toast.info("Это комната «Цепочки слов» — открываю её");
+        setSearchParams({ game: "chain", room: code });
+        return;
+      }
+      openRoom(code);
+    },
+    [validateJoin, openRoom, setSearchParams],
+  );
+
+  const createRoom = useCallback(async () => {
+    if (!validateJoin(generateRoomCode())) return;
+    setJoinError("");
+    setChecking(true);
+    const code = await createFreeRoomCode(generateRoomCode);
+    setChecking(false);
+    openRoom(code, true);
+  }, [validateJoin, openRoom]);
 
   // Автоподключение если открыли ссылку ?game=race&room=XXXXX
   const autoJoinedRef = useRef(false);
   useEffect(() => {
-    if (autoJoinedRef.current || !initialRoom || !isSupabaseConfigured || !autoJoinOk) return;
+    if (
+      autoJoinedRef.current ||
+      !initialRoom ||
+      !isSupabaseConfigured ||
+      !autoJoinOk
+    )
+      return;
     autoJoinedRef.current = true;
-    const id = window.setTimeout(() => connectToRoom(initialRoom), 0);
+    const id = window.setTimeout(() => void connectToRoom(initialRoom), 0);
     return () => window.clearTimeout(id);
   }, [initialRoom, connectToRoom, autoJoinOk]);
 
@@ -365,13 +421,13 @@ export function WordRaceGame() {
     const id = window.setInterval(() => {
       const elapsedSec = Math.max(
         0.2,
-        (performance.now() - startTimeRef.current) / 1000
+        (performance.now() - startTimeRef.current) / 1000,
       );
       const botChars = Math.min(totalChars, elapsedSec * charsPerSec);
       const progress = Math.min(100, Math.round((botChars / totalChars) * 100));
       const botWordIdx = Math.min(
         words.length,
-        Math.floor((progress / 100) * words.length)
+        Math.floor((progress / 100) * words.length),
       );
       const wpm = Math.round(botChars / 5 / (elapsedSec / 60));
       const finished = progress >= 100;
@@ -396,7 +452,8 @@ export function WordRaceGame() {
   }, [phase, gameMode, botDiff, words]);
 
   // Запускает гонки ведущий. Если ведущий вышел, запускать может любой — комната не зависнет.
-  const canControl = gameMode !== "friend" || !inRoom || isHost || hostInfo === null;
+  const canControl =
+    gameMode !== "friend" || !inRoom || isHost || hostInfo === null;
 
   const handleStartMatch = () => {
     if (gameMode === "friend" && inRoom && !canControl) return;
@@ -437,16 +494,13 @@ export function WordRaceGame() {
         : correctChars;
       const nextWordIdx = wordIdx + 1;
       const progress = Math.round((nextWordIdx / words.length) * 100);
-      const elapsedMs = Math.max(
-        300,
-        performance.now() - startTimeRef.current
-      );
+      const elapsedMs = Math.max(300, performance.now() - startTimeRef.current);
       const wpm = Math.round(nextCorrect / 5 / (elapsedMs / 60000));
       const accuracy = Math.min(
         100,
         Math.round(
-          (nextCorrect / Math.max(nextCorrect, totalKeystrokes + 1)) * 100
-        )
+          (nextCorrect / Math.max(nextCorrect, totalKeystrokes + 1)) * 100,
+        ),
       );
       const finishedMs =
         nextWordIdx >= words.length ? Math.round(elapsedMs) : null;
@@ -504,10 +558,10 @@ export function WordRaceGame() {
 
   const shownNames = useMemo(
     () => dedupePlayerNames(Object.values(players)),
-    [players]
+    [players],
   );
   const stillRacing = Object.values(players).filter(
-    (p) => !p.isBot && p.finishedMs === null
+    (p) => !p.isBot && p.finishedMs === null,
   ).length;
 
   // Наблюдатель сам не печатает, поэтому итоги ему открываются, когда финишировали все
@@ -537,10 +591,16 @@ export function WordRaceGame() {
         placeholder="Напиши своё имя"
         className={cn(
           "h-12 w-full rounded-xl border-2 bg-bg-elevated px-4 text-lg font-semibold text-text-primary placeholder:font-normal placeholder:text-text-faint focus:outline-none",
-          nameError ? "border-error" : "border-border-subtle focus:border-accent"
+          nameError
+            ? "border-error"
+            : "border-border-subtle focus:border-accent",
         )}
       />
-      {nameError && <p className="text-xs text-error">Без имени друзья не узнают, кто ты в гонке.</p>}
+      {nameError && (
+        <p className="text-xs text-error">
+          Без имени друзья не узнают, кто ты в гонке.
+        </p>
+      )}
     </div>
   );
 
@@ -578,7 +638,9 @@ export function WordRaceGame() {
       {phase === "lobby" && (
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
           <header className="text-center">
-            <h2 className="text-2xl font-bold text-text-primary">Гонка печати</h2>
+            <h2 className="text-2xl font-bold text-text-primary">
+              Гонка печати
+            </h2>
             <p className="mt-1 text-sm text-text-secondary">
               Все печатают одни и те же слова. Кто закончил первым, тот победил.
             </p>
@@ -590,8 +652,22 @@ export function WordRaceGame() {
               value={gameMode}
               onChange={(m) => setGameMode(m)}
               options={[
-                { value: "friend", label: <><Users className="h-4 w-4" /> С друзьями</> },
-                { value: "bot", label: <><Bot className="h-4 w-4" /> Против бота</> },
+                {
+                  value: "friend",
+                  label: (
+                    <>
+                      <Users className="h-4 w-4" /> С друзьями
+                    </>
+                  ),
+                },
+                {
+                  value: "bot",
+                  label: (
+                    <>
+                      <Bot className="h-4 w-4" /> Против бота
+                    </>
+                  ),
+                },
               ]}
             />
           )}
@@ -605,21 +681,30 @@ export function WordRaceGame() {
               </div>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-text-muted">Сколько слов</span>
+                  <span className="text-xs font-semibold text-text-muted">
+                    Сколько слов
+                  </span>
                   <Segmented
                     label="Сколько слов"
                     value={String(wordCount)}
                     onChange={(v) => setWordCount(Number(v))}
-                    options={WORD_COUNTS.map((c) => ({ value: String(c), label: c }))}
+                    options={WORD_COUNTS.map((c) => ({
+                      value: String(c),
+                      label: c,
+                    }))}
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-text-muted">Какой бот</span>
+                  <span className="text-xs font-semibold text-text-muted">
+                    Какой бот
+                  </span>
                   <Segmented
                     label="Уровень бота"
                     value={botDiff}
                     onChange={(v) => setBotDiff(v)}
-                    options={(Object.keys(BOT_SPEED_WPM) as BotDifficulty[]).map((l) => ({
+                    options={(
+                      Object.keys(BOT_SPEED_WPM) as BotDifficulty[]
+                    ).map((l) => ({
                       value: l,
                       label: BOT_SPEED_WPM[l].label,
                     }))}
@@ -650,22 +735,33 @@ export function WordRaceGame() {
                     autoComplete="off"
                     aria-label="Код комнаты"
                     value={joinInput}
-                    onChange={(e) => setJoinInput(normalizeRoomCode(e.target.value))}
+                    onChange={(e) => {
+                      setJoinInput(normalizeRoomCode(e.target.value));
+                      setJoinError("");
+                    }}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") connectToRoom(joinInput);
+                      if (e.key === "Enter") void connectToRoom(joinInput);
                     }}
                     placeholder="0000"
                     className="h-14 min-w-0 flex-1 rounded-xl border-2 border-border-subtle bg-bg-elevated px-3 text-center font-mono text-3xl font-bold tracking-[0.35em] text-text-primary placeholder:text-text-faint focus:border-accent focus:outline-none"
                   />
                   <button
                     type="button"
-                    onClick={() => connectToRoom(joinInput)}
-                    disabled={joinInput.length < ROOM_CODE_LENGTH}
+                    onClick={() => void connectToRoom(joinInput)}
+                    disabled={joinInput.length < ROOM_CODE_LENGTH || checking}
                     className="h-14 cursor-pointer rounded-xl bg-accent px-6 text-base font-bold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Войти
+                    {checking ? "Ищу…" : "Войти"}
                   </button>
                 </div>
+                {joinError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm font-semibold text-error"
+                  >
+                    {joinError}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center gap-3 text-xs text-text-faint">
@@ -676,11 +772,11 @@ export function WordRaceGame() {
 
               <button
                 type="button"
-                onClick={() => connectToRoom(generateRoomCode(), true)}
+                onClick={() => void createRoom()}
+                disabled={checking}
                 className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover"
               >
-                <Users className="h-4 w-4" />
-                Я веду урок: создать комнату
+                <Users className="h-4 w-4" />Я веду урок: создать комнату
               </button>
             </section>
           )}
@@ -688,7 +784,9 @@ export function WordRaceGame() {
           {gameMode === "friend" && inRoom && (
             <section className="flex flex-col gap-5 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-card">
               <div className="flex flex-col items-center gap-2 text-center">
-                <span className="text-xs font-semibold tracking-wider text-text-muted uppercase">Код комнаты</span>
+                <span className="text-xs font-semibold tracking-wider text-text-muted uppercase">
+                  Код комнаты
+                </span>
                 <div
                   className="font-mono text-6xl font-bold tracking-[0.2em] text-text-primary sm:text-7xl"
                   data-testid="room-code"
@@ -700,18 +798,26 @@ export function WordRaceGame() {
                     ? "Назови эти цифры детям. Они открывают «Игры» → «Гонка печати», пишут имя, вводят код и жмут «Войти»."
                     : "Ты в комнате. Подожди, пока ведущий начнёт гонку."}
                 </p>
-                {isHost && ["localhost", "127.0.0.1"].includes(window.location.hostname) && (
-                  <p className="max-w-md rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning">
-                    Сайт открыт по адресу localhost: на других компьютерах он не откроется. Открой боевой адрес сайта.
-                  </p>
-                )}
+                {isHost &&
+                  ["localhost", "127.0.0.1"].includes(
+                    window.location.hostname,
+                  ) && (
+                    <p className="max-w-md rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning">
+                      Сайт открыт по адресу localhost: на других компьютерах он
+                      не откроется. Открой боевой адрес сайта.
+                    </p>
+                  )}
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => void handleCopyInvite()}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
                   >
-                    {copiedLink ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedLink ? (
+                      <Check className="h-3.5 w-3.5 text-success" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                     {copiedLink ? "Ссылка скопирована" : "Скопировать ссылку"}
                   </button>
                   <button
@@ -725,19 +831,27 @@ export function WordRaceGame() {
               </div>
 
               {!connected && (
-                <ConnectionHelp reason={connReason} onRetry={() => connectToRoom(roomCode, isHost)} />
+                <ConnectionHelp
+                  reason={connReason}
+                  onRetry={() => openRoom(roomCode, isHost)}
+                />
               )}
 
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-text-primary">Участники: {sortedPlayers.length}</span>
+                  <span className="text-sm font-semibold text-text-primary">
+                    Участники: {sortedPlayers.length}
+                  </span>
                   {connected && (
                     <span className="inline-flex items-center gap-1.5 text-xs text-success">
                       <Wifi className="h-3.5 w-3.5" /> на связи
                     </span>
                   )}
                 </div>
-                <ul className="grid gap-2 sm:grid-cols-2" data-testid="lobby-players">
+                <ul
+                  className="grid gap-2 sm:grid-cols-2"
+                  data-testid="lobby-players"
+                >
                   {sortedPlayers.length === 0 && (
                     <li className="rounded-xl border border-dashed border-border-subtle px-3 py-3 text-sm text-text-muted sm:col-span-2">
                       Пока никого нет. Ждём детей…
@@ -753,23 +867,33 @@ export function WordRaceGame() {
                   ))}
                 </ul>
                 {isHost && spectating && (
-                  <p className="text-xs text-text-muted">Ты ведёшь урок и сам не печатаешь, поэтому тебя нет в списке.</p>
+                  <p className="text-xs text-text-muted">
+                    Ты ведёшь урок и сам не печатаешь, поэтому тебя нет в
+                    списке.
+                  </p>
                 )}
               </div>
 
               {canControl ? (
                 <>
                   <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
-                    <span className="text-sm font-semibold text-text-primary">Настройки гонки</span>
+                    <span className="text-sm font-semibold text-text-primary">
+                      Настройки гонки
+                    </span>
                     <PackPicker value={packId} onChange={setPackId} />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-text-muted">Слов:</span>
+                        <span className="text-xs font-semibold text-text-muted">
+                          Слов:
+                        </span>
                         <Segmented
                           label="Сколько слов"
                           value={String(wordCount)}
                           onChange={(v) => setWordCount(Number(v))}
-                          options={WORD_COUNTS.map((c) => ({ value: String(c), label: c }))}
+                          options={WORD_COUNTS.map((c) => ({
+                            value: String(c),
+                            label: c,
+                          }))}
                         />
                       </div>
                       {isHost && (
@@ -780,8 +904,8 @@ export function WordRaceGame() {
                             onChange={(e) => toggleSpectating(e.target.checked)}
                             className="h-4 w-4 cursor-pointer accent-[var(--bl-accent)]"
                           />
-                          <Eye className="h-3.5 w-3.5" />
-                          Я только смотрю, не печатаю
+                          <Eye className="h-3.5 w-3.5" />Я только смотрю, не
+                          печатаю
                         </label>
                       )}
                     </div>
@@ -803,8 +927,11 @@ export function WordRaceGame() {
                 >
                   {hostInfo && <Avatar name={hostInfo.name} />}
                   <span>
-                    Ждём, пока <strong className="text-text-primary">{hostInfo?.name ?? "ведущий"}</strong> начнёт
-                    гонку. Слова он выберет сам.
+                    Ждём, пока{" "}
+                    <strong className="text-text-primary">
+                      {hostInfo?.name ?? "ведущий"}
+                    </strong>{" "}
+                    начнёт гонку. Слова он выберет сам.
                   </span>
                 </div>
               )}
@@ -848,7 +975,7 @@ export function WordRaceGame() {
                           ? "bg-success"
                           : isSelf
                             ? "bg-accent"
-                            : "bg-text-muted"
+                            : "bg-text-muted",
                       )}
                     />
                   </div>
@@ -886,20 +1013,14 @@ export function WordRaceGame() {
                   const current = idx === wordIdx;
                   if (done) {
                     return (
-                      <span
-                        key={`${word}-${idx}`}
-                        className="text-success/75"
-                      >
+                      <span key={`${word}-${idx}`} className="text-success/75">
                         {word}
                       </span>
                     );
                   }
                   if (!current) {
                     return (
-                      <span
-                        key={`${word}-${idx}`}
-                        className="text-text-faint"
-                      >
+                      <span key={`${word}-${idx}`} className="text-text-faint">
                         {word}
                       </span>
                     );
@@ -923,7 +1044,7 @@ export function WordRaceGame() {
                             className={cn(
                               status === "ok" && "font-bold text-success",
                               status === "err" && "text-error underline",
-                              status === "pending" && "text-text-primary"
+                              status === "pending" && "text-text-primary",
                             )}
                           >
                             {ch}
@@ -949,7 +1070,7 @@ export function WordRaceGame() {
                   "h-12 w-full max-w-[420px] rounded-xl border bg-bg-elevated px-4 text-center font-mono text-lg font-semibold text-text-primary focus:outline-none",
                   wrongInput
                     ? "border-error focus:border-error"
-                    : "border-border-strong focus:border-accent"
+                    : "border-border-strong focus:border-accent",
                 )}
               />
             </div>
@@ -977,7 +1098,9 @@ export function WordRaceGame() {
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    {gameMode === "friend" && inRoom ? "Новая гонка для всех" : "Реванш"}
+                    {gameMode === "friend" && inRoom
+                      ? "Новая гонка для всех"
+                      : "Реванш"}
                   </button>
                 ) : (
                   <span className="text-xs text-text-secondary" role="status">

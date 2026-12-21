@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { supabase } from "@/shared/api";
+import { roomChannelName, supabase } from "@/shared/api";
 import type { WordPackId } from "./wordPacks";
 
 export interface DuelPlayerState {
@@ -61,7 +61,7 @@ export function joinDuelRoom(
 
   const client = supabase;
   const channel: RealtimeChannel = client.channel(
-    `bindlab-duel-${roomCode.toUpperCase()}`,
+    roomChannelName("race", roomCode),
     {
       config: {
         broadcast: { self: true },

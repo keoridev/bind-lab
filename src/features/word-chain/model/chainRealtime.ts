@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { supabase } from "@/shared/api";
+import { roomChannelName, supabase } from "@/shared/api";
 import type { ChainGameState } from "./chainEngine";
 
 export interface ChainPresencePeer {
@@ -33,7 +33,7 @@ export function joinChainRoom(
 
   const client = supabase;
   const channel: RealtimeChannel = client.channel(
-    `bindlab-chain-${roomCode.toUpperCase()}`,
+    roomChannelName("chain", roomCode),
     {
       config: {
         broadcast: { self: false },
