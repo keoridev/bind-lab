@@ -11,7 +11,7 @@ export interface ChainPresencePeer {
 export interface ChainRoomHandlers {
   onPresence: (peers: ChainPresencePeer[]) => void;
   onStateSync: (state: ChainGameState) => void;
-  onStatus: (connected: boolean) => void;
+  onStatus: (connected: boolean, reason?: string) => void;
 }
 
 export interface ChainRoomConnection {
@@ -59,6 +59,8 @@ export function joinChainRoom(
     handlers.onPresence(peers);
   };
 
+  let left = false;
+
   channel
     .on("presence", { event: "sync" }, emitPresence)
     .on("presence", { event: "join" }, emitPresence)
@@ -68,12 +70,13 @@ export function joinChainRoom(
         handlers.onStateSync(payload as ChainGameState);
       }
     })
-    .subscribe(async (status) => {
+    .subscribe(async (status, err) => {
+      if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты
       if (status === "SUBSCRIBED") {
         handlers.onStatus(true);
         await channel.track(self);
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        handlers.onStatus(false);
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        handlers.onStatus(false, err?.message ?? status);
       }
     });
 
@@ -89,6 +92,7 @@ export function joinChainRoom(
       void channel.track({ ...self, name });
     },
     leave: () => {
+      left = true;
       void client.removeChannel(channel);
     },
   };

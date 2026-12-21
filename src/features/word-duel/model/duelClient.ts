@@ -37,7 +37,7 @@ export interface DuelRoomHandlers {
   onPresence: (players: DuelPlayerState[]) => void;
   onStart: (config: DuelRoundConfig) => void;
   onProgress: (player: DuelPlayerState) => void;
-  onStatus: (connected: boolean) => void;
+  onStatus: (connected: boolean, reason?: string) => void;
 }
 
 export interface DuelRoomConnection {
@@ -96,6 +96,8 @@ export function joinDuelRoom(
     handlers.onPresence(list);
   };
 
+  let left = false;
+
   channel
     .on("presence", { event: "sync" }, emitPresence)
     .on("presence", { event: "join" }, emitPresence)
@@ -110,12 +112,13 @@ export function joinDuelRoom(
         handlers.onProgress(payload as DuelPlayerState);
       }
     })
-    .subscribe(async (status) => {
+    .subscribe(async (status, err) => {
+      if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты
       if (status === "SUBSCRIBED") {
         handlers.onStatus(true);
         await channel.track({ id: self.id, ...initialMeta });
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        handlers.onStatus(false);
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        handlers.onStatus(false, err?.message ?? status);
       }
     });
 
@@ -138,6 +141,7 @@ export function joinDuelRoom(
       void channel.track({ id: self.id, ...meta });
     },
     leave: () => {
+      left = true;
       void client.removeChannel(channel);
     },
   };

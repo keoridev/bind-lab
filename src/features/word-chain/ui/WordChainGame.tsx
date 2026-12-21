@@ -35,6 +35,7 @@ import {
   ROOM_CODE_LENGTH,
 } from "@/features/word-duel";
 import { isSupabaseConfigured } from "@/shared/api";
+import { ConnectionHelp } from "@/shared/ui";
 import { cn, dedupePlayerNames, isRealPlayerName, soundSynth } from "@/shared/lib";
 import {
   type ChainGameState,
@@ -106,6 +107,7 @@ export function WordChainGame() {
   const [joinInput, setJoinInput] = useState(initialRoomParam);
   const [inRoom, setInRoom] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [connReason, setConnReason] = useState<string | undefined>();
   const [copiedLink, setCopiedLink] = useState(false);
   const [peers, setPeers] = useState<ChainPresencePeer[]>([]);
   const [nameError, setNameError] = useState(false);
@@ -181,7 +183,10 @@ export function WordChainGame() {
       setPeers([selfPeer]);
 
       const conn = joinChainRoom(code, selfPeer, {
-        onStatus: (ok) => setConnected(ok),
+        onStatus: (ok, reason) => {
+          setConnected(ok);
+          setConnReason(ok ? undefined : reason);
+        },
         onPresence: (list) => {
           setPeers(list.length > 0 ? list : [selfPeer]);
           // Друг переподключился во время партии — первый в комнате досылает ему текущую игру
@@ -425,6 +430,10 @@ export function WordChainGame() {
             </button>
           </div>
         </div>
+      )}
+
+      {mode === "online" && inRoom && !connected && (
+        <ConnectionHelp reason={connReason} onRetry={() => connectOnlineRoom(roomCode)} />
       )}
 
       {/* ===== ЭКРАН 1: НАСТРОЙКА ПЕРЕД ИГРОЙ (ЛОББИ) ===== */}
