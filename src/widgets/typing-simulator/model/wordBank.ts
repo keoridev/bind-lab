@@ -1,3 +1,5 @@
+import { SPEED_SENTENCES } from "./phraseTexts";
+
 export type SpeedTestLang = "RU" | "EN" | "CODE";
 export type SpeedTestFormat =
   | { type: "time"; value: 15 | 30 | 60 }
@@ -55,10 +57,43 @@ export const CODE_SNIPPETS: string[] = [
   "type Key = string;", "const sum = a + b;", "return result;", "flex gap-2",
 ];
 
+/** Что печатаем в тесте скорости: случайные слова или связные предложения. */
+export type SpeedTestContent = "words" | "sentences";
+
+/** Перемешанные предложения подряд, обрезанные ровно до wordCount слов. */
+export function generateSentenceText(
+  lang: "RU" | "EN",
+  wordCount: number,
+  random: () => number = Math.random
+): string {
+  const pool = lang === "RU" ? SPEED_SENTENCES.ru : SPEED_SENTENCES.en;
+  const words: string[] = [];
+  let bag: string[] = [];
+  let prev = "";
+  while (words.length < wordCount) {
+    if (bag.length === 0) {
+      bag = [...pool];
+      for (let i = bag.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      if (bag[0] === prev && bag.length > 1) bag.push(bag.shift()!);
+    }
+    const sentence = bag.shift()!;
+    prev = sentence;
+    words.push(...sentence.split(" "));
+  }
+  return words.slice(0, wordCount).join(" ");
+}
+
 export function generateSpeedTestText(
   lang: SpeedTestLang,
-  wordCount: number
+  wordCount: number,
+  content: SpeedTestContent = "words"
 ): string {
+  if (content === "sentences" && lang !== "CODE") {
+    return generateSentenceText(lang, wordCount);
+  }
   const pool =
     lang === "RU" ? RU_WORDS : lang === "EN" ? EN_WORDS : CODE_SNIPPETS;
 

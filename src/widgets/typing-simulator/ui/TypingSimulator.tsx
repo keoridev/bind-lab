@@ -9,7 +9,6 @@ import {
   MoreHorizontal,
   Hand,
   HelpCircle,
-  MessageSquareText,
   Lightbulb,
   Keyboard,
   Palette,
@@ -37,7 +36,6 @@ import {
   type VirtualKeyDef,
 } from "../model/typingData";
 import { getExamAdvice } from "../model/examAdvice";
-import { PHRASE_POOLS, pickPhrase } from "../model/phraseTexts";
 import { HandsGuide } from "./HandsGuide";
 import { KeyFinder } from "./KeyFinder";
 import { SpeedTestView } from "./SpeedTestView";
@@ -119,13 +117,20 @@ interface TypingSimulatorProps {
 const CYRILLIC_RE = /[а-яА-ЯёЁ]/;
 const LATIN_RE = /[a-zA-Z]/;
 
-const MODE_TABS: { id: TypingHubMode; label: string; icon: typeof Keyboard }[] =
-  [
-    { id: "keys", label: "Изучение клавиш", icon: Keyboard },
-    { id: "touch", label: "Слепая печать", icon: Hand },
-    { id: "phrases", label: "Предложения", icon: MessageSquareText },
-    { id: "inspector", label: "Что за клавиша?", icon: HelpCircle },
-  ];
+type HubCardId = TypingHubMode | "speed";
+
+/** Крупные карточки режимов «Печати»: название + короткое «что тут делать». */
+const HUB_CARDS: {
+  id: HubCardId;
+  label: string;
+  hint: string;
+  icon: typeof Keyboard;
+}[] = [
+  { id: "keys", label: "Изучение клавиш", hint: "Где какая клавиша", icon: Keyboard },
+  { id: "touch", label: "Слепая печать", hint: "Печатать, не глядя", icon: Hand },
+  { id: "speed", label: "Проверить скорость", hint: "Слова или предложения", icon: Gauge },
+  { id: "inspector", label: "Что за клавиша?", hint: "Нажми и узнай", icon: HelpCircle },
+];
 
 const LAYOUT_PREF_KEY = "bindlab-typing-layout";
 
@@ -163,16 +168,7 @@ export function TypingSimulator({
 
   const exercise = TYPING_EXERCISES[level.id] ?? TYPING_EXERCISES.typ_space;
   const activeLayout: TypingLayout = exercise.forcedLayout ?? selectedLayout;
-  // Курс «Предложения»: каждая попытка — новая фраза из набора
-  const [phraseSeed, setPhraseSeed] = useState(() =>
-    Math.floor(Math.random() * 1000)
-  );
-  const phrasePool = PHRASE_POOLS[level.id];
-  const targetText = phrasePool
-    ? pickPhrase(activeLayout === "RU" ? phrasePool.ru : phrasePool.en, phraseSeed)
-    : activeLayout === "RU"
-      ? exercise.ru
-      : exercise.en;
+  const targetText = activeLayout === "RU" ? exercise.ru : exercise.en;
 
   const isExamLevel = Boolean(level.isExam);
   const hideHints = examMode || isExamLevel || level.hintMode === "none";
@@ -217,8 +213,6 @@ export function TypingSimulator({
   };
 
   const resetLesson = useCallback(() => {
-    // Новая попытка — новая фраза (для курса «Предложения»)
-    setPhraseSeed((s) => s + 1);
     setCursorIndex(0);
     setSequenceIndex(0);
     setErrors(0);
@@ -675,41 +669,63 @@ export function TypingSimulator({
 
   return (
     <section className="flex flex-col gap-3">
-      {/* Верхняя панель: 3 режима модуля «Печать» + единая панель статусов */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-card px-3 py-2">
-        {/* Переключатель 3 режимов */}
-        <div
-          role="tablist"
-          aria-label="Режимы модуля Печать"
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-bg-elevated p-0.5"
-        >
-          {MODE_TABS.map(({ id, label, icon: Icon }) => {
-            const active = typingMode === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setShowFreeSpeedTest(false);
-                  setShowWarmup(false);
-                  setTypingMode(id);
-                }}
+      {/* Крупные карточки режимов: сразу видно, где что */}
+      <div
+        role="tablist"
+        aria-label="Режимы модуля Печать"
+        className="grid grid-cols-2 gap-2 lg:grid-cols-4"
+      >
+        {HUB_CARDS.map(({ id, label, hint, icon: Icon }) => {
+          const active =
+            id === "speed"
+              ? showFreeSpeedTest && typingMode !== "inspector"
+              : typingMode === id && (id === "inspector" || !showFreeSpeedTest);
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setShowWarmup(false);
+                if (id === "speed") {
+                  if (typingMode === "inspector") setTypingMode("touch");
+                  setShowFreeSpeedTest(true);
+                  return;
+                }
+                setShowFreeSpeedTest(false);
+                setTypingMode(id);
+              }}
+              className={cn(
+                "flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-colors",
+                active
+                  ? "border-accent bg-accent/10"
+                  : "border-border-subtle bg-bg-card hover:border-border-strong"
+              )}
+            >
+              <span
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-                  active
-                    ? "bg-bg-card font-semibold text-text-primary shadow-card"
-                    : "text-text-secondary hover:text-text-primary"
+                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+                  active ? "bg-accent text-white" : "bg-bg-elevated text-text-secondary"
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-base font-bold leading-tight text-text-primary">
+                  {label}
+                </span>
+                <span className="block text-sm leading-tight text-text-muted">
+                  {hint}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
+      {/* Строка настроек: раскладка, скорость, меню */}
+      <div className="flex flex-wrap items-center justify-end gap-2 px-1">
         {/* Единая компактная панель статусов */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {/* Переключатель RU / EN */}
@@ -745,25 +761,6 @@ export function TypingSimulator({
             <span className="rounded-md border border-warning/40 bg-warning/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-warning">
               CAPS
             </span>
-          )}
-
-          {typingMode !== "inspector" && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowWarmup(false);
-                setShowFreeSpeedTest((v) => !v);
-              }}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
-                showFreeSpeedTest
-                  ? "border-accent bg-accent text-white"
-                  : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
-              )}
-            >
-              <Gauge className="h-3.5 w-3.5" />
-              <span>{showFreeSpeedTest ? "К урокам" : "Проверить скорость"}</span>
-            </button>
           )}
 
           {typingMode !== "inspector" && !showFreeSpeedTest && (

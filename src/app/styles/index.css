@@ -498,6 +498,24 @@
   font-family: var(--font-sans);
 }
 
+/* Мягче и крупнее для всех: базовый текст 17px вместо 16px (всё в rem растёт вместе с ним),
+   а самые мелкие подписи (10–11px) не меньше 12px. Детские режимы задают свой размер ниже. */
+:root {
+  font-size: 106.25%;
+}
+:root:not([data-radius]) {
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+}
+[class*="text-[10px]"],
+[class*="text-[10.5px]"],
+[class*="text-[11px]"],
+[class*="text-[11.5px]"] {
+  font-size: 12px;
+}
+
 body {
   margin: 0;
   min-height: 100vh;

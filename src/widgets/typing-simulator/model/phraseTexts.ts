@@ -1,6 +1,5 @@
 /**
- * Тексты курса «Предложения». На каждую попытку берётся одна фраза из набора,
- * поэтому уровень можно проходить много раз и не заучивать текст наизусть.
+ * Настоящие фразы для теста скорости (режим «предложения»), сгруппированные по сложности.
  * Только символы, которые есть на обычной клавиатуре: без «ё», «—» и «ёлочек».
  */
 export interface PhrasePool {
@@ -138,9 +137,17 @@ export const PHRASE_POOLS: Record<string, PhrasePool> = {
   },
 };
 
-/** Фраза для попытки: seed — любое число, остаток от деления выбирает вариант. */
-export function pickPhrase(pool: string[], seed: number): string {
-  if (pool.length === 0) return "";
-  const idx = Math.abs(Math.floor(seed)) % pool.length;
-  return pool[idx];
-}
+/** Предложения для теста скорости: с заглавными буквами и знаками, как в обычном тексте. */
+const SENTENCE_LEVELS = [
+  "typ_phrase_sentence",
+  "typ_phrase_two",
+  "typ_phrase_punct",
+  "typ_phrase_long",
+  "typ_phrase_paragraph",
+  "typ_exam_phrases",
+];
+
+export const SPEED_SENTENCES: PhrasePool = {
+  ru: SENTENCE_LEVELS.flatMap((id) => PHRASE_POOLS[id].ru),
+  en: SENTENCE_LEVELS.flatMap((id) => PHRASE_POOLS[id].en),
+};

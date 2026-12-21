@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Clock, RefreshCw, Type } from "lucide-react";
+import { AlertTriangle, Clock, MessageSquareText, RefreshCw, Type } from "lucide-react";
 import {
   type AchievementItem,
   computeAchievements,
@@ -9,6 +9,7 @@ import {
 import { cn, soundSynth } from "@/shared/lib";
 import {
   generateSpeedTestText,
+  type SpeedTestContent,
   type SpeedTestFormat,
   type SpeedTestLang,
 } from "../model/wordBank";
@@ -48,28 +49,42 @@ const WORD_OPTIONS: (15 | 30 | 50)[] = [15, 30, 50];
 const SETTINGS_KEY = "bindlab-speedtest-settings";
 
 /** Последние выбранные язык и длина теста — чтобы не настраивать каждый раз заново. */
-function readSettings(): { lang: SpeedTestLang; format: SpeedTestFormat } {
-  const fallback = { lang: "RU" as SpeedTestLang, format: { type: "time", value: 30 } as SpeedTestFormat };
+interface SpeedSettings {
+  lang: SpeedTestLang;
+  format: SpeedTestFormat;
+  content: SpeedTestContent;
+}
+
+function readSettings(): SpeedSettings {
+  const fallback: SpeedSettings = {
+    lang: "RU",
+    format: { type: "time", value: 30 },
+    content: "words",
+  };
   try {
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as unknown;
     if (!raw || typeof raw !== "object") return fallback;
-    const r = raw as { lang?: unknown; type?: unknown; value?: unknown };
+    const r = raw as { lang?: unknown; type?: unknown; value?: unknown; content?: unknown };
     const lang: SpeedTestLang = r.lang === "EN" ? "EN" : "RU";
+    const content: SpeedTestContent = r.content === "sentences" ? "sentences" : "words";
     if (r.type === "time" && TIME_OPTIONS.includes(r.value as 15 | 30 | 60)) {
-      return { lang, format: { type: "time", value: r.value as 15 | 30 | 60 } };
+      return { lang, content, format: { type: "time", value: r.value as 15 | 30 | 60 } };
     }
     if (r.type === "words" && WORD_OPTIONS.includes(r.value as 15 | 30 | 50)) {
-      return { lang, format: { type: "words", value: r.value as 15 | 30 | 50 } };
+      return { lang, content, format: { type: "words", value: r.value as 15 | 30 | 50 } };
     }
-    return { ...fallback, lang };
+    return { ...fallback, lang, content };
   } catch {
     return fallback;
   }
 }
 
-function writeSettings(lang: SpeedTestLang, format: SpeedTestFormat): void {
+function writeSettings(lang: SpeedTestLang, format: SpeedTestFormat, content: SpeedTestContent): void {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ lang, type: format.type, value: format.value }));
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ lang, type: format.type, value: format.value, content })
+    );
   } catch {
     /* приватный режим */
   }
@@ -100,9 +115,14 @@ export function SpeedTestView() {
   const [initialSettings] = useState(readSettings);
   const [lang, setLang] = useState<SpeedTestLang>(initialSettings.lang);
   const [format, setFormat] = useState<SpeedTestFormat>(initialSettings.format);
+  const [content, setContent] = useState<SpeedTestContent>(initialSettings.content);
 
   const [targetText, setTargetText] = useState(() =>
-    generateSpeedTestText(initialSettings.lang, getInitialWordCount(initialSettings.format))
+    generateSpeedTestText(
+      initialSettings.lang,
+      getInitialWordCount(initialSettings.format),
+      initialSettings.content
+    )
   );
   const [typed, setTyped] = useState<string>("");
   const [isRunning, setIsRunning] = useState(false);
@@ -135,14 +155,18 @@ export function SpeedTestView() {
     statsRef.current = { totalKeystrokes, correctKeystrokes, mistakes };
   });
 
-  const modeKey = `${lang}-${format.type}-${format.value}`;
+  // Рекорды на предложениях хранятся отдельно: текст со знаками печатать медленнее
+  const modeKey =
+    content === "sentences"
+      ? `${lang}-sent-${format.type}-${format.value}`
+      : `${lang}-${format.type}-${format.value}`;
   const currentBest = speedTestRecords[modeKey];
 
   const resetRun = useCallback(
-    (nextLang = lang, nextFormat = format, regenerate = true) => {
+    (nextLang = lang, nextFormat = format, regenerate = true, nextContent = content) => {
       if (regenerate) {
         setTargetText(
-          generateSpeedTestText(nextLang, getInitialWordCount(nextFormat))
+          generateSpeedTestText(nextLang, getInitialWordCount(nextFormat), nextContent)
         );
       }
       setTyped("");
@@ -159,7 +183,7 @@ export function SpeedTestView() {
       lastKeyTimeRef.current = null;
       keyEventsRef.current = [];
     },
-    [lang, format]
+    [lang, format, content]
   );
 
   const finishRun = useCallback(
@@ -405,11 +429,16 @@ export function SpeedTestView() {
     }
   };
 
-  const applySettings = (nextLang: SpeedTestLang, nextFormat: SpeedTestFormat) => {
+  const applySettings = (
+    nextLang: SpeedTestLang,
+    nextFormat: SpeedTestFormat,
+    nextContent: SpeedTestContent = content
+  ) => {
     setLang(nextLang);
     setFormat(nextFormat);
-    writeSettings(nextLang, nextFormat);
-    resetRun(nextLang, nextFormat, true);
+    setContent(nextContent);
+    writeSettings(nextLang, nextFormat, nextContent);
+    resetRun(nextLang, nextFormat, true, nextContent);
   };
 
   const opt = (active: boolean) =>
@@ -435,20 +464,37 @@ export function SpeedTestView() {
           ))}
         </div>
         {divider}
+        <div role="group" aria-label="Что печатаем" className="flex">
+          <button
+            type="button"
+            onClick={(e) => { e.currentTarget.blur(); if (content !== "words") applySettings(lang, format, "words"); }}
+            className={opt(content === "words")}
+          >
+            <Type className="h-3.5 w-3.5" /> слова
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.currentTarget.blur(); if (content !== "sentences") applySettings(lang, format, "sentences"); }}
+            className={opt(content === "sentences")}
+          >
+            <MessageSquareText className="h-3.5 w-3.5" /> предложения
+          </button>
+        </div>
+        {divider}
         <div role="group" aria-label="Тест" className="flex">
           <button
             type="button"
             onClick={(e) => { e.currentTarget.blur(); if (format.type !== "time") applySettings(lang, { type: "time", value: 30 }); }}
             className={opt(format.type === "time")}
           >
-            <Clock className="h-3.5 w-3.5" /> время
+            <Clock className="h-3.5 w-3.5" /> на время
           </button>
           <button
             type="button"
             onClick={(e) => { e.currentTarget.blur(); if (format.type !== "words") applySettings(lang, { type: "words", value: 30 }); }}
             className={opt(format.type === "words")}
           >
-            <Type className="h-3.5 w-3.5" /> слова
+            <Type className="h-3.5 w-3.5" /> по словам
           </button>
         </div>
         {divider}

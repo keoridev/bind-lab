@@ -78,7 +78,7 @@ describe("упражнения печати", () => {
   });
 });
 
-describe("курс «Предложения»", () => {
+describe("предложения для теста скорости", () => {
   it("фразы набираются с клавиатуры: без ё, длинного тире и ёлочек", async () => {
     const { PHRASE_POOLS } = await import("./phraseTexts");
     for (const pool of Object.values(PHRASE_POOLS)) {
@@ -89,18 +89,19 @@ describe("курс «Предложения»", () => {
     }
   });
 
-  it("«Удобные слова» — только домашний ряд", async () => {
-    const { PHRASE_POOLS } = await import("./phraseTexts");
-    const pool = PHRASE_POOLS.typ_phrase_home;
-    for (const t of pool.ru) expect(t).toMatch(/^[фывапролджэ ]+$/);
-    for (const t of pool.en) expect(t).toMatch(/^[asdfghjkl ]+$/);
+  it("текст из предложений обрезается ровно до нужного числа слов", async () => {
+    const { generateSentenceText } = await import("./wordBank");
+    for (const n of [15, 30, 50, 140]) {
+      const ru = generateSentenceText("RU", n);
+      const en = generateSentenceText("EN", n);
+      expect(ru.split(" ")).toHaveLength(n);
+      expect(en.split(" ")).toHaveLength(n);
+      expect(ru).toMatch(/^[А-Я]/);
+    }
   });
 
-  it("сложность растёт: средняя длина фраз увеличивается по уровням", async () => {
-    const { PHRASE_POOLS } = await import("./phraseTexts");
-    const avg = (xs: string[]) => xs.reduce((s, x) => s + x.length, 0) / xs.length;
-    const order = ["typ_phrase_simple", "typ_phrase_sentence", "typ_phrase_two", "typ_phrase_paragraph"];
-    const lens = order.map((id) => avg(PHRASE_POOLS[id].ru));
-    for (let i = 1; i < lens.length; i += 1) expect(lens[i]).toBeGreaterThan(lens[i - 1]);
+  it("режим «слова» не изменился", async () => {
+    const { generateSpeedTestText } = await import("./wordBank");
+    expect(generateSpeedTestText("RU", 20).split(" ")).toHaveLength(20);
   });
 });
