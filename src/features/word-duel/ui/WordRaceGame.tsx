@@ -424,12 +424,17 @@ export function WordRaceGame() {
     setTotalKeystrokes((k) => k + 1);
 
     const isLastWord = wordIdx === words.length - 1;
+    const isCorrect = candidate === currentWord;
+    // Пробел после слова всегда ведёт дальше: с ошибкой слово пропускается без очков.
     const completed =
-      candidate === currentWord && (hasTrailingSpace || isLastWord);
+      (isCorrect && (hasTrailingSpace || isLastWord)) ||
+      (hasTrailingSpace && candidate.length > 0);
 
     if (completed) {
-      soundSynth.playKeyClick();
-      const nextCorrect = correctChars + currentWord.length + 1;
+      if (isCorrect) soundSynth.playKeyClick();
+      const nextCorrect = isCorrect
+        ? correctChars + currentWord.length + 1
+        : correctChars;
       const nextWordIdx = wordIdx + 1;
       const progress = Math.round((nextWordIdx / words.length) * 100);
       const elapsedMs = Math.max(
