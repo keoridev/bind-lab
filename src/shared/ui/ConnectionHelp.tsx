@@ -46,6 +46,7 @@ export function ConnectionHelp({ reason, onRetry }: ConnectionHelpProps) {
   }
 
   const info = diagnosis ? explainDiagnosis(diagnosis, reason) : null;
+  const usedUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "";
   return (
     <div role="alert" className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
       <div className="flex items-center gap-2 font-semibold text-text-primary">
@@ -58,6 +59,11 @@ export function ConnectionHelp({ reason, onRetry }: ConnectionHelpProps) {
             <li key={s}>{s}</li>
           ))}
         </ol>
+      )}
+      {info && (
+        <p className="text-[11px] text-text-muted">
+          Сайт сейчас использует адрес: <code className="font-mono break-all text-text-secondary">{usedUrl || "не задан"}</code>
+        </p>
       )}
       <button
         type="button"

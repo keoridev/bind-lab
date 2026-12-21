@@ -1,13 +1,26 @@
 export type SupabaseDiagnosis =
   | { kind: "not-configured" }
   | { kind: "unreachable" }
+  | { kind: "bad-url" }
   | { kind: "paused-or-down"; status: number }
   | { kind: "bad-key"; status: number }
   | { kind: "ok" };
 
 /** Что сказать человеку по результату проверки. Чистая функция — легко тестировать. */
-export function explainDiagnosis(d: SupabaseDiagnosis, realtimeReason?: string): { title: string; steps: string[] } {
+export function explainDiagnosis(
+  d: SupabaseDiagnosis,
+  realtimeReason?: string,
+): { title: string; steps: string[] } {
   switch (d.kind) {
+    case "bad-url":
+      return {
+        title: "Адрес Supabase записан неверно",
+        steps: [
+          "В Vercel: Settings → Environment Variables → VITE_SUPABASE_URL. Там должен быть адрес проекта вида https://abcdefghijklmnopqrst.supabase.co.",
+          "Возьми его в Supabase: Project Settings → API → Project URL. Это не ссылка на панель управления и не текст из .env.example (YOUR_PROJECT_REF).",
+          "Вставь без пробелов и нажми Redeploy.",
+        ],
+      };
     case "not-configured":
       return {
         title: "Сайт не знает ключи Supabase",
@@ -54,6 +67,11 @@ export function explainDiagnosis(d: SupabaseDiagnosis, realtimeReason?: string):
   }
 }
 
+/** Похоже ли значение на адрес проекта Supabase: https://<20 букв и цифр>.supabase.co */
+export function looksLikeSupabaseUrl(url: string): boolean {
+  return /^https:\/\/[a-z0-9]{15,}\.supabase\.(co|in|red)\/?$/.test(url.trim());
+}
+
 /** Быстрая проверка проекта: отвечает ли сервер и принимает ли он ключ. */
 export async function diagnoseSupabase(
   url: string | undefined,
@@ -69,6 +87,6 @@ export async function diagnoseSupabase(
     if (res.status >= 500) return { kind: "paused-or-down", status: res.status };
     return { kind: "ok" };
   } catch {
-    return { kind: "unreachable" };
+    return looksLikeSupabaseUrl(url) ? { kind: "unreachable" } : { kind: "bad-url" };
   }
 }
