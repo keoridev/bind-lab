@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { cn } from "@/shared/lib";
 import {
   applyOption,
@@ -85,9 +86,24 @@ function Scene({ state, count }: { state: FlexState; count: number }) {
         </span>
       </div>
 
+      {/* Наглядные оси Flexbox прямо над сценой */}
+      {isFlex && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-bg-primary/60 px-2.5 py-1.5 text-[11px]">
+          <span className="inline-flex items-center gap-1 font-semibold text-blue-400">
+            {row ? <ArrowRight className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" />}
+            Главная ось (justify-content)
+          </span>
+          <span className="text-text-faint">·</span>
+          <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+            {row ? <ArrowDown className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
+            Поперечная ось (align-items)
+          </span>
+        </div>
+      )}
+
       <div
         data-testid="flex-parent"
-        className="overflow-visible rounded-xl border-2 border-dashed p-3"
+        className="relative overflow-visible rounded-xl border-2 border-dashed p-3"
         style={{
           borderColor: BOX_COLORS.parent,
           background: "color-mix(in srgb, " + BOX_COLORS.parent + " 8%, transparent)",
@@ -99,7 +115,7 @@ function Scene({ state, count }: { state: FlexState; count: number }) {
           flexWrap: state.wrap,
           width: state.narrow ? 360 : "100%",
           maxWidth: "100%",
-          ...(isFlex && state.wrap === "nowrap" ? { height: row ? 190 : 420 } : { minHeight: isFlex ? (row ? 190 : 420) : 0 }),
+          ...(isFlex ? { minHeight: row ? 190 : count > 3 ? 560 : 420 } : { minHeight: 0 }),
           transition: "all .25s ease",
         }}
       >
@@ -111,7 +127,7 @@ function Scene({ state, count }: { state: FlexState; count: number }) {
 
       {axes ? (
         <p className="text-[12px] text-text-secondary" data-testid="flex-axes">
-          <b className="text-accent">Главная ось</b> {axes.main} · <b className="text-text-primary">поперечная ось</b>{" "}
+          <b className="text-accent-soft">Главная ось</b> {axes.main} · <b className="text-text-primary">поперечная ось</b>{" "}
           {axes.cross}
         </p>
       ) : (
@@ -149,7 +165,7 @@ export function FlexLesson() {
             className={cn(
               "cursor-pointer rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors",
               i === stepIndex
-                ? "border-accent bg-accent/15 text-accent"
+                ? "border-accent bg-accent text-white"
                 : "border-border-subtle text-text-secondary hover:text-text-primary",
             )}
           >

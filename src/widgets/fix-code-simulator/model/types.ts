@@ -99,6 +99,24 @@ export const CheckSchema = z.discriminatedUnion("type", [
     edge: z.enum(["left", "right"]),
     px: z.number().min(0),
   }),
+  /** У `selector` внутренний отступ padding со всех 4 сторон не меньше `px`. */
+  z.object({
+    type: z.literal("paddingAtLeast"),
+    selector: z.string().min(1),
+    px: z.number().min(0),
+  }),
+  /** У `selector` есть видимая рамка толщиной не меньше `px`. */
+  z.object({
+    type: z.literal("borderAtLeast"),
+    selector: z.string().min(1),
+    px: z.number().min(1),
+  }),
+  /** У `selector` задан нужный `box-sizing` (`border-box` или `content-box`). */
+  z.object({
+    type: z.literal("boxSizing"),
+    selector: z.string().min(1),
+    value: z.enum(["border-box", "content-box"]),
+  }),
 ]);
 
 export type Check = z.infer<typeof CheckSchema>;

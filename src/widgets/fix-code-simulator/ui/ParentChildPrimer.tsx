@@ -43,7 +43,7 @@ export function ParentChildPrimer({ embedded = false }: { embedded?: boolean }) 
         aria-expanded={open}
         className="flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-[13px] font-semibold text-text-primary"
       >
-        <Users className="h-4 w-4 text-accent" />
+        <Users className="h-4 w-4 text-accent-soft" />
         Что такое родитель, ребёнок и внук?
         <ChevronDown className={cn("ml-auto h-4 w-4 text-text-muted transition-transform", open && "rotate-180")} />
       </button>
