@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Bot,
   Check,
@@ -135,6 +135,10 @@ export function WordRaceGame() {
   const [totalKeystrokes, setTotalKeystrokes] = useState(0);
   const [correctChars, setCorrectChars] = useState(0);
   const [wrongInput, setWrongInput] = useState(false);
+  // Слова, пропущенные с ошибкой (Пробел на неверном слове) — подчёркиваем красным, как на Monkeytype
+  const [missedWords, setMissedWords] = useState<number[]>([]);
+  const [inputFocused, setInputFocused] = useState(true);
+  const raceTextRef = useRef<HTMLDivElement | null>(null);
 
   const presenceMeta = useCallback(
     (name: string): DuelPresenceMeta => ({
@@ -206,6 +210,7 @@ export function WordRaceGame() {
       setWordCount(config.wordCount);
       setWords(roundWords);
       setWordIdx(0);
+      setMissedWords([]);
       setTyped("");
       setTotalKeystrokes(0);
       setCorrectChars(0);
@@ -506,6 +511,7 @@ export function WordRaceGame() {
         nextWordIdx >= words.length ? Math.round(elapsedMs) : null;
 
       setCorrectChars(nextCorrect);
+      if (!isCorrect) setMissedWords((prev) => [...prev, wordIdx]);
       setWordIdx(nextWordIdx);
       setTyped("");
       setWrongInput(false);
@@ -573,7 +579,17 @@ export function WordRaceGame() {
     racersList.every((p) => p.finishedMs !== null);
 
   const activePack = getWordPack(packId);
-  const currentWord = words[wordIdx] ?? "";
+
+  // Прокрутка текста: строка с текущим словом держится второй сверху
+  useLayoutEffect(() => {
+    const box = raceTextRef.current;
+    if (!box) return;
+    const caret = box.querySelector<HTMLElement>("[data-race-caret]");
+    const line = parseFloat(getComputedStyle(box).lineHeight) || 0;
+    const shift =
+      caret && line > 0 ? Math.max(0, Math.floor(caret.offsetTop / line) - 1) * line : 0;
+    box.style.transform = `translateY(-${shift}px)`;
+  }, [wordIdx, words, phase]);
 
   const nameBlock = (
     <div className="flex flex-col gap-2.5">
@@ -1009,75 +1025,118 @@ export function WordRaceGame() {
           )}
 
           {phase === "playing" && !spectating && (
-            <div className="flex flex-col items-center gap-5 rounded-xl border border-border-subtle bg-bg-card p-6 sm:p-8">
+            <div className="relative flex flex-col items-center gap-5 rounded-xl border border-border-subtle bg-bg-card p-6 sm:p-8">
               <p className="text-base font-semibold text-text-secondary">
-                Печатай слово в рамке и жми Пробел
+                Печатай текст и жми Пробел после каждого слова
               </p>
-              <div className="flex max-w-[780px] flex-wrap items-center justify-center gap-x-4 gap-y-3 text-center font-mono text-2xl sm:text-3xl">
-                {words.map((word, idx) => {
-                  const done = idx < wordIdx;
-                  const current = idx === wordIdx;
-                  if (done) {
-                    return (
-                      <span key={`${word}-${idx}`} className="text-success/75">
-                        {word}
-                      </span>
-                    );
-                  }
-                  if (!current) {
-                    return (
-                      <span key={`${word}-${idx}`} className="text-text-faint">
-                        {word}
-                      </span>
-                    );
-                  }
-                  return (
-                    <span
-                      key={`${word}-${idx}`}
-                      className="rounded-lg bg-bg-elevated px-2.5 py-0.5 ring-1 ring-border-strong"
-                    >
-                      {word.split("").map((ch, cIdx) => {
-                        const typedCh = typed[cIdx];
-                        const status =
-                          typedCh === undefined
-                            ? "pending"
-                            : typedCh === ch
-                              ? "ok"
-                              : "err";
-                        return (
+
+              {/* Текст как на Monkeytype: крупный, сплошной, видно 3 строки, курсор — черта */}
+              <div
+                className="relative h-[4.8em] w-full max-w-[860px] cursor-text overflow-hidden font-mono text-[28px] leading-[1.6] select-none sm:text-[32px]"
+                onClick={() => inputRef.current?.focus()}
+              >
+                <div ref={raceTextRef} className="relative transition-transform duration-150">
+                  {words.map((word, idx) => {
+                    const key = `${word}-${idx}`;
+                    const space = idx < words.length - 1 ? " " : "";
+                    if (idx < wordIdx) {
+                      const missed = missedWords.includes(idx);
+                      return (
+                        <span key={key}>
                           <span
-                            key={cIdx}
                             className={cn(
-                              status === "ok" && "font-bold text-success",
-                              status === "err" && "text-error underline",
-                              status === "pending" && "text-text-primary",
+                              "whitespace-nowrap",
+                              missed
+                                ? "text-error underline decoration-error decoration-2 underline-offset-[6px]"
+                                : "text-text-primary"
                             )}
                           >
-                            {ch}
+                            {word}
                           </span>
-                        );
-                      })}
-                    </span>
-                  );
-                })}
+                          {space}
+                        </span>
+                      );
+                    }
+                    if (idx > wordIdx) {
+                      return (
+                        <span key={key}>
+                          <span className="whitespace-nowrap text-text-faint">{word}</span>
+                          {space}
+                        </span>
+                      );
+                    }
+                    // Текущее слово: буквы по одной, лишние набранные — красным
+                    const chars = [...word];
+                    const extra = typed.length > word.length ? typed.slice(word.length) : "";
+                    const caretAt = Math.min(typed.length, word.length + extra.length);
+                    const caret = (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute -left-[2px] top-[12%] h-[76%] w-[3px] animate-pulse rounded-full",
+                          wrongInput ? "bg-error" : "bg-accent"
+                        )}
+                      />
+                    );
+                    return (
+                      <span key={key}>
+                        <span data-race-caret="" className="relative whitespace-nowrap">
+                          {chars.map((ch, cIdx) => {
+                            const typedCh = typed[cIdx];
+                            return (
+                              <span
+                                key={cIdx}
+                                className={cn(
+                                  "relative",
+                                  typedCh === undefined
+                                    ? "text-text-faint"
+                                    : typedCh === ch
+                                      ? "text-text-primary"
+                                      : "text-error"
+                                )}
+                              >
+                                {cIdx === caretAt && caret}
+                                {ch}
+                              </span>
+                            );
+                          })}
+                          {[...extra].map((ch, eIdx) => (
+                            <span key={`x${eIdx}`} className="relative text-error/70">
+                              {word.length + eIdx === caretAt && caret}
+                              {ch}
+                            </span>
+                          ))}
+                          {caretAt >= word.length + extra.length && (
+                            <span className="relative inline-block w-0">{caret}</span>
+                          )}
+                        </span>
+                        {space}
+                      </span>
+                    );
+                  })}
+                </div>
+
+                {!inputFocused && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-bg-card/80 font-sans text-lg font-semibold text-text-primary backdrop-blur-[2px]">
+                    Нажми сюда, чтобы печатать
+                  </div>
+                )}
               </div>
 
+              {/* Поле ввода спрятано: печатаешь прямо «в текст», как на Monkeytype */}
               <input
                 ref={inputRef}
                 type="text"
                 autoFocus
                 spellCheck={false}
                 autoComplete="off"
+                autoCapitalize="off"
                 value={typed}
                 onChange={(e) => handleInputChange(e.target.value)}
-                placeholder={currentWord}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
                 aria-label="Поле ввода слова"
-                className={cn(
-                  "h-16 w-full max-w-[480px] rounded-xl border-2 bg-bg-elevated px-4 text-center font-mono text-2xl font-semibold text-text-primary focus:outline-none",
-                  wrongInput
-                    ? "border-error focus:border-error"
-                    : "border-border-strong focus:border-accent",
-                )}
+                className="pointer-events-none absolute h-px w-px opacity-0"
               />
             </div>
           )}

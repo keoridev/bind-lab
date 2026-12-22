@@ -157,7 +157,7 @@ export function TrainerHeader({
                   }}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
+                    "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-[13px] font-medium xl:px-1.5 min-[1400px]:px-2.5 transition-colors",
                     isActive
                       ? "font-semibold text-text-primary"
                       : "text-text-secondary hover:text-text-primary",
@@ -165,7 +165,7 @@ export function TrainerHeader({
                 >
                   <Icon
                     className={cn(
-                      "h-3.5 w-3.5",
+                      "hidden h-3.5 w-3.5 min-[1400px]:block",
                       isActive ? colors.text : "text-text-muted",
                     )}
                   />
@@ -199,7 +199,7 @@ export function TrainerHeader({
                   aria-current={isLabActive ? "page" : undefined}
                   title="Экспериментальный раздел"
                   className={cn(
-                    "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
+                    "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-[13px] font-medium xl:px-1.5 min-[1400px]:px-2.5 transition-colors",
                     isLabActive
                       ? "font-semibold text-text-primary"
                       : "text-text-secondary hover:text-text-primary",
@@ -207,14 +207,14 @@ export function TrainerHeader({
                 >
                   <FlaskConical
                     className={cn(
-                      "h-3.5 w-3.5",
+                      "hidden h-3.5 w-3.5 min-[1400px]:block",
                       isLabActive
                         ? "text-topic-fixcode-ink"
                         : "text-text-muted",
                     )}
                   />
                   <span>Тест</span>
-                  <span className="rounded-full border border-border-subtle bg-bg-elevated px-1.5 py-px font-mono text-[9px] font-semibold uppercase leading-none tracking-wider text-text-muted">
+                  <span className="hidden rounded-full border border-border-subtle bg-bg-elevated px-1.5 py-px font-mono min-[1400px]:inline text-[9px] font-semibold uppercase leading-none tracking-wider text-text-muted">
                     beta
                   </span>
                   {isLabActive && (
@@ -234,7 +234,7 @@ export function TrainerHeader({
               aria-current={isGamesPage ? "page" : undefined}
               title="Дуэль слов: играй с другом по коду или с ботом"
               className={cn(
-                "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors",
+                "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-[13px] font-medium xl:px-1.5 min-[1400px]:px-2.5 transition-colors",
                 isGamesPage
                   ? "font-semibold text-text-primary"
                   : "text-text-secondary hover:text-text-primary",
@@ -242,7 +242,7 @@ export function TrainerHeader({
             >
               <Gamepad2
                 className={cn(
-                  "h-3.5 w-3.5",
+                  "hidden h-3.5 w-3.5 min-[1400px]:block",
                   isGamesPage ? "text-accent-soft" : "text-text-muted",
                 )}
               />
@@ -344,7 +344,7 @@ export function TrainerHeader({
             )}
           >
             <Smile className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline">Дети</span>
+            <span className="hidden min-[1400px]:inline">Дети</span>
           </button>
 
           {/* Отдельная кнопка Настроек (темы, скругления, шрифт, звук) */}
@@ -390,7 +390,7 @@ export function TrainerHeader({
             ) : (
               <User className="h-3.5 w-3.5 text-text-secondary" />
             )}
-            <span className="hidden sm:inline">Профиль</span>
+            <span className="hidden min-[1400px]:inline">Профиль</span>
           </button>
         </div>
       </header>
