@@ -1,5 +1,5 @@
 export { cn } from "./cn";
-export { isNewYearSeason } from "./season";
+export { isNewYearSeason, useFestiveEffects } from "./season";
 export { soundSynth } from "./soundSynth";
 export {
   detectLayoutFromChar,

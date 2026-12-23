@@ -100,6 +100,7 @@ export function WordChainGame() {
   const [joinedAt] = useState<number>(() => Date.now());
   const connRef = useRef<ChainRoomConnection | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const turnRef = useRef<HTMLDivElement>(null);
 
   const [mode, setMode] = useState<ChainMode>(
     initialRoomParam || isSupabaseConfigured ? "online" : "local",
@@ -286,11 +287,18 @@ export function WordChainGame() {
     };
   }, []);
 
+  // Партия началась: показываем, чей ход (на телефоне экран остаётся прокрученным к кнопке)
+  useEffect(() => {
+    if (game.phase === "playing") {
+      turnRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [game.phase]);
+
   // Фокус в поле ввода при смене хода
   useEffect(() => {
     if (game.phase !== "playing") return;
     const id = window.setTimeout(() => {
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     }, 40);
     return () => window.clearTimeout(id);
   }, [game.phase, game.activePlayerIndex]);
@@ -895,6 +903,7 @@ export function WordChainGame() {
           {/* Крупная плашка: чей ход и кто начинал */}
           {game.phase === "playing" && (
             <div
+              ref={turnRef}
               role="status"
               aria-live="polite"
               className={cn(
@@ -914,7 +923,7 @@ export function WordChainGame() {
               <span
                 className={cn(
                   "text-base",
-                  myTurn ? "text-white/90" : "text-text-secondary",
+                  myTurn ? "text-white" : "text-text-secondary",
                 )}
               >
                 {mode !== "local" && !myTurn
@@ -925,7 +934,7 @@ export function WordChainGame() {
                 <span
                   className={cn(
                     "mt-1 rounded-full px-3 py-1 text-sm font-semibold",
-                    myTurn ? "bg-white/20" : "bg-accent/15 text-accent-soft",
+                    myTurn ? "bg-black/20" : "bg-accent/15 text-accent-soft",
                   )}
                 >
                   🎲 Первым ходит {activePlayer.name} — так выпал жребий
@@ -982,6 +991,7 @@ export function WordChainGame() {
                       <span className="w-20 text-text-secondary">Сердечки</span>
                       <div
                         className="flex items-center gap-1"
+                        role="img"
                         aria-label={`Сердечек: ${p.hearts} из ${MAX_HEARTS}`}
                       >
                         {Array.from({ length: MAX_HEARTS }).map((_, hIdx) => {
@@ -1065,7 +1075,6 @@ export function WordChainGame() {
                 <input
                   ref={inputRef}
                   type="text"
-                  autoFocus
                   disabled={!canControlCurrentTurn}
                   spellCheck={false}
                   autoComplete="off"
@@ -1079,7 +1088,7 @@ export function WordChainGame() {
                   className="h-14 w-full shrink-0 rounded-xl border-2 border-border-strong bg-bg-elevated px-4 tabular-nums text-xl font-semibold text-text-primary focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 />
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="submit"
                     disabled={!canControlCurrentTurn}
@@ -1094,7 +1103,7 @@ export function WordChainGame() {
                     disabled={!canControlCurrentTurn}
                     onClick={handleSkipTurn}
                     title="Пропустить слово и потерять 1 сердечко"
-                    className="inline-flex h-14 cursor-pointer items-center justify-center gap-1.5 rounded-xl border whitespace-nowrap border-border-subtle bg-bg-elevated px-4 text-sm font-semibold text-text-secondary transition-colors hover:border-error/60 hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-14 cursor-pointer items-center justify-center gap-1.5 rounded-xl border whitespace-nowrap border-border-subtle bg-bg-elevated px-3 sm:px-4 text-sm font-semibold text-text-secondary transition-colors hover:border-error/60 hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <SkipForward className="h-4 w-4" />
                     Пропустить (-1)

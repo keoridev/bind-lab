@@ -223,7 +223,7 @@ function TaskView({
                 </button>
               ))}
             </div>
-            <span className="text-[11px] text-text-faint">
+            <span className="hidden text-[11px] text-text-faint sm:inline">
               <kbd className="rounded border border-border-subtle bg-bg-elevated px-1 font-mono">
                 Ctrl
               </kbd>{" "}

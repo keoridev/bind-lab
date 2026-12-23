@@ -174,7 +174,7 @@ export function CodeTypingArea({
         )}
       </p>
 
-      <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm tabular-nums">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm tabular-nums">
         <Stat
           label="прогресс"
           value={`${state.pos}/${text.length} зн · строка ${line}/${total}`}
@@ -220,7 +220,7 @@ export function CodeTypingArea({
             </button>
           )}
         </span>
-      </dl>
+      </div>
     </div>
   );
 }
@@ -236,8 +236,8 @@ function Stat({
 }) {
   return (
     <div title={title} className="flex items-baseline gap-1.5">
-      <dt className="font-sans text-xs text-text-faint">{label}</dt>
-      <dd className="text-text-primary">{value}</dd>
+      <span className="font-sans text-xs text-text-faint">{label}</span>
+      <span className="text-text-primary">{value}</span>
     </div>
   );
 }

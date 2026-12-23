@@ -5,6 +5,7 @@ import { useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
 import { useLeaderboardAutoSync } from "@/features/leaderboard";
 import { BootLoader } from "@/shared/ui";
+import { FestiveLayer } from "@/widgets/festive-layer";
 
 export function App() {
   const initAuth = useAuthStore((s) => s.initAuth);
@@ -36,6 +37,7 @@ export function App() {
     <>
       <BootLoader />
       <AppProviders />
+      <FestiveLayer />
     </>
   );
 }

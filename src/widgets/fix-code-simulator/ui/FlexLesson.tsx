@@ -223,7 +223,7 @@ export function FlexLesson() {
             </div>
           )}
 
-          <pre className="overflow-x-auto rounded-lg bg-bg-primary/80 p-3 font-mono text-[12.5px] leading-relaxed text-text-primary" data-testid="flex-css">
+          <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-bg-primary/80 p-3 font-mono text-[12.5px] leading-relaxed text-text-primary" data-testid="flex-css">
             {css}
           </pre>
 

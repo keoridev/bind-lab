@@ -63,7 +63,7 @@ function BoxDiagram({ task }: { task: BoxTask }) {
     <div className="relative rounded-md p-5 pt-7" style={layer(COLORS.padding)}>
       <span
         className="absolute left-2 top-1 font-mono text-xs font-bold"
-        style={{ color: COLORS.padding }}
+        style={{ color: "var(--bl-text-primary)" }}
       >
         padding {padLabel}
       </span>
@@ -85,7 +85,7 @@ function BoxDiagram({ task }: { task: BoxTask }) {
     >
       <span
         className="absolute left-2 top-0.5 font-mono text-xs font-bold"
-        style={{ color: COLORS.border }}
+        style={{ color: "var(--bl-text-primary)" }}
       >
         border {b.border}
       </span>
@@ -104,7 +104,7 @@ function BoxDiagram({ task }: { task: BoxTask }) {
         >
           <span
             className="absolute left-2 top-1 font-mono text-xs font-bold"
-            style={{ color: COLORS.margin }}
+            style={{ color: "var(--bl-text-primary)" }}
           >
             margin {b.margin}
           </span>

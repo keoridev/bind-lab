@@ -9,6 +9,7 @@ import {
   Minimize2,
   RotateCcw,
   Smile,
+  Snowflake,
   Sparkles,
   Volume2,
   VolumeX,
@@ -19,6 +20,8 @@ import {
   cn,
   THEME_PRESETS,
   useAppearance,
+  isNewYearSeason,
+  useFestiveEffects,
   useKidsMode,
   type FontPreset,
   type RadiusPreset,
@@ -40,6 +43,7 @@ export function SettingsDrawer({
   docked = false,
 }: SettingsDrawerProps) {
   const { variant, setVariant } = useKidsMode();
+  const festive = useFestiveEffects();
   const examMode = useSessionStore((s) => s.examMode);
   const soundEnabled = useSessionStore((s) => s.soundEnabled);
   const mascotEnabled = useSessionStore((s) => s.mascotEnabled);
@@ -98,13 +102,13 @@ export function SettingsDrawer({
                   type="button"
                   onClick={() => setPalette(preset.id)}
                   className={cn(
-                    "flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors",
+                    "flex cursor-pointer items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-left text-xs transition-colors",
                     active
                       ? "border-text-primary bg-surface-hover font-semibold text-text-primary"
                       : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
                   )}
                 >
-                  <span className="flex min-w-0 items-center gap-2">
+                  <span className="flex min-w-0 items-center gap-1.5">
                     <span
                       aria-hidden="true"
                       className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-black/15"
@@ -304,6 +308,31 @@ export function SettingsDrawer({
                 {mascotEnabled ? "Вкл" : "Выкл"}
               </span>
             </button>
+
+            {isNewYearSeason() && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={festive.enabled}
+                onClick={festive.toggle}
+                className="flex w-full cursor-pointer items-center justify-between px-3 py-2.5 text-xs text-text-primary transition-colors hover:bg-surface-hover"
+              >
+                <span className="flex items-center gap-2">
+                  <Snowflake className="h-3.5 w-3.5 text-text-secondary" />
+                  Снег и Санта
+                </span>
+                <span
+                  className={cn(
+                    "rounded px-1.5 py-0.5 text-[10.5px] font-semibold",
+                    festive.enabled
+                      ? "bg-success/15 text-success"
+                      : "bg-bg-card text-text-muted"
+                  )}
+                >
+                  {festive.enabled ? "Вкл" : "Выкл"}
+                </span>
+              </button>
+            )}
 
             {onToggleFullscreen && (
               <button

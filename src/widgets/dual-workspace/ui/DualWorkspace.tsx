@@ -214,7 +214,7 @@ export function DualWorkspace({
     if (!selectionRequest) return;
     const el = editorRef.current;
     if (!el) return;
-    el.focus();
+    el.focus({ preventScroll: true });
     el.setSelectionRange(selectionRequest.start, selectionRequest.end);
   }, [selectionRequest]);
 

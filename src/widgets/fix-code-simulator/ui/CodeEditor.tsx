@@ -226,7 +226,6 @@ export function CodeEditor({
         onBlur={() => setPopup(null)}
         onClick={() => setPopup(null)}
         aria-autocomplete="list"
-        aria-expanded={popup !== null}
         aria-controls={popup ? "code-completions" : undefined}
         aria-activedescendant={popup ? `completion-${popup.index}` : undefined}
         className={cn(

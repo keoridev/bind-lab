@@ -167,6 +167,9 @@ export function TouchpadSimulator({
                   onSolved();
                 }
               }}
+              tabIndex={0}
+              role="region"
+              aria-label="Документ для прокрутки"
               className="h-[220px] overflow-y-auto rounded-xl border border-border-subtle bg-bg-card p-4 text-sm text-text-secondary"
             >
               <p className="mb-4 text-text-primary">

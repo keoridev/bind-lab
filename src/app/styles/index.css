@@ -671,10 +671,9 @@ body {
   --bl-warning: #ffc27a;
 }
 
-/* Гирлянда уровней: лампочка горит, когда уровень пройден */
+/* Гирлянда уровней: впереди — мигают, пройденные светят ровно */
 :root {
   --garland-wire: #35684f;
-  --garland-off: #c5d3ca;
   --garland-1: #f08a00;
   --garland-2: #d3222a;
   --garland-3: #1b8a4b;
@@ -682,7 +681,6 @@ body {
 }
 [data-theme="dark"] {
   --garland-wire: #5e7f6d;
-  --garland-off: #34493e;
   --garland-1: #ff9d2e;
   --garland-2: #ff5a55;
   --garland-3: #43cf7c;
@@ -690,7 +688,6 @@ body {
 }
 [data-palette="bw-light"] {
   --garland-wire: #000000;
-  --garland-off: #dddddd;
   --garland-1: #000000;
   --garland-2: #000000;
   --garland-3: #000000;
@@ -698,14 +695,93 @@ body {
 }
 [data-palette="bw-dark"] {
   --garland-wire: #888888;
-  --garland-off: #3a3a3a;
   --garland-1: #ffffff;
   --garland-2: #ffffff;
   --garland-3: #ffffff;
   --garland-4: #ffffff;
 }
 .garland-bulb {
-  transition: fill 500ms ease;
+  fill: var(--bulb);
+  animation: garland-twinkle 2.4s ease-in-out var(--twinkle-delay) infinite;
+}
+.garland-glow {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(40px, 220%);
+  height: 40px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--bulb) 55%, transparent), transparent);
+  animation: garland-twinkle 2.4s ease-in-out var(--twinkle-delay) infinite;
+}
+.garland-lit .garland-bulb,
+.garland-lit .garland-glow {
+  animation: none;
+}
+.garland-lit .garland-glow {
+  width: min(56px, 260%);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--bulb) 90%, transparent), transparent);
+}
+/* Чёрное свечение на белом выглядит как грязь */
+[data-palette="bw-light"] .garland-glow {
+  display: none;
+}
+@keyframes garland-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Снег и Санта поверх сайта */
+.festive-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+.festive-flake {
+  position: absolute;
+  top: -16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  /* Тонкий ободок, чтобы белая снежинка была видна и на белом */
+  box-shadow: 0 0 0 1px rgb(21 35 27 / 0.22);
+  opacity: 0.9;
+  transition: opacity 400ms ease;
+  animation: festive-fall linear infinite;
+}
+.festive-flake-red {
+  background: #d3222a;
+  box-shadow: none;
+}
+/* Пока печатаешь, снег почти не виден */
+.festive-quiet .festive-flake {
+  opacity: 0.12;
+}
+@keyframes festive-fall {
+  25% { transform: translate(14px, 27vh); }
+  50% { transform: translate(-6px, 54vh); }
+  75% { transform: translate(16px, 81vh); }
+  100% { transform: translate(0, 108vh); }
+}
+.festive-santa {
+  position: absolute;
+  left: 0;
+  top: 13vh;
+  width: clamp(150px, 17vw, 250px);
+  animation: festive-santa 11s linear both;
+}
+@keyframes festive-santa {
+  0% { transform: translate(-110%, 40px) rotate(-5deg); }
+  30% { transform: translate(24vw, 0) rotate(-2deg); }
+  55% { transform: translate(50vw, 26px) rotate(3deg); }
+  80% { transform: translate(77vw, 4px) rotate(-4deg); }
+  100% { transform: translate(105vw, -40px) rotate(-7deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .festive-layer {
+    display: none;
+  }
 }
 
 /* Заставка: лампочки с буквами загораются по очереди */

@@ -24,8 +24,8 @@ export const SCENE_SRCDOC = `<!doctype html><html><head><meta charset="utf-8">
 
 export const BOX_COLORS = {
   parent: "#2563eb",
-  child: "#16a34a",
-  grandchild: "#9ca3af",
+  child: "#15803d",
+  grandchild: "#6b7280",
 } as const;
 
 /** CSS подсветки: родитель — сплошная синяя рамка, прямые дети — зелёный пунктир, внуки — серые точки. */

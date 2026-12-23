@@ -306,6 +306,7 @@ export function MouseSimulator({
               {targetIdx < TARGET_POSITIONS.length && (
                 <button
                   type="button"
+                  aria-label="Мишень"
                   onClick={() => {
                     onStartTimer();
                     const next = targetIdx + 1;

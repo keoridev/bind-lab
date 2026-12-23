@@ -77,7 +77,7 @@ export function BoxModelLesson() {
                 style={{ padding: `${padding}px` }}
               >
                 {padding > 0 && (
-                  <span className="pointer-events-none absolute top-0.5 left-1.5 font-mono text-[9.5px] leading-none font-semibold text-success">
+                  <span className="pointer-events-none absolute top-0.5 left-1.5 font-mono text-[9.5px] leading-none font-semibold text-text-primary">
                     padding: {padding}px
                   </span>
                 )}
@@ -87,7 +87,7 @@ export function BoxModelLesson() {
                   <span className="text-xs font-bold text-text-primary">
                     Контент
                   </span>
-                  <span className="font-mono text-[10px] text-text-secondary">
+                  <span className="font-mono text-[10px] text-text-primary">
                     ширина текста: {innerContentWidth}px
                   </span>
                 </div>
