@@ -175,7 +175,7 @@ export function SandboxPage() {
   const [statusKind, setStatusKind] = useState<"idle" | "success" | "error">(
     "idle",
   );
-  const [statusText, setStatusText] = useState("Выполните задачу");
+  const [statusText, setStatusText] = useState("Выполни задачу");
   const [isIdleHint, setIsIdleHint] = useState(false);
   const transitionTimerRef = useRef<number | null>(null);
   const errorTimerRef = useRef<number | null>(null);
@@ -210,7 +210,7 @@ export function SandboxPage() {
   const handleResetLevel = useCallback(() => {
     setResetNonce((n) => n + 1);
     setStatusKind("idle");
-    setStatusText("Выполните задачу");
+    setStatusText("Выполни задачу");
   }, []);
 
   // Редирект на экран результатов, если курс полностью завершен
@@ -229,7 +229,7 @@ export function SandboxPage() {
     setStatusText(
       completedLevelIds.includes(currentLevel.id)
         ? "Уже пройдено, можно повторить"
-        : "Выполните задачу",
+        : "Выполни задачу",
     );
   }
 
@@ -325,7 +325,7 @@ export function SandboxPage() {
       }
       errorTimerRef.current = window.setTimeout(() => {
         setStatusKind("idle");
-        setStatusText("Выполните задачу");
+        setStatusText("Выполни задачу");
       }, 900);
     },
     [currentLevel, registerMistake],
@@ -337,7 +337,7 @@ export function SandboxPage() {
       virtualModifiers,
       onConsumeVirtualModifiers: clearVirtualModifiers,
       onContextMenuBlocked: () =>
-        handleMistake("Контекстное меню отключено. Используйте клавиатуру"),
+        handleMistake("Контекстное меню отключено. Используй клавиатуру"),
       onFullscreenChange: setFullscreenLocked,
     });
 

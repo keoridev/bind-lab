@@ -57,7 +57,7 @@ const MODIFIER_LABELS: Record<VirtualModifierKey, string> = {
 };
 
 /** Обычное состояние: говорить об этом ребёнку незачем, строку прячем. */
-const IDLE_STATUS = "Выполните задачу";
+const IDLE_STATUS = "Выполни задачу";
 
 export function TaskBanner({
   level,
@@ -586,7 +586,7 @@ export function TaskBanner({
                               }
                               title={
                                 isMod && !isFutureStep
-                                  ? `Кликните, чтобы зафиксировать ${token.label} на 8 сек.`
+                                  ? `Кликни, чтобы зафиксировать ${token.label} на 8 сек.`
                                   : undefined
                               }
                               state={state}

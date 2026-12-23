@@ -93,7 +93,7 @@ function resolveBaseMascotState(input: MascotInput): MascotState {
     if (combo >= 2) {
       return {
         mood: "happy",
-        phrase: `Класс! Комбо x${combo}, так держать!`,
+        phrase: `Класс! ${combo} подряд без ошибок!`,
       };
     }
     return {

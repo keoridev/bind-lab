@@ -32,3 +32,4 @@ export {
   type CalendarDay,
   type StreakStats,
 } from "./model/streak";
+export { getNextLesson, type NextLesson } from "./model/nextLesson";

@@ -262,7 +262,7 @@ export function useKeyboardEngine({
         });
       } else {
         toast.warning("Браузер не отдаёт системные клавиши", {
-          description: "Откройте тренажёр в Google Chrome или Microsoft Edge, или используйте варианты с Alt.",
+          description: "Открой тренажёр в Google Chrome или Microsoft Edge, или используй варианты с Alt.",
         });
       }
     } catch {

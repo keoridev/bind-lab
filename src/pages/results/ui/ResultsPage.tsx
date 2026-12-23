@@ -94,7 +94,7 @@ export function ResultsPage() {
             </div>
 
             <div className="rounded-xl border border-success/30 bg-success/8 p-4">
-              <span className="text-xs text-text-secondary">Макс. комбо</span>
+              <span className="text-xs text-text-secondary">Подряд без ошибок</span>
               <div className="mt-1 tabular-nums text-xl font-bold text-success">
                 x{maxCombo}
               </div>
@@ -103,7 +103,7 @@ export function ResultsPage() {
             <div className="rounded-xl border border-accent/25 bg-accent/8 p-4">
               <span className="text-xs text-text-secondary">Скорость печати</span>
               <div className="mt-1 tabular-nums text-xl font-bold text-accent-soft">
-                {avgTypingCpm} Зн/мин
+                {avgTypingCpm} букв/мин
               </div>
             </div>
 

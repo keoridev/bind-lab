@@ -103,7 +103,7 @@ export function SpeedResultCard({
         <SmallStat label="ровность темпа" value={`${consistency}%`} />
         <SmallStat
           label="рекорд"
-          value={currentBestCpm ? `${currentBestCpm} зн/мин` : "—"}
+          value={currentBestCpm ? `${currentBestCpm} букв/мин` : "—"}
           accent={isNewRecord}
         />
       </dl>

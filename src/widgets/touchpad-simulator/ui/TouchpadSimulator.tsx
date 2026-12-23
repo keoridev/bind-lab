@@ -18,7 +18,7 @@ export function TouchpadSimulator({
 }: TouchpadSimulatorProps) {
   const [activeFingers, setActiveFingers] = useState(0);
   const [padStatus, setPadStatus] = useState(
-    "Выполните жест на тачпаде в зоне справа"
+    "Выполни жест на тачпаде в зоне справа"
   );
   const [deltaText, setDeltaText] = useState("0, 0");
   const [zoom, setZoom] = useState(100);
@@ -59,7 +59,7 @@ export function TouchpadSimulator({
       setActiveFingers(0);
       setDeltaText("0, 0");
       setZoom(100);
-      setPadStatus("Выполните жест на тачпаде в зоне справа");
+      setPadStatus("Выполни жест на тачпаде в зоне справа");
       setActionHint("");
       setFolderOpened(false);
       setCtxOpen(false);
@@ -176,13 +176,13 @@ export function TouchpadSimulator({
               className="h-[220px] overflow-y-auto rounded-xl border border-border-subtle bg-bg-card p-4 text-sm text-text-secondary"
             >
               <p className="mb-4 text-text-primary">
-                Проведите двумя пальцами по тачпаду вниз, чтобы пролистать
+                Проведи двумя пальцами по тачпаду вниз, чтобы пролистать
                 документ.
               </p>
               <div className="flex h-[460px] flex-col justify-between text-xs text-text-muted">
                 <span>Строка 10: начало документа</span>
                 <span>Строка 20: середина текста</span>
-                <span>Строка 30: продолжайте скролл вниз</span>
+                <span>Строка 30: листай дальше вниз</span>
                 <div className="flex items-center justify-between rounded-lg border border-success/50 bg-success/10 px-3 py-2 text-success">
                   <span>Цель достигнута: конец документа</span>
                   <span className="tabular-nums">100%</span>
@@ -263,7 +263,7 @@ export function TouchpadSimulator({
             >
               <span>Папка: Проекты_2026</span>
               <span className="tabular-nums text-xs text-text-secondary">
-                Сделайте двойной тап
+                Коснись дважды
               </span>
             </div>
           )}
@@ -291,14 +291,14 @@ export function TouchpadSimulator({
                 onContextMenu={(e) => {
                   e.preventDefault();
                   onStartTimer();
-                  pulseFingers(2, "Тап двумя пальцами");
+                  pulseFingers(2, "Касание двумя пальцами");
                   setCtxOpen(true);
                 }}
                 className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-primary"
               >
                 <span>Файл: Отчет.pdf</span>
                 <span className="tabular-nums text-xs text-text-secondary">
-                  Тап 2 пальцами
+                  Коснись двумя пальцами
                 </span>
               </div>
 
@@ -345,7 +345,7 @@ export function TouchpadSimulator({
                 onAuxClick={(e) => {
                   if (e.button === 1) {
                     e.preventDefault();
-                    completeThreeFingerTap("Тап тремя пальцами (Средний клик)");
+                    completeThreeFingerTap("Касание тремя пальцами");
                   }
                 }}
                 onClick={(e) => {
@@ -360,7 +360,7 @@ export function TouchpadSimulator({
               >
                 <span>Ссылка: Документация API</span>
                 <span className="tabular-nums text-xs text-text-secondary">
-                  Тап 3 пальцами / Ctrl+клик
+                  Коснись тремя пальцами
                 </span>
               </div>
 
@@ -377,13 +377,13 @@ export function TouchpadSimulator({
                     Или нажми по ссылке <b className="text-text-primary">колёсиком мыши</b>.
                   </li>
                   <li>
-                    Тап тремя пальцами браузер может не увидеть: на многих ноутбуках его
+                    Касание тремя пальцами браузер может не увидеть: на многих ноутбуках его
                     перехватывает система (поиск, жесты окон). Это нормально.
                   </li>
                 </ol>
                 <button
                   type="button"
-                  onClick={() => completeThreeFingerTap("Тап тремя пальцами (показан вручную)")}
+                  onClick={() => completeThreeFingerTap("Касание тремя пальцами (показано вручную)")}
                   className="mt-3 cursor-pointer rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong"
                 >
                   Мой тачпад не отдаёт жест — засчитать тап тремя пальцами
@@ -404,7 +404,7 @@ export function TouchpadSimulator({
                   }}
                   className="flex cursor-grab items-center justify-between rounded-xl border border-border-subtle bg-bg-card px-4 py-3 text-sm text-text-primary active:cursor-grabbing"
                 >
-                  <span>Файл: Архив.zip (Перетащите меня)</span>
+                  <span>Файл: Архив.zip (Перетащи меня)</span>
                   <span className="tabular-nums text-xs text-text-secondary">
                     Удержание + движение
                   </span>
@@ -434,7 +434,7 @@ export function TouchpadSimulator({
               >
                 <span>Папка назначения: Готово</span>
                 <span className="tabular-nums text-xs">
-                  {dropped ? "Перемещено!" : "Бросьте файл сюда"}
+                  {dropped ? "Перемещено!" : "Брось файл сюда"}
                 </span>
               </div>
             </div>

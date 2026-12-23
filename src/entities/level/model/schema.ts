@@ -55,7 +55,7 @@ export const TopicLevelSchema = z.object({
    * "reduced" — подсвечен только палец, без нужной клавиши; "none" — без подсказок.
    */
   hintMode: z.enum(["reduced", "none"]).optional(),
-  /** Минимальная скорость (Зн/мин) для зачёта экзамена */
+  /** Минимальная скорость (букв/мин) для зачёта экзамена */
   minCpm: z.number().int().min(0).optional(),
 });
 

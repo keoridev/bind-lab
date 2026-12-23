@@ -245,7 +245,7 @@ export function DualWorkspace({
         src = "Ожидаемый результат в Блокноте:\nПривет World";
         break;
       case "np2":
-        src = "Нажмите Ctrl + A внутри правого Блокнота.";
+        src = "Нажми Ctrl + A внутри правого Блокнота.";
         ed =
           "Блокнот хранит текстовые заметки, списки и фрагменты кода.\nЧтобы скопировать весь файл целиком, не нужно тянуть мышку сверху вниз — достаточно нажать Ctrl + A.";
         break;
@@ -300,7 +300,7 @@ export function DualWorkspace({
         break;
       }
       case "np9":
-        src = "Оставьте только:\nКод работает идеально";
+        src = "Оставь только:\nКод работает идеально";
         ed = "Код работает идеально баг ошибка сбой";
         selStart = ed.length;
         selEnd = ed.length;
@@ -310,7 +310,7 @@ export function DualWorkspace({
         flagsRef.current.np8SecretWord = secret;
         dynExp = secret;
         src =
-          "Код начинается с SYS. Найдите его поиском (Ctrl + F, SYS, Enter), выделите до конца строки (Shift + End), скопируйте и оставьте в Блокноте только код.";
+          "Код начинается с SYS. Найди его поиском (Ctrl + F, SYS, Enter), выдели до конца строки (Shift + End), скопируй и оставь в Блокноте только код.";
         ed = `Журнал Блокнота #101: запуск модуля.\nЖурнал Блокнота #102: проверка памяти.\nЖурнал Блокнота #103: СЕКРЕТ: ${secret}\nЖурнал Блокнота #104: завершение.`;
         break;
       }
@@ -344,13 +344,13 @@ export function DualWorkspace({
       }
       case "np16":
         src =
-          "Допишите в конце номер упражнения 245 и сохраните файл: Ctrl + S.\nЗвёздочка * у имени файла значит «есть несохранённые изменения».";
+          "Допиши в конце номер упражнения 245 и сохрани файл: Ctrl + S.\nЗвёздочка * у имени файла значит «есть несохранённые изменения».";
         ed = "Домашнее задание по русскому языку\nУпражнение ";
         selStart = ed.length;
         selEnd = ed.length;
         break;
       case "np15":
-        src = "Оставьте только:\nГотово";
+        src = "Оставь только:\nГотово";
         ed = "Готово [удалить весь этот длинный хвост до конца строки]";
         selStart = 6;
         selEnd = 6;
@@ -1059,7 +1059,7 @@ export function DualWorkspace({
                     ? "bg-success/15 text-success"
                     : "bg-warning/15 text-warning"
                 )}
-                title="Сколько клавиш вы нажали. Уложитесь в цель — получите значок «Мастер»."
+                title="Сколько клавиш нажато. Уложись в цель — получи значок «Мастер»."
               >
                 <Zap className="h-3.5 w-3.5" aria-hidden="true" />
                 {isSolved && pressCount <= masterPresses
@@ -1235,7 +1235,7 @@ export function DualWorkspace({
             addLog("Вставлено (Ctrl+V)");
           }}
           onContextMenu={onContextMenuBlocked}
-          placeholder="Кликните сюда и работайте с клавиатуры..."
+          placeholder="Кликни сюда и работай с клавиатуры..."
           aria-label="Рабочий Блокнот"
           onScroll={(e) => {
             if (highlightRef.current) highlightRef.current.scrollTop = e.currentTarget.scrollTop;
@@ -1289,11 +1289,11 @@ export function DualWorkspace({
                 <kbd className="font-mono font-semibold text-text-primary">
                   Win + Пробел
                 </kbd>
-                : его забирает Windows. Нажмите{" "}
+                : его забирает Windows. Нажми{" "}
                 <kbd className="font-mono font-semibold text-text-primary">
                   Alt + Shift
                 </kbd>{" "}
-                или переключите язык на панели задач — тренажёр увидит смену
+                или переключи язык на панели задач — тренажёр увидит смену
                 по следующей набранной букве.
                 </span>
                 <span className="kids-only">

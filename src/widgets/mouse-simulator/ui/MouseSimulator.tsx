@@ -200,7 +200,7 @@ export function MouseSimulator({
               stroke={activePart === "rmb" ? "var(--bl-success)" : "var(--bl-border-strong)"}
               strokeWidth="1.5"
             />
-            {/* Колёсико (СКМ) */}
+            {/* Колёсико */}
             <rect
               x="39"
               y="18"
@@ -219,7 +219,7 @@ export function MouseSimulator({
               fontSize="8.5"
               fontWeight="700"
             >
-              ЛКМ
+              Л
             </text>
             <text
               x="64"
@@ -229,7 +229,7 @@ export function MouseSimulator({
               fontSize="8.5"
               fontWeight="700"
             >
-              ПКМ
+              П
             </text>
           </svg>
         </div>
@@ -244,11 +244,11 @@ export function MouseSimulator({
             )}
           >
             <div className="font-semibold text-text-primary">
-              Левая кнопка (ЛКМ)
+              Левая кнопка
             </div>
             <p className="mt-0.5 leading-snug">
-              Выбор, открытие (2x ЛКМ), выделение текста протягиванием (ЛКМ +
-              тянуть).
+              Один клик выбирает, двойной открывает. Зажми и веди, чтобы
+              выделить текст.
             </p>
           </div>
 
@@ -261,11 +261,10 @@ export function MouseSimulator({
             )}
           >
             <div className="font-semibold text-text-primary">
-              Правая кнопка (ПКМ)
+              Правая кнопка
             </div>
             <p className="mt-0.5 leading-snug">
-              Вызов контекстного меню действий: «Что можно сделать с этим
-              объектом?».
+              Открывает меню: что можно сделать с файлом или картинкой.
             </p>
           </div>
 
@@ -278,11 +277,11 @@ export function MouseSimulator({
             )}
           >
             <div className="font-semibold text-text-primary">
-              Колёсико (СКМ)
+              Колёсико
             </div>
             <p className="mt-0.5 leading-snug">
-              Прокрутка, открытие и закрытие вкладок кликом колёсика, масштаб
-              (Ctrl + Колёсико).
+              Крути, чтобы листать. Нажми, чтобы открыть или закрыть вкладку.
+              С Ctrl увеличивает.
             </p>
           </div>
         </div>
@@ -342,7 +341,7 @@ export function MouseSimulator({
                   onStartTimer();
                   setFolderSelected(true);
                   setHintText(
-                    "Папка выделена — сделайте быстрый двойной клик!"
+                    "Папка выделена — сделай быстрый двойной клик!"
                   );
                 }}
                 onDoubleClick={() => {
@@ -382,7 +381,7 @@ export function MouseSimulator({
                       : "border-accent/50 bg-accent/15 text-accent-pale"
                   )}
                 >
-                  Шаг 1: 2x ЛКМ по слову «алгоритм» {ms3WordDone ? "(Готово)" : ""}
+                  Шаг 1: два клика по слову «алгоритм» {ms3WordDone ? "(Готово)" : ""}
                 </span>
                 <span
                   className={cn(
@@ -394,7 +393,7 @@ export function MouseSimulator({
                         : "border-border-subtle bg-bg-card text-text-muted"
                   )}
                 >
-                  Шаг 2: 3x ЛКМ по абзацу
+                  Шаг 2: три клика по абзацу
                 </span>
               </div>
 
@@ -408,7 +407,7 @@ export function MouseSimulator({
                     if (sel === "алгоритм") {
                       setMs3WordDone(true);
                       setHintText(
-                        "Слово выделено! Теперь сделайте тройной клик по абзацу."
+                        "Слово выделено! Теперь сделай тройной клик по абзацу."
                       );
                     }
                   } else if (e.detail === 3 && ms3WordDone) {
@@ -444,7 +443,7 @@ export function MouseSimulator({
                     if (!isSolved) onSolved();
                   } else if (sel.trim() === "быстрый старт") {
                     setHintText(
-                      "Почти! Уберите лишний пробел в начале или конце выделения."
+                      "Почти! Убери лишний пробел в начале или конце выделения."
                     );
                   }
                 }}
@@ -478,7 +477,7 @@ export function MouseSimulator({
                     x: rect ? e.clientX - rect.left : 40,
                     y: rect ? e.clientY - rect.top : 60,
                   });
-                  setHintText("Выберите «Свойства» или «Переименовать»");
+                  setHintText("Выбери «Свойства» или «Переименовать»");
                 }}
                 className={cn(
                   "flex max-w-xs cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-sm transition-colors",
@@ -495,7 +494,7 @@ export function MouseSimulator({
                       : "report.txt"}
                   </span>
                 </div>
-                <span className="tabular-nums text-xs text-text-secondary">ПКМ</span>
+                <span className="tabular-nums text-xs text-text-secondary">правая кнопка</span>
               </div>
 
               {ctxMenuPos && (
@@ -545,19 +544,19 @@ export function MouseSimulator({
                 const box = e.currentTarget;
                 if (box.scrollTop + box.clientHeight >= box.scrollHeight - 24) {
                   setMs6ReachedBottom(true);
-                  setHintText("Конец ленты достигнут — нажмите «Готово»");
+                  setHintText("Конец ленты достигнут — нажми «Готово»");
                 }
               }}
               className="h-[220px] overflow-y-auto rounded-xl border border-border-subtle bg-bg-elevated p-4"
             >
               <div className="flex h-[540px] flex-col justify-between text-xs text-text-secondary">
-                <span>Запись #1 — прокрутите колёсико мыши вниз</span>
-                <span>Запись #2 — продолжайте крутить колёсико</span>
+                <span>Запись #1 — прокрути колёсико мыши вниз</span>
+                <span>Запись #2 — продолжай крутить колёсико</span>
                 <span>Запись #3 — середина ленты</span>
                 <span>Запись #4 — кнопка уже близко</span>
                 <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-bg-card p-3">
                   <span className="text-sm text-text-primary">
-                    Вы добрались до конца ленты!
+                    Лента закончилась!
                   </span>
                   <button
                     type="button"
@@ -612,7 +611,7 @@ export function MouseSimulator({
                     onClick={() => {
                       if (!done) {
                         setHintText(
-                          "Нажмите именно колёсиком мыши (СКМ) по ссылке!"
+                          "Нажми именно колёсиком по ссылке!"
                         );
                       }
                     }}
@@ -628,7 +627,7 @@ export function MouseSimulator({
                       <span>{link.title}</span>
                     </span>
                     <span className="tabular-nums text-xs">
-                      {done ? "Открыто в фоне" : "СКМ"}
+                      {done ? "Открыто" : "нажми колёсико"}
                     </span>
                   </div>
                 );
@@ -664,7 +663,7 @@ export function MouseSimulator({
                     }}
                     onClick={() =>
                       setHintText(
-                        "Нажмите именно колёсиком мыши (СКМ) по вкладке!"
+                        "Нажми именно колёсиком по вкладке!"
                       )
                     }
                     className="flex cursor-pointer items-center gap-2 rounded-t-lg border border-b-0 border-border-subtle bg-surface-hover px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary"
@@ -676,7 +675,7 @@ export function MouseSimulator({
               </div>
 
               <div className="p-5 text-sm text-text-secondary">
-                Нажмите{" "}
+                Нажми{" "}
                 <strong className="text-accent-soft">колёсиком мыши</strong> по
                 каждой из 3 рекламных вкладок, чтобы закрыть их.
               </div>

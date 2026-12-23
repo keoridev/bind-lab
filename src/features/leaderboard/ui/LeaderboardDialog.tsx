@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Trophy, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { ALL_TOPIC_KEYS, TOPIC_META, type TopicKey } from "@/entities/level";
+import { COURSE_TOPICS, LAB_TOPICS, TOPIC_META, type TopicKey } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
 import { isSupabaseConfigured } from "@/shared/api";
@@ -22,6 +22,8 @@ import {
   rankEntries,
   type LeaderboardEntry,
 } from "../model/leaderboard";
+
+const TOPICS: TopicKey[] = [...COURSE_TOPICS, ...LAB_TOPICS];
 
 interface LeaderboardDialogProps {
   initialTopic: TopicKey;
@@ -123,7 +125,7 @@ export function LeaderboardDialog({ initialTopic, onClose }: LeaderboardDialogPr
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="lb-title" className="text-base font-bold text-text-primary">
-              Лидерборд
+              Рейтинг
             </h2>
             <p className="text-[12px] text-text-secondary">
               Больше уровней — выше. Если уровней поровну, выше тот, кто быстрее.
@@ -141,7 +143,7 @@ export function LeaderboardDialog({ initialTopic, onClose }: LeaderboardDialogPr
         </div>
 
         <div className="flex flex-wrap gap-1 border-b border-border-subtle px-4 py-2" role="tablist" aria-label="Вкладка">
-          {ALL_TOPIC_KEYS.map((t) => (
+          {TOPICS.map((t) => (
             <button
               key={t}
               type="button"

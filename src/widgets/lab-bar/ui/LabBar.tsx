@@ -9,26 +9,26 @@ interface LabBarProps {
 
 const SECTIONS: { key: LabSection; label: string; icon: typeof Wrench }[] = [
   { key: "fixcode", label: "Почини код", icon: Wrench },
-  { key: "languages", label: "Код / Языки", icon: Code2 },
+  { key: "languages", label: "Печатай код", icon: Code2 },
 ];
 
-/** Верхняя панель вкладки «Тест»: пояснение и переключатель разделов лаборатории. */
+/** Верхняя панель вкладки «Код»: пояснение и переключатель разделов лаборатории. */
 export function LabBar({ section, onChange }: LabBarProps) {
   return (
     <div className="border-b border-border-subtle bg-bg-secondary/60 px-3 py-2.5 sm:px-4">
       <div className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="min-w-0">
-            <h1 className="text-lg font-bold text-text-primary">Тест</h1>
+            <h1 className="text-lg font-bold text-text-primary">Код</h1>
             <p className="text-sm text-text-muted">
-              Новые задания, которые мы ещё пробуем
+              Чини сломанные страницы и учись печатать код
             </p>
           </div>
         </div>
 
         <div
           role="tablist"
-          aria-label="Разделы лаборатории"
+          aria-label="Что делаем с кодом"
           className="inline-flex rounded-lg border border-border-subtle bg-bg-elevated p-0.5"
         >
           {SECTIONS.map(({ key, label, icon: Icon }) => {

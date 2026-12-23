@@ -44,7 +44,7 @@ export function CodeTypingArea({
   onFinish,
   onNext,
   onRestart,
-  idleHint = "Печатайте — отступы после Enter ставятся сами",
+  idleHint = "Печатай — отступы после Enter ставятся сами",
 }: CodeTypingAreaProps) {
   const [state, setState] = useState<TypingState>(() => initialState(text));
   const [now, setNow] = useState(0);
@@ -177,13 +177,13 @@ export function CodeTypingArea({
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm tabular-nums">
         <Stat
           label="прогресс"
-          value={`${state.pos}/${text.length} зн · строка ${line}/${total}`}
+          value={`${state.pos} из ${text.length}, строка ${line} из ${total}`}
         />
         <Stat label="точность" value={`${metrics.accuracy}%`} />
         <Stat label="время" value={fmtTime(metrics.activeMs)} />
         <Stat
           label="скорость"
-          value={metrics.cpm === null ? "—" : `${metrics.cpm} зн/мин`}
+          value={metrics.cpm === null ? "—" : `${metrics.cpm} знаков/мин`}
           title="Скорость считается после 20 символов и 3 секунд активного ввода"
         />
         {best && (
@@ -192,7 +192,7 @@ export function CodeTypingArea({
             рекорд:{" "}
             {best.cpm === null
               ? "точность " + best.accuracy + "%"
-              : `${best.cpm} зн/мин`}
+              : `${best.cpm} знаков/мин`}
           </span>
         )}
         <span className="ml-auto flex gap-2">

@@ -180,7 +180,7 @@ export function computeAchievements(input: {
     {
       id: "speed_150",
       title: "Быстрый набор",
-      desc: "Достигни скорости 150 Зн/мин",
+      desc: "Достигни скорости 150 букв/мин",
       icon: "gauge",
       unlocked: peakCpm >= 150,
       progressText: `${Math.min(peakCpm, 150)}/150`,

@@ -1009,7 +1009,7 @@ export function TypingSimulator({
                 <div className="inline-flex items-center gap-1.5 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   <span>
-                    Переключите раскладку на {layoutWarning} (Alt + Shift или Win
+                    Переключи раскладку на {layoutWarning} (Alt + Shift или Win
                     + Пробел)
                   </span>
                 </div>

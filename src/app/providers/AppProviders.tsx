@@ -1,10 +1,11 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
-import { SESSION_STORAGE_KEY } from "@/entities/session";
+import { SESSION_STORAGE_KEY, useSessionStore } from "@/entities/session";
 import { SystemKeyboardBridge } from "@/features/system-keyboard";
 import { NotFoundPage } from "@/pages/not-found";
 import { SandboxPage } from "@/pages/sandbox";
+import { StartPage } from "@/pages/start";
 import { ROUTES } from "@/shared/config";
 import { useTheme } from "@/shared/lib";
 import { PageLoader } from "@/shared/ui";
@@ -35,7 +36,7 @@ function RouteErrorFallback() {
     >
       <h1 className="text-xl font-semibold">Произошла ошибка интерфейса</h1>
       <p className="max-w-md text-sm text-text-secondary">
-        Попробуйте обновить страницу или сбросить сохранённый прогресс.
+        Попробуй обновить страницу или сбросить сохранённый прогресс.
       </p>
       <div className="flex gap-2">
         <button
@@ -61,15 +62,21 @@ function RouteErrorFallback() {
   );
 }
 
+/** Главная: сначала стартовый экран, после выбора урока — тренажёр. */
+function HomeRoute() {
+  const homeOpen = useSessionStore((s) => s.homeOpen);
+  return homeOpen ? <StartPage /> : <SandboxPage />;
+}
+
 const router = createBrowserRouter([
   {
     path: ROUTES.HOME,
-    element: <SandboxPage />,
+    element: <HomeRoute />,
     errorElement: <RouteErrorFallback />,
   },
   {
     path: ROUTES.SANDBOX,
-    element: <SandboxPage />,
+    element: <HomeRoute />,
     errorElement: <RouteErrorFallback />,
   },
   {

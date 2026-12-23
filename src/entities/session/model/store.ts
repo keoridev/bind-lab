@@ -7,6 +7,7 @@ import {
   LEVELS_BY_TOPIC,
   LabSectionSchema,
   COURSE_TOPICS,
+  UPCOMING_TOPICS,
   TOTAL_ALL_LEVELS,
   countMainCompleted,
   isLabTopic,
@@ -57,6 +58,8 @@ export interface SessionState {
   /** Раздел вкладки «Тест» (лаборатории), который открыт сейчас. */
   labSection: LabSection;
   typingMode: TypingHubMode;
+  /** Открыт стартовый экран; не сохраняется, закрывается с выбором раздела. */
+  homeOpen: boolean;
   topicIndices: Record<TopicKey, number>;
   completedLevelIds: string[];
   /** Даты занятий (YYYY-MM-DD) для расчёта стрика и календаря активности */
@@ -89,6 +92,9 @@ export interface SessionState {
   setLabSection: (section: LabSection) => void;
   setTypingMode: (mode: TypingHubMode) => void;
   goToLevel: (index: number) => void;
+  openHome: () => void;
+  /** Открыть конкретный урок (кнопка «Начать / Продолжить»). */
+  openLesson: (topic: TopicKey, index: number) => void;
   ensureTimer: () => void;
   stopTimer: () => void;
   addElapsedMs: (deltaMs: number) => void;
@@ -216,6 +222,25 @@ export function sanitizeTopicElapsed(raw: unknown): Partial<Record<TopicKey, num
   return out;
 }
 
+/** Урок уже открывали в этой вкладке: после F5 возвращаем в него, а не на стартовый экран. */
+const LESSON_OPENED_KEY = "bindlab-lesson-opened";
+
+function readLessonOpened(): boolean {
+  try {
+    return sessionStorage.getItem(LESSON_OPENED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markLessonOpened(): void {
+  try {
+    sessionStorage.setItem(LESSON_OPENED_KEY, "1");
+  } catch {
+    // без sessionStorage после F5 просто откроется стартовый экран
+  }
+}
+
 export function sanitizePersistedSession(raw: unknown): PersistedSession {
   if (!raw || typeof raw !== "object") return {};
   const state = {
@@ -223,7 +248,12 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
   };
   delete state.summaryVisible;
 
-  if (!state.activeTopic || !ALL_TOPIC_KEYS.includes(state.activeTopic)) {
+  // Раздел мог пропасть из меню (Windows, Браузер ещё не готовы) — возвращаем в «Печать»
+  if (
+    !state.activeTopic ||
+    !ALL_TOPIC_KEYS.includes(state.activeTopic) ||
+    UPCOMING_TOPICS.includes(state.activeTopic)
+  ) {
     state.activeTopic = "typing";
   }
 
@@ -276,6 +306,7 @@ export const useSessionStore = create<SessionState>()(
       activeTopic: "typing",
       labSection: "fixcode",
       typingMode: "keys",
+      homeOpen: !readLessonOpened(),
       topicIndices: { ...INITIAL_TOPIC_INDICES },
       completedLevelIds: [],
       activityDates: [],
@@ -303,8 +334,19 @@ export const useSessionStore = create<SessionState>()(
         set((state) => ({ keyStats: mergeKeyStats(state.keyStats, layout, batch) }));
       },
 
+      openHome: () => set({ homeOpen: true, timerRunning: false }),
+
+      openLesson: (topic, index) => {
+        const track = LEVELS_BY_TOPIC[topic][index]?.typingTrack;
+        if (track) set({ typingMode: track });
+        get().switchTopic(topic);
+        get().goToLevel(index);
+      },
+
       switchTopic: (topic) => {
+        markLessonOpened();
         set({
+          homeOpen: false,
           activeTopic: topic,
           timerRunning: false,
           levelHadMistake: false,

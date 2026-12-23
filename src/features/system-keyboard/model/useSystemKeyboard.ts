@@ -127,7 +127,7 @@ export function useCaptureStatusSync(): void {
         setStatus(status);
         if (status.emergencyReleased && previous.enabled && !status.enabled) {
           toast.info("Системный перехват выключен", {
-            description: "Вы удерживали Esc — клавиши снова работают как обычно.",
+            description: "Esc удерживали секунду, поэтому клавиши снова работают как обычно.",
           });
         }
       })

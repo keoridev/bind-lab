@@ -12,7 +12,7 @@ export interface CaptureDescription {
   hint: string;
 }
 
-export const EMERGENCY_HINT = "Выйти в любой момент: удерживайте Esc 1 секунду или нажмите «Выключить».";
+export const EMERGENCY_HINT = "Выйти в любой момент: удерживай Esc 1 секунду или нажми «Выключить».";
 
 /** Текст и цвет индикатора по статусу из Rust. */
 export function describeCapture(status: CaptureStatus): CaptureDescription {
@@ -37,7 +37,7 @@ export function describeCapture(status: CaptureStatus): CaptureDescription {
       tone: "off",
       switchLabel: "ВЫКЛ",
       label: status.emergencyReleased ? "Выключен через Esc" : "Выключен",
-      hint: "Win, Alt + Tab и Alt + F4 уходят в Windows. Включите, чтобы отрабатывать их в тренажёре.",
+      hint: "Win, Alt + Tab и Alt + F4 уходят в Windows. Включи, чтобы отрабатывать их в тренажёре.",
     };
   }
   if (!status.hookActive) {
@@ -45,7 +45,7 @@ export function describeCapture(status: CaptureStatus): CaptureDescription {
       tone: "error",
       switchLabel: "ВКЛ",
       label: "Хук не активен",
-      hint: "Режим включён, но Windows не подтвердила установку хука. Выключите и включите снова.",
+      hint: "Режим включён, но Windows не подтвердила установку хука. Выключи и включи снова.",
     };
   }
   if (!status.focused) {

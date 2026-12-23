@@ -234,7 +234,7 @@ export function SpeedTestView() {
           .map((a) => a.id)
       );
 
-      // Рекорд по-прежнему хранится в «зн/мин» и «слов/мин» (5 знаков = слово)
+      // Рекорд по-прежнему хранится в «букв/мин» и «слов/мин» (5 знаков = слово)
       const safeSec = Math.max(0.5, finalElapsedMs / 1000);
       const wpm = Math.round(stats.chars / 5 / (safeSec / 60));
       const cps = Number((stats.chars / safeSec).toFixed(1));
@@ -427,7 +427,7 @@ export function SpeedTestView() {
       : unit === "chars"
         ? showing.charsPerMin
         : showing.wordsPerMin;
-  const speedUnit = unit === "chars" ? "зн/мин" : "слов/мин";
+  const speedUnit = unit === "chars" ? "букв/мин" : "слов/мин";
   const remainingTimeSec =
     format.type === "time"
       ? Math.max(0, Math.ceil(format.value - elapsedMs / 1000))
@@ -529,7 +529,7 @@ export function SpeedTestView() {
         {divider}
         <div role="group" aria-label="Скорость в" className="flex">
           <button type="button" onClick={(e) => { e.currentTarget.blur(); changeUnit("chars"); }} className={opt(unit === "chars")}>
-            зн/мин
+            букв/мин
           </button>
           <button type="button" onClick={(e) => { e.currentTarget.blur(); changeUnit("words"); }} className={opt(unit === "words")}>
             слов/мин

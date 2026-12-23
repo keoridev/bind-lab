@@ -1,11 +1,9 @@
 import { useMemo, useState } from "react";
 import {
+  Code2,
   FileText,
-  FlaskConical,
   Flame,
   Gamepad2,
-  Globe,
-  LayoutGrid,
   Mouse,
   PanelLeft,
   Pause,
@@ -16,13 +14,12 @@ import {
   Trophy,
   Type,
   User,
-  Zap,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   TOPIC_META,
   LAB_TOPICS,
-  TOPIC_ORDER,
+  COURSE_TOPICS,
   isLabTopic,
 } from "@/entities/level";
 import { computeStreakStats, useSessionStore } from "@/entities/session";
@@ -51,8 +48,6 @@ function formatTimeMs(ms: number): string {
 const TOPIC_ICONS: Partial<Record<string, typeof FileText>> = {
   typing: Type,
   notepad: FileText,
-  windows: LayoutGrid,
-  browser: Globe,
   mouse: Mouse,
   touchpad: Touchpad,
 };
@@ -67,11 +62,15 @@ export function TrainerHeader({
   const location = useLocation();
   const isProfilePage = location.pathname === ROUTES.PROFILE;
   const isGamesPage = location.pathname === ROUTES.GAMES;
+  const homeOpen = useSessionStore((s) => s.homeOpen);
+  const openHome = useSessionStore((s) => s.openHome);
+  /** Открыт урок: только тогда подсвечиваем раздел в меню. */
+  const inLesson = !isProfilePage && !isGamesPage && !homeOpen;
 
   const { kidsMode, toggleKidsMode } = useKidsMode();
   const activeTopic = useSessionStore((s) => s.activeTopic);
   const isLabActive =
-    !kidsMode && !isProfilePage && !isGamesPage && isLabTopic(activeTopic);
+    !kidsMode && inLesson && isLabTopic(activeTopic);
   const topicElapsedMs = useSessionStore((s) => s.topicElapsedMs[activeTopic] ?? 0);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const timerRunning = useSessionStore((s) => s.timerRunning);
@@ -117,7 +116,11 @@ export function TrainerHeader({
 
           <button
             type="button"
-            onClick={() => navigate(ROUTES.HOME)}
+            onClick={() => {
+              openHome();
+              navigate(ROUTES.HOME);
+            }}
+            title="На главную"
             className="flex shrink-0 cursor-pointer items-center gap-2 pr-1 max-[1199px]:mr-auto"
           >
             <span className="text-xl font-extrabold tracking-tight text-text-primary">
@@ -132,12 +135,12 @@ export function TrainerHeader({
 
           <nav
             aria-label="Модули тренажёра"
-            className="order-last grid w-full grid-cols-4 gap-1 py-2 md:flex md:justify-between min-[1200px]:order-none min-[1200px]:w-auto min-[1200px]:justify-start min-[1200px]:gap-0.5 min-[1200px]:py-0"
+            className="order-last grid w-full grid-cols-3 gap-1 py-2 md:flex md:justify-between min-[1200px]:order-none min-[1200px]:w-auto min-[1200px]:justify-start min-[1200px]:gap-0.5 min-[1200px]:py-0"
           >
-            {TOPIC_ORDER.map((topicKey) => {
+            {COURSE_TOPICS.map((topicKey) => {
               const Icon = TOPIC_ICONS[topicKey] ?? FileText;
               const isActive =
-                !isProfilePage && !isGamesPage && topicKey === activeTopic;
+                inLesson && topicKey === activeTopic;
               return (
                 <button
                   key={topicKey}
@@ -179,7 +182,7 @@ export function TrainerHeader({
                     if (isProfilePage || isGamesPage) navigate(ROUTES.HOME);
                   }}
                   aria-current={isLabActive ? "page" : undefined}
-                  title="Экспериментальный раздел"
+                  title="Почини код и печать кода"
                   className={cn(
                     "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg text-[13px] font-bold sm:gap-1.5 sm:px-1.5 sm:text-sm transition-colors min-[1400px]:px-2.5",
                     isLabActive
@@ -187,7 +190,7 @@ export function TrainerHeader({
                       : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                   )}
                 >
-                  <FlaskConical
+                  <Code2
                     className={cn(
                       "h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5",
                       isLabActive
@@ -195,7 +198,7 @@ export function TrainerHeader({
                         : "text-text-muted",
                     )}
                   />
-                  <span>Тест</span>
+                  <span>Код</span>
                 </button>
               </>
             )}
@@ -205,7 +208,7 @@ export function TrainerHeader({
                 navigate(isGamesPage ? ROUTES.HOME : ROUTES.GAMES)
               }
               aria-current={isGamesPage ? "page" : undefined}
-              title="Дуэль слов: играй с другом по коду или с ботом"
+              title="Цепочка слов и гонка печати"
               className={cn(
                 "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg text-[13px] font-bold sm:gap-1.5 sm:px-1.5 sm:text-sm transition-colors min-[1400px]:px-2.5",
                 isGamesPage
@@ -226,20 +229,23 @@ export function TrainerHeader({
 
         {/* Правая часть: стрик, таймер, комбо | Настройки (темы/звук) + Профиль (/profile) */}
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => navigate(ROUTES.PROFILE)}
-            title="Серия дней подряд — открыть профиль"
-            className={cn(
-              "kids-stat hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 tabular-nums text-xs font-semibold tabular-nums transition-colors min-[1400px]:inline-flex",
-              streak.currentStreak > 0
-                ? "bg-warning/12 text-warning hover:bg-warning/20"
-                : "text-text-muted hover:bg-surface-hover hover:text-text-primary",
-            )}
-          >
-            <Flame className="h-3.5 w-3.5" />
-            <span>{streak.currentStreak}</span>
-          </button>
+          {combo > 0 && (
+            <div className="kids-stat hidden h-7 items-center rounded-md px-2 text-xs font-semibold tabular-nums text-success min-[1400px]:inline-flex">
+              Без ошибок: {combo}
+            </div>
+          )}
+
+          {streak.currentStreak > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.PROFILE)}
+              title="Сколько дней подряд ты занимаешься"
+              className="kids-stat hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-semibold tabular-nums text-warning transition-colors hover:bg-surface-hover min-[1400px]:inline-flex"
+            >
+              <Flame className="h-3.5 w-3.5" />
+              Дней подряд: {streak.currentStreak}
+            </button>
+          )}
 
           <button
             type="button"
@@ -271,23 +277,12 @@ export function TrainerHeader({
           <button
             type="button"
             onClick={() => setLeaderboardOpen(true)}
-            title="Лидерборд"
-            aria-label="Лидерборд"
+            title="Рейтинг"
+            aria-label="Рейтинг"
             className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-warning transition-colors hover:bg-warning/12"
           >
             <Trophy className="h-4 w-4" />
           </button>
-
-          <div
-            title="Текущая серия без ошибок"
-            className={cn(
-              "kids-stat hidden h-7 items-center gap-1 rounded-md px-2 tabular-nums text-xs font-semibold tabular-nums min-[1400px]:inline-flex",
-              combo > 0 ? "bg-success/12 text-success" : "text-text-muted",
-            )}
-          >
-            <Zap className="h-3.5 w-3.5" />
-            <span>x{combo}</span>
-          </div>
 
           <div
             aria-hidden="true"

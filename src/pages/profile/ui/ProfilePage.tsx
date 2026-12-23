@@ -146,7 +146,7 @@ export function ProfilePage() {
 
             <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
-                <span className="text-[11px] text-text-muted">Лучший стрик</span>
+                <span className="text-[11px] text-text-muted">Больше всего дней подряд</span>
                 <div className="mt-0.5 tabular-nums text-base font-bold text-text-primary">
                   {streak.bestStreak} дн.
                 </div>
@@ -210,7 +210,7 @@ export function ProfilePage() {
                 </div>
               </div>
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
-                <span className="text-[11px] text-text-muted">Макс. комбо</span>
+                <span className="text-[11px] text-text-muted">Подряд без ошибок</span>
                 <div className="mt-0.5 tabular-nums text-base font-bold text-text-primary">
                   x{maxCombo}
                 </div>

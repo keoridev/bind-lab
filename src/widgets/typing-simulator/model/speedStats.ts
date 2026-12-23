@@ -16,7 +16,7 @@ export interface SpeedStats {
 export interface SpeedTimelinePoint {
   /** Секунда от старта (1, 2, 3...) */
   second: number;
-  /** Мгновенная/интервальная скорость в зн/мин */
+  /** Мгновенная/интервальная скорость в букв/мин */
   cpm: number;
   /** Мгновенная/интервальная скорость в слов/мин */
   wpm: number;
@@ -256,7 +256,7 @@ export function computeRunAchievements(input: {
       title: "Рекордсмен",
       desc:
         delta && delta > 0
-          ? `+${delta} зн/мин к прошлому рекорду`
+          ? `+${delta} букв/мин к прошлому рекорду`
           : "Первый личный рекорд в этом режиме",
       tone: "warning",
     });
@@ -282,21 +282,21 @@ export function computeRunAchievements(input: {
     badges.push({
       id: "turbo",
       title: "Турбо-пальцы",
-      desc: "Скорость выше 350 зн/мин",
+      desc: "Скорость выше 350 букв/мин",
       tone: "accent",
     });
   } else if (stats.charsPerMin >= 250) {
     badges.push({
       id: "lightning",
       title: "Молния",
-      desc: "Скорость выше 250 зн/мин",
+      desc: "Скорость выше 250 букв/мин",
       tone: "accent",
     });
   } else if (stats.charsPerMin >= 150) {
     badges.push({
       id: "steady_fast",
       title: "Быстрый набор",
-      desc: "Скорость выше 150 зн/мин",
+      desc: "Скорость выше 150 букв/мин",
       tone: "accent",
     });
   }

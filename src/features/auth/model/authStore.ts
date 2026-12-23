@@ -91,7 +91,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!data.session) {
       set({
         loading: false,
-        error: "Проверьте почту и подтвердите регистрацию",
+        error: "Проверь почту и подтверди регистрацию",
       });
       return false;
     }

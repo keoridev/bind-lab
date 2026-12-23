@@ -1310,7 +1310,7 @@ export function WordChainGame() {
             </div>
           )}
 
-          {/* Экран завершения партии: «Вы проиграли» / «Вы выиграли своего друга!» + счёт по словам */}
+          {/* Экран завершения партии: победа или поражение + счёт по словам */}
           {game.phase === "finished" && (() => {
             const didViewerWin =
               mode !== "local" && game.winnerId === playerId;
@@ -1322,12 +1322,12 @@ export function WordChainGame() {
             const headline =
               mode === "online"
                 ? didViewerWin
-                  ? "Вы выиграли своего друга!"
-                  : "Вы проиграли!"
+                  ? "Победа! Друг проиграл"
+                  : "В этот раз не вышло"
                 : mode === "bot"
                   ? didViewerWin
-                    ? "Вы победили бота!"
-                    : "Вы проиграли!"
+                    ? "Победа! Бот проиграл"
+                    : "В этот раз не вышло"
                   : `Победил ${winnerPlayer?.name ?? "Игрок"}${
                       loserPlayer ? ` — ${loserPlayer.name} проиграл` : ""
                     }!`;
