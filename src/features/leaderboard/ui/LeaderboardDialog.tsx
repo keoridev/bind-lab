@@ -171,7 +171,7 @@ export function LeaderboardDialog({ initialTopic, onClose }: LeaderboardDialogPr
 
           {!isSupabaseConfigured ? (
             <p className="rounded-lg border border-border-subtle px-3 py-2.5 text-[13px] text-text-secondary">
-              Общий рейтинг появится, когда к приложению подключён Supabase. Пока считается только твоё время.
+              Общего рейтинга пока нет. Здесь виден только твой результат.
             </p>
           ) : !userId ? (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle px-3 py-2.5 text-[13px] text-text-secondary">

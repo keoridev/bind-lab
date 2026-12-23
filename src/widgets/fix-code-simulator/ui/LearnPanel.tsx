@@ -11,9 +11,10 @@ type Tab = "family" | "boxmodel" | "box" | "flex";
 
 function readClosed(): boolean {
   try {
-    return localStorage.getItem(KEY) === "1";
+    // По умолчанию свёрнута, чтобы редактор был виден сразу
+    return localStorage.getItem(KEY) !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -62,7 +63,7 @@ export function LearnPanel({ stageLabel }: { stageLabel?: string }) {
         className="flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-[13px] font-semibold text-text-primary"
       >
         <BookOpen className="h-4 w-4 text-accent-soft" />
-        Шпаргалка: родители, Box Model и Flexbox
+        Шпаргалка и задачки: родители, Box Model, Flexbox
         <ChevronDown
           className={cn(
             "ml-auto h-4 w-4 text-text-muted transition-transform",

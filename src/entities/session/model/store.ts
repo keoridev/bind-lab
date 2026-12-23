@@ -6,7 +6,7 @@ import {
   LEGACY_TYPING_IDS_V5,
   LEVELS_BY_TOPIC,
   LabSectionSchema,
-  TOPIC_ORDER,
+  COURSE_TOPICS,
   TOTAL_ALL_LEVELS,
   countMainCompleted,
   isLabTopic,
@@ -467,7 +467,7 @@ export const useSessionStore = create<SessionState>()(
           return { allCompleted: true };
         }
 
-        const nextTopic = TOPIC_ORDER.find((t) =>
+        const nextTopic = COURSE_TOPICS.find((t) =>
           LEVELS_BY_TOPIC[t].some((l) => !nextCompleted.includes(l.id))
         );
 

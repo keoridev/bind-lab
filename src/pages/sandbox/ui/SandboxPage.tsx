@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { LEVELS_BY_TOPIC, TOPIC_META, isLabTopic, useLevelContentVersion } from "@/entities/level";
+import { LEVELS_BY_TOPIC, TOPIC_META, isLabTopic, useLevelContentVersion, UPCOMING_TOPICS } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { KeycapMascot, resolveMascotState } from "@/features/mascot";
@@ -68,6 +68,25 @@ const TouchpadSimulator = lazy(() =>
 
 /** Через сколько секунд бездействия секундомер встаёт на паузу. */
 const IDLE_PAUSE_MS = 15_000;
+/** Левая панель с уровнями скрыта — запоминаем выбор между визитами. */
+const LEVELS_HIDDEN_KEY = "bindlab-levels-hidden";
+
+function readLevelsHidden(): boolean {
+  try {
+    return localStorage.getItem(LEVELS_HIDDEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeLevelsHidden(hidden: boolean): void {
+  try {
+    localStorage.setItem(LEVELS_HIDDEN_KEY, hidden ? "1" : "0");
+  } catch {
+    // без сохранения выбор живёт до перезагрузки
+  }
+}
+
 export function SandboxPage() {
   const navigate = useNavigate();
 
@@ -102,6 +121,12 @@ export function SandboxPage() {
   // Повышаем при «Сбросить»: модуль уровня монтируется заново и начинается с чистого состояния
   const [resetNonce, setResetNonce] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [levelsHidden, setLevelsHidden] = useState(readLevelsHidden);
+  const toggleLevels = () => {
+    setLevelsHidden(!levelsHidden);
+    writeLevelsHidden(!levelsHidden);
+  };
+  const [speedTestOpen, setSpeedTestOpen] = useState(false);
 
   const inLab = isLabTopic(activeTopic);
   // Уровни из админки пришли или поменялись — перерисовываем список и открытое задание
@@ -109,8 +134,11 @@ export function SandboxPage() {
   // «Код / Языки» — отдельный мини-эксперимент без уровней: сайдбар, баннер и прогресс скрыты
   const levelless = inLab && labSection === "languages";
   /** Разделы, которые пока не готовы: вместо уровней — мемная заглушка с маскотом. */
-  const underConstruction = !levelless && (activeTopic === "windows" || activeTopic === "browser");
+  const underConstruction = !levelless && UPCOMING_TOPICS.includes(activeTopic);
   const hideLevels = levelless || underConstruction;
+  /** Тест скорости открыт: задание урока к нему не относится, баннер прячем. */
+  const inSpeedTest =
+    speedTestOpen && activeTopic === "typing" && typingMode !== "inspector";
 
   const topicLevels = LEVELS_BY_TOPIC[activeTopic] ?? LEVELS_BY_TOPIC.typing;
   const rawIdx = topicIndices[activeTopic] ?? 0;
@@ -362,6 +390,9 @@ export function SandboxPage() {
       <div className="flex min-h-0 flex-1">
         {!hideLevels && (
           <LevelSidebar
+            collapsed={levelsHidden}
+            onToggleCollapsed={toggleLevels}
+            onSelectLevel={() => setSpeedTestOpen(false)}
             mobileOpen={mobileSidebarOpen}
             onCloseMobile={() => setMobileSidebarOpen(false)}
             footer={
@@ -400,6 +431,7 @@ export function SandboxPage() {
           )}
 
           {!hideLevels &&
+            !inSpeedTest &&
             !(activeTopic === "typing" && typingMode === "inspector") && (
               <TaskBanner
                 level={{ ...currentLevel, order: displayOrder }}
@@ -440,6 +472,8 @@ export function SandboxPage() {
                     isSolved={statusKind === "success"}
                     examMode={examMode}
                     pressedCodes={pressedCodes}
+                    speedTest={speedTestOpen}
+                    onSpeedTestChange={setSpeedTestOpen}
                     onStartTimer={ensureTimer}
                     onSolved={(stats) => {
                       recordTypingResult(

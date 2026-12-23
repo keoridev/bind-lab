@@ -36,16 +36,16 @@ export function BoxModelLesson() {
     <div className="flex flex-col gap-3 px-4 py-3">
       {/* Легенда слоёв коробки */}
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-400 ring-1 ring-amber-500/40">
+        <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-semibold text-warning ring-1 ring-amber-500/40">
           margin — внешний отступ
         </span>
-        <span className="rounded-full bg-yellow-500/20 px-2.5 py-0.5 font-semibold text-yellow-300 ring-1 ring-yellow-500/40">
+        <span className="rounded-full bg-yellow-500/20 px-2.5 py-0.5 font-semibold text-warning ring-1 ring-yellow-500/40">
           border — рамка
         </span>
-        <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-semibold text-emerald-400 ring-1 ring-emerald-500/40">
+        <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-semibold text-success ring-1 ring-emerald-500/40">
           padding — внутренний отступ
         </span>
-        <span className="rounded-full bg-blue-500/20 px-2.5 py-0.5 font-semibold text-blue-400 ring-1 ring-blue-500/40">
+        <span className="rounded-full bg-blue-500/20 px-2.5 py-0.5 font-semibold text-accent-soft ring-1 ring-blue-500/40">
           content — текст / картинка
         </span>
       </div>
@@ -55,10 +55,10 @@ export function BoxModelLesson() {
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border-subtle bg-bg-primary/60 p-4">
           {/* Слой Margin */}
           <div
-            className="relative flex items-center justify-center rounded-xl border border-dashed border-amber-500/70 bg-amber-500/10 transition-all duration-200"
+            className="relative mt-5 flex items-center justify-center rounded-xl border border-dashed border-amber-500/70 bg-amber-500/10 transition-all duration-200"
             style={{ padding: `${margin}px` }}
           >
-            <span className="pointer-events-none absolute top-1 left-2 font-mono text-[10px] font-semibold text-amber-400">
+            <span className="pointer-events-none absolute -top-5 left-1 whitespace-nowrap font-mono text-[10px] font-semibold text-warning">
               margin: {margin}px
             </span>
 
@@ -77,7 +77,7 @@ export function BoxModelLesson() {
                 style={{ padding: `${padding}px` }}
               >
                 {padding > 0 && (
-                  <span className="pointer-events-none absolute top-0.5 left-1.5 font-mono text-[9.5px] font-semibold text-emerald-300">
+                  <span className="pointer-events-none absolute top-0.5 left-1.5 font-mono text-[9.5px] leading-none font-semibold text-success">
                     padding: {padding}px
                   </span>
                 )}

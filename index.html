@@ -7,18 +7,18 @@
     <script>
       // Ставим тему и кастомизацию до отрисовки, чтобы не было мигания.
       (function () {
-        var theme = null;
+        // Новый облик: один раз показываем светлую тему всем, дальше — выбор пользователя.
         try {
-          var saved = localStorage.getItem("bindlab-theme");
-          if (saved === "light" || saved === "dark") theme = saved;
-        } catch (e) {}
-        if (!theme) {
-          try {
-            theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-          } catch (e) {
-            theme = "light";
+          if (localStorage.getItem("bindlab-look") !== "2") {
+            localStorage.removeItem("bindlab-theme");
+            localStorage.removeItem("bindlab-palette");
+            localStorage.setItem("bindlab-look", "2");
           }
-        }
+        } catch (e) {}
+        var theme = "light";
+        try {
+          if (localStorage.getItem("bindlab-theme") === "dark") theme = "dark";
+        } catch (e) {}
         document.documentElement.dataset.theme = theme;
         try {
           var kidsValue = localStorage.getItem("bindlab_kids_mode");

@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { Award, Check, HelpCircle, Keyboard, X } from "lucide-react";
+import { Award, Check, HelpCircle, Keyboard, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   LEVELS_BY_TOPIC,
   TOPIC_COLOR_CLASSES,
@@ -12,12 +12,19 @@ import { cn } from "@/shared/lib";
 interface LevelSidebarProps {
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  /** Панель скрыта на большом экране: остаётся узкая полоска с кнопкой. */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
+  onSelectLevel?: () => void;
   footer?: ReactNode;
 }
 
 export function LevelSidebar({
   mobileOpen = false,
   onCloseMobile,
+  collapsed = false,
+  onToggleCollapsed,
+  onSelectLevel,
   footer,
 }: LevelSidebarProps) {
   const activeTopic = useSessionStore((s) => s.activeTopic);
@@ -76,6 +83,7 @@ export function LevelSidebar({
 
   const handleSelect = (globalIdx: number) => {
     goToLevel(globalIdx);
+    onSelectLevel?.();
     onCloseMobile?.();
   };
 
@@ -130,7 +138,7 @@ export function LevelSidebar({
               aria-hidden="true"
               className={cn("h-2 w-2 shrink-0 rounded-full", topicColor.dot)}
             />
-            <span className="truncate text-xs font-semibold uppercase tracking-wider text-text-primary">
+            <span className="text-base font-bold leading-tight text-text-primary">
               {sidebarTitle}
             </span>
           </div>
@@ -139,6 +147,17 @@ export function LevelSidebar({
               <span className="font-mono text-xs text-text-muted">
                 {doneCount}/{visibleEntries.length}
               </span>
+            )}
+            {onToggleCollapsed && (
+              <button
+                type="button"
+                onClick={onToggleCollapsed}
+                aria-label="Скрыть список уровней"
+                title="Скрыть список уровней"
+                className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary lg:inline-flex"
+              >
+                <PanelLeftClose className="h-5 w-5" />
+              </button>
             )}
             {onCloseMobile && (
               <button
@@ -222,7 +241,7 @@ export function LevelSidebar({
                 >
                   {group.stage && (
                     <div className="mb-1 flex items-center justify-between gap-2 px-2 py-1">
-                      <span className="text-[11px] font-semibold text-text-primary">
+                      <span className="text-sm font-bold text-text-primary">
                         {group.stage}
                       </span>
                       <span
@@ -250,7 +269,7 @@ export function LevelSidebar({
                             onClick={() => handleSelect(globalIndex)}
                             aria-current={isCurrent ? "step" : undefined}
                             className={cn(
-                              "group flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] leading-snug transition-colors",
+                              "group flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm leading-snug transition-colors",
                               isCurrent
                                 ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-border-strong"
                                 : isDone
@@ -295,7 +314,7 @@ export function LevelSidebar({
                             onClick={() => handleSelect(globalIndex)}
                             aria-current={isCurrent ? "step" : undefined}
                             className={cn(
-                              "group flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] font-medium leading-snug transition-colors",
+                              "group flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-medium leading-snug transition-colors",
                               isCurrent
                                 ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-warning/60"
                                 : isDone
@@ -343,7 +362,7 @@ export function LevelSidebar({
                     onClick={() => handleSelect(globalIndex)}
                     aria-current={isCurrent ? "step" : undefined}
                     className={cn(
-                      "group flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] leading-snug transition-colors",
+                      "group flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm leading-snug transition-colors",
                       isCurrent
                         ? "bg-bg-card font-semibold text-text-primary shadow-card ring-1 ring-border-subtle"
                         : isDone
@@ -364,7 +383,7 @@ export function LevelSidebar({
                       {isDone ? (
                         <Check className="h-3 w-3 stroke-[2.5]" />
                       ) : (
-                        String(idx + 1).padStart(2, "0")
+                        idx + 1
                       )}
                     </span>
                     <span className="min-w-0 flex-1">{lvl.title}</span>
@@ -387,7 +406,28 @@ export function LevelSidebar({
 
   return (
     <>
-      <div className="hidden lg:flex lg:shrink-0">{sidebarContent}</div>
+      {collapsed ? (
+        <div className="hidden shrink-0 border-r border-border-subtle bg-bg-elevated p-2 lg:block">
+          <button
+            type="button"
+            data-timer-ignore
+            onClick={onToggleCollapsed}
+            aria-label="Показать список уровней"
+            title="Показать список уровней"
+            className="flex w-16 cursor-pointer flex-col items-center gap-1 rounded-xl py-2.5 text-sm font-bold text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+          >
+            <PanelLeftOpen className="h-6 w-6 text-accent-soft" />
+            Уровни
+            {!isTypingInspector && (
+              <span className="text-xs font-semibold text-text-muted">
+                {doneCount} из {visibleEntries.length}
+              </span>
+            )}
+          </button>
+        </div>
+      ) : (
+        <div className="hidden lg:flex lg:shrink-0">{sidebarContent}</div>
+      )}
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">

@@ -19,20 +19,9 @@ export function readStoredTheme(): Theme | null {
   }
 }
 
-function systemPrefersDark(): boolean {
-  try {
-    return (
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches
-    );
-  } catch {
-    return false;
-  }
-}
-
-/** Тема при запуске: выбор пользователя, иначе тема системы, иначе светлая. */
+/** Тема при запуске: выбор пользователя, иначе светлая — детям она понятнее. */
 export function getInitialTheme(): Theme {
-  return readStoredTheme() ?? (systemPrefersDark() ? "dark" : "light");
+  return readStoredTheme() ?? "light";
 }
 
 const listeners = new Set<() => void>();

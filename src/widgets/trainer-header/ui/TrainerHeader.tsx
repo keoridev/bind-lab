@@ -100,10 +100,10 @@ export function TrainerHeader({
     <>
       <header
         data-timer-ignore
-        className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-bg-card px-3 sm:px-4"
+        className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-b border-border-subtle bg-bg-card px-3 max-[1199px]:pt-2 sm:px-4 min-[1200px]:h-14 min-[1200px]:flex-nowrap"
       >
         {/* Левая часть: бренд + модули */}
-        <div className="flex min-w-0 items-center gap-3 overflow-x-auto">
+        <div className="contents min-w-0 items-center gap-3 min-[1200px]:flex">
           {onOpenLevels && (
             <button
               type="button"
@@ -119,27 +119,27 @@ export function TrainerHeader({
           <button
             type="button"
             onClick={() => navigate(ROUTES.HOME)}
-            className="flex shrink-0 cursor-pointer items-center gap-2 pr-1"
+            className="flex shrink-0 cursor-pointer items-center gap-2 pr-1 max-[1199px]:mr-auto"
           >
             <span
               aria-hidden="true"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border-strong border-b-2 bg-bg-elevated font-mono text-xs font-bold text-text-primary"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-sm font-extrabold text-white"
             >
               B
             </span>
-            <span className="text-sm font-bold tracking-tight text-text-primary">
+            <span className="text-lg font-extrabold text-text-primary">
               BindLab
             </span>
           </button>
 
           <div
             aria-hidden="true"
-            className="hidden h-4 w-px shrink-0 bg-border-subtle sm:block"
+            className="hidden h-4 w-px shrink-0 bg-border-subtle min-[1200px]:block"
           />
 
           <nav
             aria-label="Модули тренажёра"
-            className="flex h-12 items-stretch gap-1"
+            className="order-last grid w-full grid-cols-4 gap-1 py-2 md:flex md:justify-between min-[1200px]:order-none min-[1200px]:w-auto min-[1200px]:justify-start min-[1200px]:gap-0.5 min-[1200px]:py-0"
           >
             {TOPIC_ORDER.map((topicKey) => {
               const Icon = TOPIC_ICONS[topicKey] ?? FileText;
@@ -157,28 +157,19 @@ export function TrainerHeader({
                   }}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-[13px] font-medium xl:px-1.5 min-[1400px]:px-2.5 transition-colors",
+                    "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg text-[13px] font-bold sm:gap-1.5 sm:px-1.5 sm:text-sm transition-colors min-[1400px]:px-2.5",
                     isActive
-                      ? "font-semibold text-text-primary"
-                      : "text-text-secondary hover:text-text-primary",
+                      ? "bg-surface-hover text-text-primary"
+                      : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                   )}
                 >
                   <Icon
                     className={cn(
-                      "hidden h-3.5 w-3.5 min-[1400px]:block",
-                      isActive ? colors.text : "text-text-muted",
+                      "h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5",
+                      colors.text,
                     )}
                   />
                   <span>{TOPIC_META[topicKey].title}</span>
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full",
-                        colors.dot,
-                      )}
-                    />
-                  )}
                 </button>
               );
             })}
@@ -187,7 +178,7 @@ export function TrainerHeader({
               <>
                 <div
                   aria-hidden="true"
-                  className="mx-1 my-3.5 w-px shrink-0 bg-border-subtle"
+                  className="mx-1 my-2 hidden w-px shrink-0 bg-border-subtle min-[1200px]:block"
                 />
 
                 <button
@@ -199,30 +190,21 @@ export function TrainerHeader({
                   aria-current={isLabActive ? "page" : undefined}
                   title="Экспериментальный раздел"
                   className={cn(
-                    "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-[13px] font-medium xl:px-1.5 min-[1400px]:px-2.5 transition-colors",
+                    "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg text-[13px] font-bold sm:gap-1.5 sm:px-1.5 sm:text-sm transition-colors min-[1400px]:px-2.5",
                     isLabActive
-                      ? "font-semibold text-text-primary"
-                      : "text-text-secondary hover:text-text-primary",
+                      ? "bg-surface-hover text-text-primary"
+                      : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                   )}
                 >
                   <FlaskConical
                     className={cn(
-                      "hidden h-3.5 w-3.5 min-[1400px]:block",
+                      "h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5",
                       isLabActive
                         ? "text-topic-fixcode-ink"
                         : "text-text-muted",
                     )}
                   />
                   <span>Тест</span>
-                  <span className="hidden rounded-full border border-border-subtle bg-bg-elevated px-1.5 py-px font-mono min-[1400px]:inline text-[9px] font-semibold uppercase leading-none tracking-wider text-text-muted">
-                    beta
-                  </span>
-                  {isLabActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full bg-topic-fixcode"
-                    />
-                  )}
                 </button>
               </>
             )}
@@ -234,25 +216,19 @@ export function TrainerHeader({
               aria-current={isGamesPage ? "page" : undefined}
               title="Дуэль слов: играй с другом по коду или с ботом"
               className={cn(
-                "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-[13px] font-medium xl:px-1.5 min-[1400px]:px-2.5 transition-colors",
+                "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg text-[13px] font-bold sm:gap-1.5 sm:px-1.5 sm:text-sm transition-colors min-[1400px]:px-2.5",
                 isGamesPage
-                  ? "font-semibold text-text-primary"
-                  : "text-text-secondary hover:text-text-primary",
+                  ? "bg-surface-hover text-text-primary"
+                  : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
               )}
             >
               <Gamepad2
                 className={cn(
-                  "hidden h-3.5 w-3.5 min-[1400px]:block",
+                  "h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5",
                   isGamesPage ? "text-accent-soft" : "text-text-muted",
                 )}
               />
               <span>Игры</span>
-              {isGamesPage && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-t-full bg-accent"
-                />
-              )}
             </button>
           </nav>
         </div>
@@ -264,7 +240,7 @@ export function TrainerHeader({
             onClick={() => navigate(ROUTES.PROFILE)}
             title="Серия дней подряд — открыть профиль"
             className={cn(
-              "kids-stat hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums transition-colors sm:inline-flex",
+              "kids-stat hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums transition-colors min-[1400px]:inline-flex",
               streak.currentStreak > 0
                 ? "bg-warning/12 text-warning hover:bg-warning/20"
                 : "text-text-muted hover:bg-surface-hover hover:text-text-primary",
@@ -285,7 +261,7 @@ export function TrainerHeader({
             }
             aria-label={timerRunning ? "Пауза таймера" : "Таймер на паузе"}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-mono text-xs transition-colors",
+              "hidden h-7 items-center gap-1.5 rounded-md px-2 font-mono text-xs transition-colors sm:inline-flex",
               timerRunning
                 ? "cursor-pointer text-text-primary hover:bg-surface-hover"
                 : "cursor-default text-text-secondary",
@@ -314,7 +290,7 @@ export function TrainerHeader({
           <div
             title="Текущая серия без ошибок"
             className={cn(
-              "kids-stat hidden h-7 items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums md:inline-flex",
+              "kids-stat hidden h-7 items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums min-[1400px]:inline-flex",
               combo > 0 ? "bg-success/12 text-success" : "text-text-muted",
             )}
           >

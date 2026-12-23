@@ -165,7 +165,7 @@ export function SettingsDrawer({
               <div className="grid grid-cols-2 gap-1">
                 {(
                   [
-                    { id: "sans", label: "Inter" },
+                    { id: "sans", label: "Обычный" },
                     { id: "mono", label: "Mono" },
                   ] as const
                 ).map((item: { id: FontPreset; label: string }) => (

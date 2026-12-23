@@ -30,6 +30,14 @@ export const TOPIC_ORDER: TopicKey[] = [
 export const LAB_TOPICS: TopicKey[] = ["fixcode"];
 
 /** Все темы, о которых знает хранилище (основные и экспериментальные). */
+/** Разделы, которые ещё не готовы: вместо уровней там заглушка, в счёт курса они не входят. */
+export const UPCOMING_TOPICS: readonly TopicKey[] = ["windows", "browser"];
+
+/** Разделы, которые можно пройти сейчас, — из них складывается курс. */
+export const COURSE_TOPICS: TopicKey[] = TOPIC_ORDER.filter(
+  (t) => !UPCOMING_TOPICS.includes(t)
+);
+
 export const ALL_TOPIC_KEYS: TopicKey[] = [...TOPIC_ORDER, ...LAB_TOPICS];
 
 export function isLabTopic(topic: TopicKey): boolean {
@@ -1403,10 +1411,10 @@ export const LEVELS_BY_TOPIC: Record<TopicKey, TopicLevel[]> = {
 };
 
 const MAIN_LEVEL_IDS: ReadonlySet<string> = new Set(
-  TOPIC_ORDER.flatMap((topic) => LEVELS_BY_TOPIC[topic].map((l) => l.id))
+  COURSE_TOPICS.flatMap((topic) => LEVELS_BY_TOPIC[topic].map((l) => l.id))
 );
 
-/** Сколько уровней в основном курсе (без вкладки «Тест»). */
+/** Сколько уровней в основном курсе (без вкладки «Тест» и неготовых разделов). */
 export const TOTAL_ALL_LEVELS = MAIN_LEVEL_IDS.size;
 
 /** Сколько из пройденных уровней относится к основному курсу. */

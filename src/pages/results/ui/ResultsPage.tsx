@@ -4,8 +4,9 @@ import {
   LEVELS_BY_TOPIC,
   TOPIC_COLOR_CLASSES,
   TOPIC_META,
-  TOPIC_ORDER,
+  COURSE_TOPICS,
   TOTAL_ALL_LEVELS,
+  countMainCompleted,
 } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { ROUTES } from "@/shared/config";
@@ -33,7 +34,9 @@ export function ResultsPage() {
   const typingStats = useSessionStore((s) => s.typingStats);
   const resetAllProgress = useSessionStore((s) => s.resetAllProgress);
 
-  const avgSpeed = (elapsedMs / 1000 / TOTAL_ALL_LEVELS).toFixed(1);
+  const doneCount = countMainCompleted(completedLevelIds);
+  const finished = doneCount >= TOTAL_ALL_LEVELS;
+  const avgSpeed = (elapsedMs / 1000 / Math.max(1, doneCount)).toFixed(1);
   const avgTypingCpm =
     typingStats.totalTimeMs > 0
       ? Math.round(
@@ -66,16 +69,19 @@ export function ResultsPage() {
         <section className="rounded-xl border border-border-subtle bg-bg-card shadow-card">
           <div className="flex flex-col gap-5 p-6">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/12 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-success">
-              <Trophy className="h-3.5 w-3.5" />
-              Курс полностью пройден
-            </span>
-            <h2 className="mt-2.5 text-xl font-bold tracking-tight text-text-primary">
-              Итоговая статистика по {TOPIC_ORDER.length} модулям
-            </h2>
-            <p className="mt-1 text-sm text-text-secondary">
-              Вы освоили все {TOTAL_ALL_LEVELS} сценариев: Печать, Блокнот,
-              Windows, Браузер, Мышь и Тачпад.
+            {finished && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/12 px-2.5 py-0.5 text-sm font-semibold text-success">
+                <Trophy className="h-4 w-4" />
+                Курс пройден
+              </span>
+            )}
+            <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-text-primary">
+              {finished ? "Твои итоги" : "Курс ещё не пройден"}
+            </h1>
+            <p className="mt-1 text-base text-text-secondary">
+              {finished
+                ? `Ты прошёл все уровни: ${TOTAL_ALL_LEVELS} из ${TOTAL_ALL_LEVELS}.`
+                : `Готово уровней: ${doneCount} из ${TOTAL_ALL_LEVELS}. Продолжай, и здесь появятся итоги.`}
             </p>
           </div>
 
@@ -123,9 +129,9 @@ export function ResultsPage() {
             </div>
           </div>
 
-          {/* Прогресс по каждому из 6 модулей */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-            {TOPIC_ORDER.map((topicKey) => {
+          {/* Прогресс по разделам курса */}
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {COURSE_TOPICS.map((topicKey) => {
               const levels = LEVELS_BY_TOPIC[topicKey];
               const done = levels.filter((l) =>
                 completedLevelIds.includes(l.id)
@@ -165,11 +171,11 @@ export function ResultsPage() {
             })}
           </div>
 
-          {mistakesList.length === 0 ? (
+          {mistakesList.length === 0 ? finished && (
             <div className="flex items-center gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
-                Ошибок нет. Все {TOTAL_ALL_LEVELS} уровней пройдены идеально.
+                Ни одной ошибки за весь курс!
               </span>
             </div>
           ) : (
@@ -194,15 +200,26 @@ export function ResultsPage() {
           )}
 
           <div>
-            <Button
-              size="md"
-              variant="primary"
-              onClick={handleRestart}
-              startContent={<RotateCcw className="h-4 w-4" />}
-              className="bg-accent font-semibold text-white hover:bg-accent-hover"
-            >
-              Запустить новый раунд
-            </Button>
+            {finished ? (
+              <Button
+                size="lg"
+                variant="primary"
+                onClick={handleRestart}
+                startContent={<RotateCcw className="h-5 w-5" />}
+                className="font-bold"
+              >
+                Пройти курс заново
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                variant="primary"
+                onClick={() => navigate(ROUTES.HOME)}
+                className="font-bold"
+              >
+                Продолжить курс
+              </Button>
+            )}
           </div>
           </div>
         </section>

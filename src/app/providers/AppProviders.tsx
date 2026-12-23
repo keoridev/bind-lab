@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
 import { SESSION_STORAGE_KEY } from "@/entities/session";
 import { SystemKeyboardBridge } from "@/features/system-keyboard";
+import { NotFoundPage } from "@/pages/not-found";
 import { SandboxPage } from "@/pages/sandbox";
 import { ROUTES } from "@/shared/config";
 import { useTheme } from "@/shared/lib";
@@ -93,7 +94,7 @@ const router = createBrowserRouter([
   },
   {
     path: "*",
-    element: <SandboxPage />,
+    element: <NotFoundPage />,
     errorElement: <RouteErrorFallback />,
   },
 ]);

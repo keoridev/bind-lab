@@ -137,8 +137,6 @@ export function computeAchievements(input: {
   const notepadLevels = LEVELS_BY_TOPIC.notepad;
   const notepadDone = notepadLevels.filter((l) => doneSet.has(l.id)).length;
 
-  const windowsLevels = LEVELS_BY_TOPIC.windows;
-  const windowsDone = windowsLevels.filter((l) => doneSet.has(l.id)).length;
 
   const bestSpeedTestCpm = Object.values(speedTestRecords).reduce(
     (max, r) => Math.max(max, r.cpm),
@@ -202,14 +200,6 @@ export function computeAchievements(input: {
       icon: "file",
       unlocked: notepadLevels.length > 0 && notepadDone >= notepadLevels.length,
       progressText: `${notepadDone}/${notepadLevels.length}`,
-    },
-    {
-      id: "windows_master",
-      title: "Покоритель Windows",
-      desc: "Пройди все уровни симулятора Windows",
-      icon: "windows",
-      unlocked: windowsLevels.length > 0 && windowsDone >= windowsLevels.length,
-      progressText: `${windowsDone}/${windowsLevels.length}`,
     },
     {
       id: "all_course",

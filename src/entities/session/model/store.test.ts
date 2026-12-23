@@ -2,6 +2,7 @@ import { FIXCODE_DRAFTS_STORAGE_KEY } from "@/shared/config";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   LEVELS_BY_TOPIC,
+  COURSE_TOPICS,
   TOPIC_ORDER,
   TOTAL_ALL_LEVELS,
   countMainCompleted,
@@ -360,7 +361,7 @@ describe("модуль «Почини код» и старые сохранен�
     // в счётчик основного курса лабораторные уровни не попадают
     expect(countMainCompleted(clean.completedLevelIds ?? [])).toBe(1);
     expect(TOTAL_ALL_LEVELS).toBe(
-      TOPIC_ORDER.reduce((a, t) => a + LEVELS_BY_TOPIC[t].length, 0),
+      COURSE_TOPICS.reduce((a, t) => a + LEVELS_BY_TOPIC[t].length, 0),
     );
   });
 

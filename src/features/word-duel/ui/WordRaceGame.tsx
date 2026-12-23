@@ -136,7 +136,8 @@ export function WordRaceGame() {
   const [correctChars, setCorrectChars] = useState(0);
   const [wrongInput, setWrongInput] = useState(false);
   // Слова, пропущенные с ошибкой (Пробел на неверном слове) — подчёркиваем красным, как на Monkeytype
-  const [missedWords, setMissedWords] = useState<number[]>([]);
+  /** Нажали Пробел на слове с ошибкой: показываем, что его надо исправить. */
+  const [needsFix, setNeedsFix] = useState(false);
   const [inputFocused, setInputFocused] = useState(true);
   const raceTextRef = useRef<HTMLDivElement | null>(null);
 
@@ -210,7 +211,7 @@ export function WordRaceGame() {
       setWordCount(config.wordCount);
       setWords(roundWords);
       setWordIdx(0);
-      setMissedWords([]);
+      setNeedsFix(false);
       setTyped("");
       setTotalKeystrokes(0);
       setCorrectChars(0);
@@ -487,16 +488,12 @@ export function WordRaceGame() {
 
     const isLastWord = wordIdx === words.length - 1;
     const isCorrect = candidate === currentWord;
-    // Пробел после слова всегда ведёт дальше: с ошибкой слово пропускается без очков.
-    const completed =
-      (isCorrect && (hasTrailingSpace || isLastWord)) ||
-      (hasTrailingSpace && candidate.length > 0);
+    // Дальше ведёт только верное слово, иначе гонку можно выиграть, не печатая.
+    const completed = isCorrect && (hasTrailingSpace || isLastWord);
 
     if (completed) {
-      if (isCorrect) soundSynth.playKeyClick();
-      const nextCorrect = isCorrect
-        ? correctChars + currentWord.length + 1
-        : correctChars;
+      soundSynth.playKeyClick();
+      const nextCorrect = correctChars + currentWord.length + 1;
       const nextWordIdx = wordIdx + 1;
       const progress = Math.round((nextWordIdx / words.length) * 100);
       const elapsedMs = Math.max(300, performance.now() - startTimeRef.current);
@@ -511,10 +508,10 @@ export function WordRaceGame() {
         nextWordIdx >= words.length ? Math.round(elapsedMs) : null;
 
       setCorrectChars(nextCorrect);
-      if (!isCorrect) setMissedWords((prev) => [...prev, wordIdx]);
       setWordIdx(nextWordIdx);
       setTyped("");
       setWrongInput(false);
+      setNeedsFix(false);
 
       const selfUpdate: DuelPlayerState = {
         id: playerId,
@@ -535,6 +532,12 @@ export function WordRaceGame() {
       return;
     }
 
+    // Пробел на неверном слове не вставляем: просим исправить
+    if (hasTrailingSpace) {
+      setNeedsFix(candidate.length > 0);
+      return;
+    }
+    setNeedsFix(false);
     setTyped(rawValue);
     setWrongInput(!currentWord.startsWith(candidate));
   };
@@ -1026,8 +1029,16 @@ export function WordRaceGame() {
 
           {phase === "playing" && !spectating && (
             <div className="relative flex flex-col items-center gap-5 rounded-xl border border-border-subtle bg-bg-card p-6 sm:p-8">
-              <p className="text-base font-semibold text-text-secondary">
-                Печатай текст и жми Пробел после каждого слова
+              <p
+                role="status"
+                className={cn(
+                  "text-base font-semibold",
+                  needsFix || wrongInput ? "text-error" : "text-text-secondary"
+                )}
+              >
+                {needsFix || wrongInput
+                  ? "Ошибка! Сотри её клавишей Backspace"
+                  : "Печатай текст и жми Пробел после каждого слова"}
               </p>
 
               {/* Текст как на Monkeytype: крупный, сплошной, видно 3 строки, курсор — черта */}
@@ -1040,19 +1051,9 @@ export function WordRaceGame() {
                     const key = `${word}-${idx}`;
                     const space = idx < words.length - 1 ? " " : "";
                     if (idx < wordIdx) {
-                      const missed = missedWords.includes(idx);
                       return (
                         <span key={key}>
-                          <span
-                            className={cn(
-                              "whitespace-nowrap",
-                              missed
-                                ? "text-error underline decoration-error decoration-2 underline-offset-[6px]"
-                                : "text-text-primary"
-                            )}
-                          >
-                            {word}
-                          </span>
+                          <span className="whitespace-nowrap text-text-primary">{word}</span>
                           {space}
                         </span>
                       );

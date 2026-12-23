@@ -106,7 +106,7 @@ export function ProgressStrip() {
   return (
     <div
       data-timer-ignore
-      className="border-b border-border-subtle bg-bg-elevated/40 px-4 py-0.5 opacity-65 transition-opacity focus-within:opacity-100 hover:opacity-100 sm:px-5"
+      className="border-b border-border-subtle bg-bg-elevated/40 px-4 py-0.5 transition-opacity focus-within:opacity-100 hover:opacity-100 sm:px-5"
     >
       <div className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px]">
         <div className="flex flex-wrap items-center gap-2.5">

@@ -20,7 +20,7 @@ export interface ThemePreset {
   id: PaletteId;
   name: string;
   mode: Theme;
-  /** Атрибут data-palette на <html> (пусто для базовых ч/б shadcn-тем). */
+  /** Атрибут data-palette на <html> (пусто для базовых тем «День» и «Ночь»). */
   cssPalette: string;
   swatches: {
     bg: string;
@@ -33,17 +33,17 @@ export interface ThemePreset {
 export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: "mono-light",
-    name: "Shadcn Светлая",
+    name: "День",
     mode: "light",
     cssPalette: "",
-    swatches: { bg: "#fafafa", card: "#ffffff", accent: "#18181b", text: "#09090b" },
+    swatches: { bg: "#eaf3fc", card: "#ffffff", accent: "#1a62d6", text: "#12284a" },
   },
   {
     id: "mono-dark",
-    name: "Shadcn Тёмная",
+    name: "Ночь",
     mode: "dark",
     cssPalette: "",
-    swatches: { bg: "#09090b", card: "#161619", accent: "#52525b", text: "#fafafa" },
+    swatches: { bg: "#0f1c33", card: "#1a2c4c", accent: "#2f6fe0", text: "#f2f7ff" },
   },
   {
     id: "paper",

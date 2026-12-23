@@ -5,6 +5,7 @@ import {
   ALL_LEVELS,
   ALL_TOPIC_KEYS,
   LEVELS_BY_TOPIC,
+  COURSE_TOPICS,
   TOPIC_ORDER,
   TOTAL_ALL_LEVELS,
 } from "./levels";
@@ -29,7 +30,7 @@ describe("уровни", () => {
   });
 
   it("все темы непустые и сумма совпадает", () => {
-    const sum = TOPIC_ORDER.reduce((acc, t) => acc + LEVELS_BY_TOPIC[t].length, 0);
+    const sum = COURSE_TOPICS.reduce((acc, t) => acc + LEVELS_BY_TOPIC[t].length, 0);
     expect(sum).toBe(TOTAL_ALL_LEVELS);
     for (const t of TOPIC_ORDER) expect(LEVELS_BY_TOPIC[t].length).toBeGreaterThan(0);
   });

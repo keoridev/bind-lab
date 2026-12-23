@@ -107,6 +107,9 @@ interface ExamOutcome {
 }
 
 interface TypingSimulatorProps {
+  /** Открыт свободный тест скорости (уровень при этом не показывается). */
+  speedTest: boolean;
+  onSpeedTestChange: (open: boolean) => void;
   level: TopicLevel;
   isSolved: boolean;
   examMode: boolean;
@@ -149,12 +152,13 @@ export function TypingSimulator({
   examMode,
   onStartTimer,
   onSolved,
+  speedTest: showFreeSpeedTest,
+  onSpeedTestChange: setShowFreeSpeedTest,
 }: TypingSimulatorProps) {
   const typingMode = useSessionStore((s) => s.typingMode);
   const setTypingMode = useSessionStore((s) => s.setTypingMode);
 
   const recordKeyStats = useSessionStore((s) => s.recordKeyStats);
-  const [showFreeSpeedTest, setShowFreeSpeedTest] = useState(false);
   const [showWarmup, setShowWarmup] = useState(false);
   const [selectedLayout, setSelectedLayoutState] = useState<TypingLayout>(readLayoutPref);
   const setSelectedLayout = (layout: TypingLayout) => {
@@ -725,7 +729,8 @@ export function TypingSimulator({
         })}
       </div>
 
-      {/* Строка настроек: раскладка, скорость, меню */}
+      {/* Строка настроек: раскладка, скорость, меню. У теста скорости свой выбор языка */}
+      {!(showFreeSpeedTest && typingMode !== "inspector") && (
       <div className="flex flex-wrap items-center justify-end gap-2 px-1">
         {/* Единая компактная панель статусов */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -734,7 +739,6 @@ export function TypingSimulator({
             {(["RU", "EN"] as const).map((lang) => {
               const disabled =
                 typingMode !== "inspector" &&
-                !showFreeSpeedTest &&
                 Boolean(exercise.forcedLayout && exercise.forcedLayout !== lang);
               const active =
                 (typingMode === "inspector" ? selectedLayout : activeLayout) ===
@@ -764,7 +768,7 @@ export function TypingSimulator({
             </span>
           )}
 
-          {typingMode !== "inspector" && !showFreeSpeedTest && (
+          {typingMode !== "inspector" && (
             <>
               <span
                 className="inline-flex items-center gap-2 rounded-md bg-bg-elevated px-2 py-1 font-mono text-[11px] text-text-secondary tabular-nums"
@@ -788,6 +792,7 @@ export function TypingSimulator({
           )}
         </div>
       </div>
+      )}
 
       {/* Свободный тест скорости внутри вкладки «Слепая печать» */}
       {typingMode !== "inspector" && showFreeSpeedTest ? (

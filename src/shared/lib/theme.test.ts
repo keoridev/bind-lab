@@ -44,22 +44,14 @@ describe("readStoredTheme", () => {
 });
 
 describe("getInitialTheme", () => {
-  it("без выбора берёт тему системы", () => {
+  it("без выбора светлая, даже если система тёмная", () => {
     mockSystemDark(true);
+    expect(getInitialTheme()).toBe("light");
+  });
+
+  it("помнит выбор пользователя", () => {
+    localStorage.setItem(THEME_STORAGE_KEY, "dark");
     expect(getInitialTheme()).toBe("dark");
-    mockSystemDark(false);
-    expect(getInitialTheme()).toBe("light");
-  });
-
-  it("сохранённый выбор важнее системы", () => {
-    mockSystemDark(true);
-    localStorage.setItem(THEME_STORAGE_KEY, "light");
-    expect(getInitialTheme()).toBe("light");
-  });
-
-  it("светлая, если matchMedia недоступен", () => {
-    vi.stubGlobal("matchMedia", undefined);
-    expect(getInitialTheme()).toBe("light");
   });
 });
 

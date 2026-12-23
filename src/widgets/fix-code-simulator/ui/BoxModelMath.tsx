@@ -192,7 +192,7 @@ export function BoxModelMath() {
         </span>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <BoxDiagram task={task} />
 
         <div className="flex flex-col gap-3">
@@ -209,7 +209,7 @@ export function BoxModelMath() {
             {taskCss(task)}
           </pre>
 
-          <form onSubmit={check} className="flex gap-2">
+          <form onSubmit={check} className="flex flex-wrap gap-2">
             <input
               type="text"
               inputMode="numeric"
@@ -222,7 +222,7 @@ export function BoxModelMath() {
               placeholder="Ответ в px"
               aria-label="Ответ в пикселях"
               className={cn(
-                "h-12 min-w-0 flex-1 rounded-xl border-2 bg-bg-elevated px-4 font-mono text-xl font-bold text-text-primary focus:outline-none",
+                "h-12 w-32 min-w-0 flex-1 rounded-xl border-2 bg-bg-elevated px-4 font-mono text-xl font-bold text-text-primary focus:outline-none",
                 status === "wrong"
                   ? "border-error"
                   : status === "ok"

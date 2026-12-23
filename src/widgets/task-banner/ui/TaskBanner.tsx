@@ -622,7 +622,9 @@ export function TaskBanner({
             {activeVirtualLabels.join(" + ")} зажата — нажми вторую клавишу на
             клавиатуре
           </span>
-        ) : !showStepGuide ? (
+        ) : !showStepGuide &&
+          level.topic !== "mouse" &&
+          level.topic !== "touchpad" ? (
           <span
             data-kids-hide
             className="text-center text-[11px] text-text-muted"

@@ -827,8 +827,7 @@ export function DualWorkspace({
               </span>
             )}
           </div>
-          <PresetToolbar
-            showPresets={level.id === "np3"}
+          {level.id === "np3" && <PresetToolbar
             onLoadRandom={() => {
               const nextCode = generateCode();
               flagsRef.current.accessCode = nextCode;
@@ -842,11 +841,7 @@ export function DualWorkspace({
               );
               addLog("Заготовка с ошибками загружена");
             }}
-            onReset={() => {
-              setupLevel();
-              addLog("Поле сброшено");
-            }}
-          />
+          />}
         </div>
 
         {/* Живая сверка с образцом (подсветка совпадений, текущего символа и расхождений) */}

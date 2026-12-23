@@ -17,7 +17,7 @@ import {
   LEVELS_BY_TOPIC,
   TOPIC_COLOR_CLASSES,
   TOPIC_META,
-  TOPIC_ORDER,
+  COURSE_TOPICS,
   TOTAL_ALL_LEVELS,
   countMainCompleted,
 } from "@/entities/level";
@@ -219,7 +219,7 @@ export function ProfilePage() {
           </div>
         </div>
 
-        {/* Прогресс по всем 6 модулям */}
+        {/* Прогресс по разделам курса */}
         <section className="rounded-xl border border-border-subtle bg-bg-card p-4">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
@@ -230,8 +230,8 @@ export function ProfilePage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-            {TOPIC_ORDER.map((topicKey) => {
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {COURSE_TOPICS.map((topicKey) => {
               const levels = LEVELS_BY_TOPIC[topicKey];
               const done = levels.filter((l) =>
                 completedLevelIds.includes(l.id)
@@ -292,7 +292,7 @@ export function ProfilePage() {
                     "flex items-start gap-3 rounded-lg border p-3 transition-colors",
                     item.unlocked
                       ? "border-success/40 bg-success/[0.06]"
-                      : "border-border-subtle bg-bg-elevated/70 opacity-75"
+                      : "border-border-subtle bg-bg-elevated/70"
                   )}
                 >
                   <div

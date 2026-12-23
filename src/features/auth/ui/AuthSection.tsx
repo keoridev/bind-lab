@@ -24,11 +24,11 @@ export function AuthSection() {
       <div className="rounded-lg border border-border-subtle bg-bg-elevated p-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-text-primary">
           <CloudOff className="h-3.5 w-3.5 text-text-muted" />
-          <span>Гостевой режим (локально)</span>
+          <span>Ты играешь как гость</span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
-          Прогресс и тема сохраняются в браузере. Чтобы включить облачный
-          профиль, добавьте ключи Supabase в <code className="font-mono">.env.local</code>.
+          Твои успехи сохраняются на этом компьютере. Не очищай данные браузера,
+          чтобы их не потерять.
         </p>
       </div>
     );

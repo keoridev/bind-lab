@@ -1,15 +1,16 @@
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/nunito";
 @import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 @import "tw-animate-css";
 
 /*
  * Дизайн-токены BindLab.
- * Базовые темы (:root и [data-theme="dark"]) — строгий ч/б стиль в духе shadcn/ui.
+ * Базовые темы (:root — «День», [data-theme="dark"] — «Ночь») рассчитаны на детей:
+ * цветные разделы, округлый шрифт, кнопки как клавиши, контраст текста не ниже 4.5.
  * Дополнительные палитры задаются через [data-palette="..."] на <html>.
  */
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -64,47 +65,47 @@
 }
 
 /* ==========================================================================
-   1. SHADCN LIGHT (по умолчанию — чистый чёрно-белый минимализм)
+   1. ДЕНЬ (по умолчанию): ясное небо, белые карточки, у каждого раздела свой цвет
    ========================================================================== */
 :root {
   color-scheme: light;
-  --bl-bg-primary: #fafafa;
-  --bl-bg-elevated: #f4f4f5;
+  --bl-bg-primary: #eaf3fc;
+  --bl-bg-elevated: #f1f7fe;
   --bl-bg-card: #ffffff;
-  --bl-surface-hover: #ececee;
-  --bl-border-subtle: #e4e4e7;
-  --bl-border-strong: #c8c8cf;
-  --bl-text-primary: #09090b;
-  --bl-text-secondary: #52525b;
-  --bl-text-muted: #71717a;
-  --bl-text-faint: #a1a1aa;
-  --bl-accent: #18181b;
-  --bl-accent-hover: #27272a;
-  --bl-accent-soft: #18181b;
-  --bl-accent-pale: #27272a;
-  --bl-accent-faint: #09090b;
-  --bl-success: #15803d;
-  --bl-success-strong: #166534;
-  --bl-error: #dc2626;
-  --bl-warning: #b45309;
+  --bl-surface-hover: #dcebfa;
+  --bl-border-subtle: #cfe0f2;
+  --bl-border-strong: #9dbbdb;
+  --bl-text-primary: #12284a;
+  --bl-text-secondary: #3d5576;
+  --bl-text-muted: #4f6685;
+  --bl-text-faint: #566c8b;
+  --bl-accent: #1a62d6;
+  --bl-accent-hover: #1753b8;
+  --bl-accent-soft: #1753b8;
+  --bl-accent-pale: #14479e;
+  --bl-accent-faint: #12284a;
+  --bl-success: #157a3c;
+  --bl-success-strong: #0f6230;
+  --bl-error: #cf2230;
+  --bl-warning: #9a4b00;
   --bl-on-success: #ffffff;
 
-  /* Спокойные приглушённые маркеры модулей */
-  --bl-topic-typing: #18181b;
-  --bl-topic-notepad: #52525b;
-  --bl-topic-windows: #3f3f46;
-  --bl-topic-browser: #15803d;
-  --bl-topic-mouse: #b45309;
-  --bl-topic-touchpad: #3f3f46;
-  --bl-topic-fixcode: #52525b;
+  /* Цвет раздела: по нему ребёнок узнаёт, где находится */
+  --bl-topic-typing: #1a62d6;
+  --bl-topic-notepad: #0f6b3d;
+  --bl-topic-windows: #086a7f;
+  --bl-topic-browser: #7a4bd6;
+  --bl-topic-mouse: #b83c0a;
+  --bl-topic-touchpad: #b8236f;
+  --bl-topic-fixcode: #8a5a00;
 
-  --bl-topic-typing-ink: #18181b;
-  --bl-topic-notepad-ink: #3f3f46;
-  --bl-topic-windows-ink: #27272a;
-  --bl-topic-browser-ink: #15803d;
-  --bl-topic-mouse-ink: #b45309;
-  --bl-topic-touchpad-ink: #27272a;
-  --bl-topic-fixcode-ink: #3f3f46;
+  --bl-topic-typing-ink: #1a62d6;
+  --bl-topic-notepad-ink: #0f6b3d;
+  --bl-topic-windows-ink: #086a7f;
+  --bl-topic-browser-ink: #7a4bd6;
+  --bl-topic-mouse-ink: #b83c0a;
+  --bl-topic-touchpad-ink: #b8236f;
+  --bl-topic-fixcode-ink: #8a5a00;
 
   --bl-finger-lp: #dc2626;
   --bl-finger-lr: #ea580c;
@@ -116,50 +117,50 @@
   --bl-finger-rp: #db2777;
   --bl-finger-thumb: #71717a;
 
-  --bl-shadow-card: 0 1px 2px rgb(9 9 11 / 0.04);
+  --bl-shadow-card: 0 2px 0 #cfe0f2;
 }
 
 /* ==========================================================================
-   2. SHADCN DARK (чистый графитовый чёрно-белый, без синевы)
+   2. НОЧЬ: те же цвета разделов на глубоком синем
    ========================================================================== */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bl-bg-primary: #09090b;
-  --bl-bg-elevated: #111113;
-  --bl-bg-card: #161619;
-  --bl-surface-hover: #222227;
-  --bl-border-subtle: #27272a;
-  --bl-border-strong: #3f3f46;
-  --bl-text-primary: #fafafa;
-  --bl-text-secondary: #a1a1aa;
-  --bl-text-muted: #71717a;
-  --bl-text-faint: #52525b;
-  --bl-accent: #3f3f46;
-  --bl-accent-hover: #52525b;
-  --bl-accent-soft: #e4e4e7;
-  --bl-accent-pale: #f4f4f5;
-  --bl-accent-faint: #ffffff;
-  --bl-success: #4ade80;
-  --bl-success-strong: #22c55e;
-  --bl-error: #f87171;
-  --bl-warning: #fbbf24;
+  --bl-bg-primary: #0f1c33;
+  --bl-bg-elevated: #15243f;
+  --bl-bg-card: #1a2c4c;
+  --bl-surface-hover: #24395f;
+  --bl-border-subtle: #2c436c;
+  --bl-border-strong: #48638f;
+  --bl-text-primary: #f2f7ff;
+  --bl-text-secondary: #c0d0e8;
+  --bl-text-muted: #9fb3d1;
+  --bl-text-faint: #93a8c9;
+  --bl-accent: #2f6fe0;
+  --bl-accent-hover: #2560c8;
+  --bl-accent-soft: #8cb8ff;
+  --bl-accent-pale: #b3d0ff;
+  --bl-accent-faint: #e3eeff;
+  --bl-success: #5fdc93;
+  --bl-success-strong: #34c471;
+  --bl-error: #ff8f8f;
+  --bl-warning: #ffc65c;
   --bl-on-success: #052e16;
 
-  --bl-topic-typing: #e4e4e7;
-  --bl-topic-notepad: #d4d4d8;
-  --bl-topic-windows: #a1a1aa;
-  --bl-topic-browser: #4ade80;
-  --bl-topic-mouse: #fbbf24;
-  --bl-topic-touchpad: #d4d4d8;
-  --bl-topic-fixcode: #a1a1aa;
+  --bl-topic-typing: #8cb8ff;
+  --bl-topic-notepad: #5fdc93;
+  --bl-topic-windows: #5cd3e6;
+  --bl-topic-browser: #c3a6ff;
+  --bl-topic-mouse: #ffa477;
+  --bl-topic-touchpad: #ff9ccb;
+  --bl-topic-fixcode: #ffc65c;
 
-  --bl-topic-typing-ink: #e4e4e7;
-  --bl-topic-notepad-ink: #d4d4d8;
-  --bl-topic-windows-ink: #a1a1aa;
-  --bl-topic-browser-ink: #4ade80;
-  --bl-topic-mouse-ink: #fbbf24;
-  --bl-topic-touchpad-ink: #d4d4d8;
-  --bl-topic-fixcode-ink: #d4d4d8;
+  --bl-topic-typing-ink: #8cb8ff;
+  --bl-topic-notepad-ink: #5fdc93;
+  --bl-topic-windows-ink: #5cd3e6;
+  --bl-topic-browser-ink: #c3a6ff;
+  --bl-topic-mouse-ink: #ffa477;
+  --bl-topic-touchpad-ink: #ff9ccb;
+  --bl-topic-fixcode-ink: #ffc65c;
 
   --bl-finger-lp: #f87171;
   --bl-finger-lr: #fb923c;
@@ -171,7 +172,7 @@
   --bl-finger-rp: #f472b6;
   --bl-finger-thumb: #a1a1aa;
 
-  --bl-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --bl-shadow-card: 0 2px 0 #0a1528;
 }
 
 /* ==========================================================================
@@ -548,75 +549,37 @@ body {
   will-change: transform, box-shadow;
 }
 
-/* Анимации загрузочного экрана BootLoader */
-@keyframes bl-boot-deck-in {
-  0% {
-    opacity: 0;
-    transform: perspective(900px) rotateX(24deg) translateY(24px) scale(0.94);
-  }
-  100% {
-    opacity: 1;
-    transform: perspective(900px) rotateX(10deg) translateY(0) scale(1);
-  }
+/* Кнопки действия — как клавиши: снизу толстое ребро, при нажатии клавиша уходит вниз */
+button.bg-accent:not(:disabled) {
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--bl-accent) 68%, black);
+}
+button.bg-accent:not(:disabled):active {
+  box-shadow: 0 0 0 transparent;
+  translate: 0 3px;
 }
 
-@keyframes bl-boot-deck-launch {
-  0% {
-    transform: perspective(900px) rotateX(10deg) scale(1);
-  }
-  45% {
-    transform: perspective(900px) rotateX(0deg) scale(1.03);
-  }
-  100% {
-    transform: perspective(900px) rotateX(0deg) scale(1.08);
-    opacity: 0;
-  }
+/* Заставка: клавиши выпрыгивают по очереди, пробел здоровается */
+.boot-key {
+  color: #12284a;
+  background: var(--boot-key);
+  border-radius: 0.9rem;
+  box-shadow: 0 7px 0 color-mix(in oklab, var(--boot-key) 72%, #12284a);
+  animation: boot-key-in 520ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
-
-@keyframes bl-key-ripple {
-  0% {
-    opacity: 0.7;
-    transform: scale(0.75);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.75);
-  }
+@keyframes boot-key-in {
+  from { opacity: 0; transform: translateY(70px) scale(0.6) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
 }
-
-@keyframes bl-cursor-blink {
-  0%, 49% {
-    opacity: 1;
-  }
-  50%, 100% {
-    opacity: 0;
-  }
+.boot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: boot-blink 260ms ease-in-out 1350ms;
 }
-
-.bl-boot-grid {
-  background-image: radial-gradient(
-    color-mix(in oklab, var(--bl-text-primary) 12%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse 68% 62% at 50% 50%, black 30%, transparent 100%);
+@keyframes boot-blink {
+  50% { transform: scaleY(0.1); }
 }
-
-.bl-boot-deck {
-  animation: bl-boot-deck-in 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  transform-style: preserve-3d;
-}
-
-.bl-boot-deck-launch {
-  animation: bl-boot-deck-launch 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.bl-key-ripple {
-  animation: bl-key-ripple 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.bl-cursor-blink {
-  animation: bl-cursor-blink 800ms steps(1) infinite;
+.boot-hello {
+  animation: boot-key-in 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 1050ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -639,41 +602,41 @@ body {
   color-scheme: light;
   font-size: 117%;
 
-  --bl-bg-primary: #f6f8fc;
-  --bl-bg-elevated: #eef2fb;
+  --bl-bg-primary: #eaf3fc;
+  --bl-bg-elevated: #f1f7fe;
   --bl-bg-card: #ffffff;
-  --bl-surface-hover: #e6ecf8;
-  --bl-border-subtle: #dfe6f3;
-  --bl-border-strong: #c3cfe6;
-  --bl-text-primary: #1e2a44;
-  --bl-text-secondary: #4a5878;
-  --bl-text-muted: #6b7896;
-  --bl-text-faint: #94a0ba;
-  --bl-accent: #2563eb;
-  --bl-accent-hover: #1d4ed8;
-  --bl-accent-soft: #1d4ed8;
-  --bl-accent-pale: #1e40af;
-  --bl-accent-faint: #1e3a8a;
-  --bl-success: #16a34a;
-  --bl-success-strong: #15803d;
-  --bl-error: #ef4444;
-  --bl-warning: #d97706;
+  --bl-surface-hover: #dcebfa;
+  --bl-border-subtle: #cfe0f2;
+  --bl-border-strong: #9dbbdb;
+  --bl-text-primary: #12284a;
+  --bl-text-secondary: #3d5576;
+  --bl-text-muted: #4f6685;
+  --bl-text-faint: #566c8b;
+  --bl-accent: #1a62d6;
+  --bl-accent-hover: #1753b8;
+  --bl-accent-soft: #1753b8;
+  --bl-accent-pale: #14479e;
+  --bl-accent-faint: #12284a;
+  --bl-success: #157a3c;
+  --bl-success-strong: #0f6230;
+  --bl-error: #cf2230;
+  --bl-warning: #9a4b00;
   --bl-on-success: #ffffff;
 
-  --bl-topic-typing: #22c55e;
-  --bl-topic-notepad: #3b82f6;
-  --bl-topic-windows: #14b8a6;
-  --bl-topic-browser: #06b6d4;
-  --bl-topic-mouse: #f59e0b;
-  --bl-topic-touchpad: #ec4899;
-  --bl-topic-typing-ink: #15803d;
-  --bl-topic-notepad-ink: #1d4ed8;
-  --bl-topic-windows-ink: #0f766e;
-  --bl-topic-browser-ink: #0e7490;
-  --bl-topic-mouse-ink: #b45309;
-  --bl-topic-touchpad-ink: #be185d;
+  --bl-topic-typing: #1a62d6;
+  --bl-topic-notepad: #0f6b3d;
+  --bl-topic-windows: #086a7f;
+  --bl-topic-browser: #7a4bd6;
+  --bl-topic-mouse: #b83c0a;
+  --bl-topic-touchpad: #b8236f;
+  --bl-topic-typing-ink: #1a62d6;
+  --bl-topic-notepad-ink: #0f6b3d;
+  --bl-topic-windows-ink: #086a7f;
+  --bl-topic-browser-ink: #7a4bd6;
+  --bl-topic-mouse-ink: #b83c0a;
+  --bl-topic-touchpad-ink: #b8236f;
 
-  --bl-shadow-card: 0 4px 14px rgb(60 80 140 / 0.1);
+  --bl-shadow-card: 0 2px 0 #cfe0f2;
 
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
@@ -835,14 +798,6 @@ body {
   --radius-lg: 0.875rem;
   --radius-xl: 1.125rem;
   --radius-2xl: 1.375rem;
-}
-[data-mode="teen"][data-theme="light"] {
-  --bl-topic-typing-ink: #15803d;
-  --bl-topic-notepad-ink: #1d4ed8;
-  --bl-topic-windows-ink: #0f766e;
-  --bl-topic-browser-ink: #0e7490;
-  --bl-topic-mouse-ink: #b45309;
-  --bl-topic-touchpad-ink: #be185d;
 }
 [data-mode="teen"] [class*="text-[10"],
 [data-mode="teen"] [class*="text-[11"] {
