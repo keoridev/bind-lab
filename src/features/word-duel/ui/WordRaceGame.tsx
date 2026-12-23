@@ -58,7 +58,7 @@ import {
 } from "./LobbyParts";
 import { Podium } from "./Podium";
 import { RaceHistory } from "./RaceHistory";
-import { RaceScore, RaceTop } from "./RaceStandings";
+import { RaceScore, RaceTop, RaceTopHint } from "./RaceStandings";
 
 const WORD_COUNTS = [10, 15, 25] as const;
 
@@ -414,6 +414,8 @@ export function WordRaceGame() {
             if (!Array.isArray(race?.results) || race.room !== code) continue;
             save({
               ...race,
+              hosted: false,
+              synced: false,
               results: race.results.map((r) => ({ ...r, me: r.name === self.name })),
             });
           }
@@ -699,8 +701,9 @@ export function WordRaceGame() {
       packId: round.packId,
       wordCount: round.wordCount,
       results: toResults(board, (p) => shownNames[p.id] ?? p.name, playerId),
+      hosted: isHost,
     });
-  }, [online, board, shownNames, roomCode, playerId, saveRace]);
+  }, [online, board, shownNames, roomCode, playerId, saveRace, isHost]);
 
   const activePack = getWordPack(packId);
 
@@ -1022,6 +1025,7 @@ export function WordRaceGame() {
                     />
                   ))}
                 </ul>
+                {isHost && <RaceTopHint />}
                 {isHost && spectating && (
                   <p className="text-xs text-text-muted">
                     Ты ведёшь урок и сам не печатаешь, поэтому тебя нет в

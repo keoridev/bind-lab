@@ -25,6 +25,10 @@ export interface RaceRecord {
   packId: WordPackId;
   wordCount: number;
   results: RaceResult[];
+  /** Гонку вёл этот компьютер: он и отправляет её в общий топ. */
+  hosted?: boolean;
+  /** Результаты уже в общем топе. */
+  synced?: boolean;
 }
 
 function byPlace(a: RaceResult, b: RaceResult): number {
@@ -70,11 +74,19 @@ export function upsertRace(races: RaceRecord[], next: RaceRecord): RaceRecord[] 
       .slice(0, RACE_HISTORY_MAX);
   }
   if (JSON.stringify(old.results) === JSON.stringify(results)) return races;
-  return races.map((r) => (r === old ? { ...old, results } : r));
+  // Результаты изменились — в общий топ их надо отправить ещё раз
+  return races.map((r) => (r === old ? { ...old, results, synced: false } : r));
 }
 
 /** Очки за 1-е, 2-е и 3-е место: на пьедестал попадают не только победители. */
 export const PLACE_POINTS = [3, 2, 1] as const;
+
+const WEEK_MS = 7 * 86_400_000;
+
+/** «тимур» и «Тимур » — один игрок. */
+export function nameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
 
 export interface Standing {
   name: string;
@@ -92,14 +104,36 @@ export function rankStandings(races: readonly RaceRecord[]): Standing[] {
     if (race.results.length < 2) continue;
     race.results.forEach((r, i) => {
       if (r.finishedMs === null) return;
-      const row = table.get(r.name) ?? { name: r.name, points: 0, wins: 0 };
+      const key = nameKey(r.name);
+      const row = table.get(key) ?? { name: r.name, points: 0, wins: 0 };
       row.points += PLACE_POINTS[i] ?? 0;
       if (i === 0) row.wins += 1;
-      table.set(r.name, row);
+      table.set(key, row);
     });
   }
   return [...table.values()].sort(
     (a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name, "ru")
+  );
+}
+
+/** То, что показывает пьедестал: тройка и место самого игрока. */
+export interface TopView {
+  top: Standing[];
+  me: { place: number; points: number } | null;
+}
+
+export function toTopView(table: readonly Standing[], myName: string): TopView {
+  const i = table.findIndex((s) => nameKey(s.name) === nameKey(myName));
+  return {
+    top: table.slice(0, 3),
+    me: i < 0 ? null : { place: i + 1, points: table[i].points },
+  };
+}
+
+/** Гонки, которые этот компьютер вёл, но ещё не отправил в общий топ. */
+export function pendingRaces(races: readonly RaceRecord[], now: number): RaceRecord[] {
+  return races.filter(
+    (r) => r.hosted && !r.synced && r.results.length >= 2 && now - r.at < WEEK_MS
   );
 }
 
@@ -111,8 +145,6 @@ export function pointsLabel(n: number): string {
   if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return `${n} очка`;
   return `${n} очков`;
 }
-
-const WEEK_MS = 7 * 86_400_000;
 
 /** Гонки для общего счёта: в комнате — сегодняшние гонки этой комнаты, иначе — за неделю. */
 export function racesForStandings(
@@ -132,6 +164,8 @@ export function isSameDay(a: number, b: number): boolean {
 interface RaceHistoryStore {
   races: RaceRecord[];
   save: (race: RaceRecord) => void;
+  /** Отмечает отправленную гонку, если за время отправки результаты не изменились. */
+  markSynced: (sent: RaceRecord) => void;
   clear: () => void;
 }
 
@@ -144,6 +178,12 @@ export const useRaceHistory = create<RaceHistoryStore>()(
         const races = upsertRace(get().races, race);
         if (races !== get().races) set({ races });
       },
+      markSynced: (sent) =>
+        set({
+          races: get().races.map((r) =>
+            r.id === sent.id && r.results === sent.results ? { ...r, synced: true } : r
+          ),
+        }),
       clear: () => set({ races: [] }),
     }),
     {

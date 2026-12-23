@@ -19,3 +19,4 @@ export {
 } from "./model/wordPacks";
 export { WordRaceGame } from "./ui/WordRaceGame";
 export { RaceTop } from "./ui/RaceStandings";
+export { useRaceTopSync } from "./model/useRaceTopSync";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pointsLabel, RACE_HISTORY_MAX, racesForStandings, rankStandings, type RaceRecord, type RaceResult, upsertRace } from "./raceHistory";
+import { pendingRaces, pointsLabel, RACE_HISTORY_MAX, racesForStandings, rankStandings, type RaceRecord, type RaceResult, toTopView, upsertRace, useRaceHistory } from "./raceHistory";
 
 const res = (name: string, finishedMs: number | null): RaceResult => ({
   id: name, name, finishedMs, wpm: 20, accuracy: 95, me: false,
@@ -63,5 +63,35 @@ describe("общий счёт", () => {
     expect([1, 2, 5, 11, 12, 21, 24].map(pointsLabel)).toEqual([
       "1 очко", "2 очка", "5 очков", "11 очков", "12 очков", "21 очко", "24 очка",
     ]);
+  });
+});
+
+describe("общий топ", () => {
+  it("одно имя в разном регистре — один игрок, место видно и ниже тройки", () => {
+    const table = rankStandings([
+      race(1, res("Тимур", 1), res("Аня", 2), res("Олег", 3)),
+      race(2, res("тимур ", 1), res("Аня", 2), res("Вера", 3)),
+    ]);
+    expect(table[0]).toEqual({ name: "Тимур", points: 6, wins: 2 });
+    const view = toTopView(table, "ОЛЕГ");
+    expect(view.top.map((s) => s.name)).toEqual(["Тимур", "Аня", "Вера"]);
+    expect(view.me).toEqual({ place: 4, points: 1 });
+    expect(toTopView(table, "").me).toBeNull();
+  });
+  it("отправляет только свои гонки, и заново — если результат дополнился", () => {
+    const { save, markSynced, clear } = useRaceHistory.getState();
+    clear();
+    const now = Date.now();
+    const pending = () => pendingRaces(useRaceHistory.getState().races, now).map((r) => r.id);
+    save({ ...race(1, res("Аня", 5), res("Олег", null)), at: now, hosted: true });
+    save({ ...race(2, res("Аня", 5), res("Олег", 6)), at: now });
+    save({ ...race(3, res("Аня", 5)), at: now, hosted: true });
+    save({ ...race(4, res("Аня", 5), res("Олег", 6)), at: now - 8 * 86_400_000, hosted: true });
+    expect(pending()).toEqual([1]);
+    markSynced(useRaceHistory.getState().races.find((r) => r.id === 1)!);
+    expect(pending()).toEqual([]);
+    save({ ...race(1, res("Аня", 5), res("Олег", 9)), at: now, hosted: true });
+    expect(pending()).toEqual([1]);
+    clear();
   });
 });
