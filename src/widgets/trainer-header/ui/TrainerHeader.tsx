@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  TOPIC_COLOR_CLASSES,
   TOPIC_META,
   LAB_TOPICS,
   TOPIC_ORDER,
@@ -100,7 +99,7 @@ export function TrainerHeader({
     <>
       <header
         data-timer-ignore
-        className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-b border-border-subtle bg-bg-card px-3 max-[1199px]:pt-2 sm:px-4 min-[1200px]:h-14 min-[1200px]:flex-nowrap"
+        className="bl-header sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-b border-border-subtle bg-bg-card px-3 max-[1199px]:pt-2 sm:px-4 min-[1200px]:h-14 min-[1200px]:flex-nowrap"
       >
         {/* Левая часть: бренд + модули */}
         <div className="contents min-w-0 items-center gap-3 min-[1200px]:flex">
@@ -121,13 +120,7 @@ export function TrainerHeader({
             onClick={() => navigate(ROUTES.HOME)}
             className="flex shrink-0 cursor-pointer items-center gap-2 pr-1 max-[1199px]:mr-auto"
           >
-            <span
-              aria-hidden="true"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-sm font-extrabold text-white"
-            >
-              B
-            </span>
-            <span className="text-lg font-extrabold text-text-primary">
+            <span className="text-xl font-extrabold tracking-tight text-text-primary">
               BindLab
             </span>
           </button>
@@ -145,8 +138,6 @@ export function TrainerHeader({
               const Icon = TOPIC_ICONS[topicKey] ?? FileText;
               const isActive =
                 !isProfilePage && !isGamesPage && topicKey === activeTopic;
-              const colors = TOPIC_COLOR_CLASSES[topicKey];
-
               return (
                 <button
                   key={topicKey}
@@ -166,7 +157,7 @@ export function TrainerHeader({
                   <Icon
                     className={cn(
                       "h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5",
-                      colors.text,
+                      isActive ? "text-text-primary" : "text-text-muted",
                     )}
                   />
                   <span>{TOPIC_META[topicKey].title}</span>
@@ -200,7 +191,7 @@ export function TrainerHeader({
                     className={cn(
                       "h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5",
                       isLabActive
-                        ? "text-topic-fixcode-ink"
+                        ? "text-text-primary"
                         : "text-text-muted",
                     )}
                   />
@@ -225,7 +216,7 @@ export function TrainerHeader({
               <Gamepad2
                 className={cn(
                   "h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5",
-                  isGamesPage ? "text-accent-soft" : "text-text-muted",
+                  isGamesPage ? "text-text-primary" : "text-text-muted",
                 )}
               />
               <span>Игры</span>
@@ -240,7 +231,7 @@ export function TrainerHeader({
             onClick={() => navigate(ROUTES.PROFILE)}
             title="Серия дней подряд — открыть профиль"
             className={cn(
-              "kids-stat hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums transition-colors min-[1400px]:inline-flex",
+              "kids-stat hidden h-7 cursor-pointer items-center gap-1 rounded-md px-2 tabular-nums text-xs font-semibold tabular-nums transition-colors min-[1400px]:inline-flex",
               streak.currentStreak > 0
                 ? "bg-warning/12 text-warning hover:bg-warning/20"
                 : "text-text-muted hover:bg-surface-hover hover:text-text-primary",
@@ -261,7 +252,7 @@ export function TrainerHeader({
             }
             aria-label={timerRunning ? "Пауза таймера" : "Таймер на паузе"}
             className={cn(
-              "hidden h-7 items-center gap-1.5 rounded-md px-2 font-mono text-xs transition-colors sm:inline-flex",
+              "hidden h-7 items-center gap-1.5 rounded-md px-2 tabular-nums text-xs transition-colors sm:inline-flex",
               timerRunning
                 ? "cursor-pointer text-text-primary hover:bg-surface-hover"
                 : "cursor-default text-text-secondary",
@@ -290,7 +281,7 @@ export function TrainerHeader({
           <div
             title="Текущая серия без ошибок"
             className={cn(
-              "kids-stat hidden h-7 items-center gap-1 rounded-md px-2 font-mono text-xs font-semibold tabular-nums min-[1400px]:inline-flex",
+              "kids-stat hidden h-7 items-center gap-1 rounded-md px-2 tabular-nums text-xs font-semibold tabular-nums min-[1400px]:inline-flex",
               combo > 0 ? "bg-success/12 text-success" : "text-text-muted",
             )}
           >
@@ -360,7 +351,7 @@ export function TrainerHeader({
             )}
           >
             {userInitial ? (
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent font-mono text-[11px] font-bold text-white">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent tabular-nums text-[11px] font-bold text-white">
                 {userInitial}
               </span>
             ) : (

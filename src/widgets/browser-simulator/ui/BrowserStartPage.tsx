@@ -76,7 +76,7 @@ export function BrowserStartPage({
       <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3">
         {START_ARTICLES.map((art) => (
           <div key={art.title} className="rounded-xl border border-border-subtle bg-bg-elevated p-3">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-accent">{art.tag}</span>
+            <span className="text-[10px] font-semibold text-accent">{art.tag}</span>
             <div className="mt-1 text-xs font-semibold text-text-primary">
               <HighlightText text={art.title} query={highlightQuery} />
             </div>

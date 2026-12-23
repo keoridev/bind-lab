@@ -1,4 +1,4 @@
-import { Code2, FlaskConical, Wrench } from "lucide-react";
+import { Code2, Wrench } from "lucide-react";
 import type { LabSection } from "@/entities/level";
 import { cn } from "@/shared/lib";
 
@@ -18,22 +18,10 @@ export function LabBar({ section, onChange }: LabBarProps) {
     <div className="border-b border-border-subtle bg-bg-secondary/60 px-3 py-2.5 sm:px-4">
       <div className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-topic-fixcode/15 text-topic-fixcode-ink"
-          >
-            <FlaskConical className="h-4 w-4" />
-          </span>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-sm font-semibold text-text-primary">Тест</h1>
-              <span className="rounded-full border border-border-subtle bg-bg-elevated px-1.5 py-px font-mono text-[9px] font-semibold uppercase leading-none tracking-wider text-text-muted">
-                beta
-              </span>
-            </div>
-            <p className="text-xs text-text-muted">
-              Экспериментальный раздел — здесь тестируются новые фичи и механики
-              BindLab
+            <h1 className="text-lg font-bold text-text-primary">Тест</h1>
+            <p className="text-sm text-text-muted">
+              Новые задания, которые мы ещё пробуем
             </p>
           </div>
         </div>
@@ -62,7 +50,7 @@ export function LabBar({ section, onChange }: LabBarProps) {
                 <Icon
                   className={cn(
                     "h-3.5 w-3.5",
-                    active ? "text-topic-fixcode-ink" : "text-text-muted"
+                    active ? "text-text-primary" : "text-text-muted"
                   )}
                 />
                 {label}

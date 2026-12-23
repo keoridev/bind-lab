@@ -19,7 +19,7 @@ import { TaskBanner } from "@/widgets/task-banner";
 import { LazyDevStub } from "@/widgets/lazy-dev-stub";
 import {
   LevelSidebar,
-  ProgressStrip,
+  LevelGarland,
   SettingsDrawer,
   TrainerHeader,
 } from "@/widgets/trainer-header";
@@ -228,7 +228,7 @@ export function SandboxPage() {
     setIsIdleHint(false);
     setStatusText(
       completedLevelIds.includes(currentLevel.id)
-        ? "Пройдено ранее · можно повторить"
+        ? "Уже пройдено, можно повторить"
         : "Выполните задачу",
     );
   }
@@ -386,6 +386,12 @@ export function SandboxPage() {
         settingsOpen={settingsOpen}
         onToggleSettings={() => setSettingsOpen((prev) => !prev)}
       />
+      {!hideLevels && (
+        <LevelGarland
+          done={trackEntries.map((e) => completedLevelIds.includes(e.level.id))}
+          current={trackPos}
+        />
+      )}
 
       <div className="flex min-h-0 flex-1">
         {!hideLevels && (
@@ -408,8 +414,6 @@ export function SandboxPage() {
 
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
           {inLab && <LabBar section={labSection} onChange={setLabSection} />}
-
-          {!hideLevels && <ProgressStrip />}
 
           {underConstruction && (
             <main className="flex-1">

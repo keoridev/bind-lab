@@ -541,7 +541,7 @@ export function WindowsSimulator({
   };
 
   return (
-    <section className="flex h-[540px] flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
+    <section className="flex h-[540px] flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-card shadow-card">
       <WinKeyHelper
         status={statusLine}
         done={statusDone}

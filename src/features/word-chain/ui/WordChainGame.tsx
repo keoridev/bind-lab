@@ -466,7 +466,7 @@ export function WordChainGame() {
               <WifiOff className="h-3.5 w-3.5 text-warning" />
             )}
             <span className="text-text-secondary">Онлайн-комната:</span>
-            <strong className="font-mono text-sm tracking-widest text-text-primary">
+            <strong className="tabular-nums text-sm text-text-primary">
               {roomCode}
             </strong>
             <span className="text-text-muted">({peers.length}/2 в сети)</span>
@@ -584,10 +584,10 @@ export function WordChainGame() {
           {mode === "online" && inRoom ? (
             <section className="flex flex-col gap-5 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-card">
               <div className="flex flex-col items-center gap-2 text-center">
-                <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                <span className="text-xs font-semibold text-text-muted">
                   Код комнаты
                 </span>
-                <div className="font-mono text-5xl font-bold tracking-[0.2em] text-text-primary sm:text-6xl">
+                <div className="tabular-nums text-5xl font-bold tracking-[0.2em] text-text-primary sm:text-6xl">
                   {roomCode}
                 </div>
                 <p className="max-w-md text-sm text-text-secondary">
@@ -830,7 +830,7 @@ export function WordChainGame() {
                             void connectOnlineRoom(joinInput);
                         }}
                         placeholder="0000"
-                        className="h-12 min-w-0 flex-1 rounded-xl border-2 border-border-subtle bg-bg-elevated px-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-text-primary placeholder:text-text-faint focus:border-accent focus:outline-none"
+                        className="h-12 min-w-0 flex-1 rounded-xl border-2 border-border-subtle bg-bg-elevated px-3 text-center tabular-nums text-2xl font-bold tracking-[0.35em] text-text-primary placeholder:text-text-faint focus:border-accent focus:outline-none"
                       />
                       <button
                         type="button"
@@ -1052,7 +1052,7 @@ export function WordChainGame() {
                     letter={game.currentLetter}
                   />
                 ) : (
-                  <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-accent bg-accent/10 font-mono text-6xl font-extrabold text-text-primary">
+                  <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-accent bg-accent/10 tabular-nums text-6xl font-extrabold text-text-primary">
                     {game.currentLetter}
                   </div>
                 )}
@@ -1076,7 +1076,7 @@ export function WordChainGame() {
                       ? `Слово на «${game.currentLetter}»…`
                       : `Ждём ход игрока ${activePlayer.name}…`
                   }
-                  className="h-14 w-full shrink-0 rounded-xl border-2 border-border-strong bg-bg-elevated px-4 font-mono text-xl font-semibold text-text-primary focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-14 w-full shrink-0 rounded-xl border-2 border-border-strong bg-bg-elevated px-4 tabular-nums text-xl font-semibold text-text-primary focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 />
 
                 <div className="flex gap-2">
@@ -1205,7 +1205,7 @@ export function WordChainGame() {
                     className="inline-flex items-center gap-1.5"
                   >
                     <span className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-base">
-                      <span className="font-mono font-semibold text-text-primary">
+                      <span className="tabular-nums font-semibold text-text-primary">
                         <span className="text-accent-soft">
                           {item.word.slice(0, 1).toUpperCase()}
                         </span>
@@ -1256,7 +1256,7 @@ function LetterDrop({ letter }: { letter: string }) {
       aria-live="polite"
       aria-label={done ? `Выпала буква ${letter}` : "Буква выпадает"}
       className={cn(
-        "flex h-24 w-24 items-center justify-center rounded-3xl border-4 font-mono text-6xl font-extrabold transition-all",
+        "flex h-24 w-24 items-center justify-center rounded-3xl border-4 tabular-nums text-6xl font-extrabold transition-all",
         done
           ? "scale-110 border-accent bg-accent/10 text-text-primary"
           : "border-border-strong bg-bg-elevated text-text-muted",

@@ -84,11 +84,8 @@ export function SettingsDrawer({
         {/* 1. Оформление: 10 тем + скругление + шрифт */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            <span className="text-[11px] font-semibold text-text-muted">
               Тема оформления
-            </span>
-            <span className="font-mono text-[10px] text-text-faint">
-              {THEME_PRESETS.length} тем
             </span>
           </div>
 
@@ -130,7 +127,7 @@ export function SettingsDrawer({
 
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div>
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              <div className="mb-1.5 text-[11px] font-semibold text-text-muted">
                 Скругление
               </div>
               <div className="grid grid-cols-3 gap-1">
@@ -146,7 +143,7 @@ export function SettingsDrawer({
                     type="button"
                     onClick={() => setRadius(item.id)}
                     className={cn(
-                      "cursor-pointer rounded-md border py-1 font-mono text-[11px] font-medium transition-colors",
+                      "cursor-pointer rounded-md border py-1 tabular-nums text-[11px] font-medium transition-colors",
                       radius === item.id
                         ? "border-text-primary bg-surface-hover font-semibold text-text-primary"
                         : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
@@ -159,7 +156,7 @@ export function SettingsDrawer({
             </div>
 
             <div>
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              <div className="mb-1.5 text-[11px] font-semibold text-text-muted">
                 Шрифт
               </div>
               <div className="grid grid-cols-2 gap-1">
@@ -175,7 +172,7 @@ export function SettingsDrawer({
                     onClick={() => setFont(item.id)}
                     className={cn(
                       "cursor-pointer rounded-md border py-1 text-[11px] font-medium transition-colors",
-                      item.id === "mono" && "font-mono",
+                      item.id === "mono" && "tabular-nums",
                       font === item.id
                         ? "border-text-primary bg-surface-hover font-semibold text-text-primary"
                         : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
@@ -191,7 +188,7 @@ export function SettingsDrawer({
 
         {/* 2. Поведение тренажёра */}
         <div>
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+          <div className="mb-2 text-[11px] font-semibold text-text-muted">
             Параметры
           </div>
           <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle bg-bg-elevated">
@@ -212,7 +209,7 @@ export function SettingsDrawer({
               </span>
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold",
+                  "rounded px-1.5 py-0.5 tabular-nums text-[10.5px] font-semibold",
                   soundEnabled
                     ? "bg-success/15 text-success"
                     : "bg-bg-card text-text-muted"
@@ -239,7 +236,7 @@ export function SettingsDrawer({
               </span>
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold",
+                  "rounded px-1.5 py-0.5 tabular-nums text-[10.5px] font-semibold",
                   examMode
                     ? "bg-accent/15 text-accent-soft"
                     : "bg-bg-card text-text-muted"
@@ -298,7 +295,7 @@ export function SettingsDrawer({
               </span>
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold",
+                  "rounded px-1.5 py-0.5 tabular-nums text-[10.5px] font-semibold",
                   mascotEnabled
                     ? "bg-success/15 text-success"
                     : "bg-bg-card text-text-muted"
@@ -326,7 +323,7 @@ export function SettingsDrawer({
                 </span>
                 <span
                   className={cn(
-                    "rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold",
+                    "rounded px-1.5 py-0.5 tabular-nums text-[10.5px] font-semibold",
                     isFullscreenLocked
                       ? "bg-success/15 text-success"
                       : "bg-bg-card text-text-muted"

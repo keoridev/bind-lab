@@ -11,8 +11,6 @@ import {
   XCircle,
 } from "lucide-react";
 import {
-  TOPIC_COLOR_CLASSES,
-  TOPIC_META,
   type TopicLevel,
 } from "@/entities/level";
 import type { VirtualModifierKey, VirtualModifiers } from "@/entities/session";
@@ -58,6 +56,9 @@ const MODIFIER_LABELS: Record<VirtualModifierKey, string> = {
   meta: "Win",
 };
 
+/** Обычное состояние: говорить об этом ребёнку незачем, строку прячем. */
+const IDLE_STATUS = "Выполните задачу";
+
 export function TaskBanner({
   level,
   totalInTopic,
@@ -73,8 +74,6 @@ export function TaskBanner({
   onNextLevel,
   onResetLevel,
 }: TaskBannerProps) {
-  const topicTitle = TOPIC_META[level.topic].title;
-  const topicColor = TOPIC_COLOR_CLASSES[level.topic];
 
   // Разбиваем level.keys на логические группы по разделителям (isText: "->", "или", "и")
   const groups = useMemo<KeyGroup[]>(() => {
@@ -285,19 +284,19 @@ export function TaskBanner({
     >
       <div
         className={cn(
-          "mx-auto grid w-full max-w-[1160px] grid-cols-1 items-center gap-3 px-4 py-2.5 sm:px-5",
+          "mx-auto grid w-full max-w-[1160px] grid-cols-1 items-center gap-3 px-4 py-4",
           level.topic !== "typing" &&
             level.topic !== "fixcode" &&
             "lg:grid-cols-[1fr_auto]"
         )}
       >
         <div className="min-w-0">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
+          <div className="mb-2 flex flex-wrap items-center gap-3">
             {/* Навигация шагов с ровным выравниванием и хлебными крошками */}
             {onPrevLevel && onNextLevel && (
               <div
                 data-timer-ignore
-                className="inline-flex h-6 items-center rounded-md border border-border-subtle bg-bg-elevated"
+                className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-bg-elevated"
               >
                 <button
                   type="button"
@@ -305,11 +304,11 @@ export function TaskBanner({
                   onClick={onPrevLevel}
                   title="Предыдущий уровень (Alt + P)"
                   aria-label="Предыдущий уровень"
-                  className="inline-flex h-full w-6 cursor-pointer items-center justify-center rounded-l-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex h-full w-8 cursor-pointer items-center justify-center rounded-l-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
-                <span className="flex h-full items-center border-x border-border-subtle px-2 font-mono text-[11px] font-semibold text-text-primary tabular-nums">
+                <span className="flex h-full items-center border-x border-border-subtle px-3 text-sm font-semibold text-text-primary tabular-nums">
                   {level.order}/{totalInTopic}
                 </span>
                 <button
@@ -318,24 +317,15 @@ export function TaskBanner({
                   onClick={onNextLevel}
                   title="Следующий уровень (Alt + N)"
                   aria-label="Следующий уровень"
-                  className="inline-flex h-full w-6 cursor-pointer items-center justify-center rounded-r-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex h-full w-8 cursor-pointer items-center justify-center rounded-r-md text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             )}
 
-            <div className="inline-flex items-center gap-1.5 text-xs">
-              <ChevronRight
-                aria-hidden="true"
-                className="h-3.5 w-3.5 text-text-faint"
-              />
-              <span className={cn("font-semibold", topicColor.text)}>
-                {topicTitle}
-              </span>
-              <span aria-hidden="true" className="text-text-faint">
-                ·
-              </span>
+            {(statusKind !== "idle" || statusText !== IDLE_STATUS) && (
+            <div className="inline-flex items-center text-sm">
               <span
                 className={cn(
                   "inline-flex items-center gap-1 font-medium",
@@ -354,6 +344,7 @@ export function TaskBanner({
                 <span>{statusText}</span>
               </span>
             </div>
+            )}
 
             <div data-timer-ignore className="ml-auto inline-flex items-center gap-1">
               <button
@@ -369,7 +360,7 @@ export function TaskBanner({
                     : "Показать шаги уровня"
                 }
                 className={cn(
-                  "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                  "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                   hintOpen
                     ? "border-warning/50 bg-warning/15 text-warning"
                     : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
@@ -383,7 +374,7 @@ export function TaskBanner({
                   type="button"
                   onClick={onResetLevel}
                   title="Начать уровень заново"
-                  className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-border-subtle bg-bg-elevated px-2 text-[11px] font-medium text-text-secondary transition-colors hover:text-text-primary"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-bg-elevated px-3 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Сбросить
@@ -392,12 +383,12 @@ export function TaskBanner({
             </div>
           </div>
 
-          <h1 className="text-base font-bold tracking-tight text-text-primary sm:text-[17px]">
+          <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
             {level.title}
           </h1>
           <p
             data-clamped={!descOpen}
-            className="kids-desc mt-0.5 max-w-[66ch] text-sm leading-relaxed text-text-secondary"
+            className="kids-desc mt-1 max-w-[66ch] text-base leading-relaxed text-text-secondary"
           >
             <HighlightedDescription text={level.desc} />
           </p>
@@ -421,7 +412,7 @@ export function TaskBanner({
               ))}
             </ol>
           )}
-          <details className="group mt-0.5 text-xs leading-snug text-text-muted">
+          <details className="group mt-1.5 text-sm leading-snug text-text-muted">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-text-muted transition-colors hover:text-text-secondary [&::-webkit-details-marker]:hidden">
               <Info className="h-3.5 w-3.5 shrink-0" />
               <span>Зачем это нужно</span>
@@ -433,9 +424,9 @@ export function TaskBanner({
 
         {/* Для модуля «Печать» скрываем правый блок комбинации */}
         {level.topic !== "typing" && level.topic !== "fixcode" && (
-          <div className="flex min-w-[260px] flex-col items-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated/60 px-4 py-2.5">
-            <span className="text-[11px] font-medium tracking-wide text-text-muted">
-              Целевая комбинация
+          <div className="flex min-w-[260px] flex-col items-center gap-2 px-4">
+            <span className="text-sm font-medium text-text-muted">
+              Что нажать
             </span>
 
         <div className="flex flex-wrap items-start justify-center gap-2">

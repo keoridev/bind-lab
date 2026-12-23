@@ -479,7 +479,7 @@ function FixcodeFields({ draft, set }: { draft: Draft; set: Setter }) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-3 rounded-lg border border-border-subtle p-3">
-      <legend className="px-1 text-[12px] font-semibold uppercase tracking-wide text-text-muted">{title}</legend>
+      <legend className="px-1 text-[12px] font-semibold text-text-muted">{title}</legend>
       {children}
     </fieldset>
   );

@@ -32,7 +32,7 @@ export function FamilyTree({ html, focus }: { html: string; focus: string }) {
 
   return (
     <div className="rounded-lg border border-border-subtle bg-bg-primary/60 p-2.5">
-      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+      <div className="mb-1.5 text-[11px] font-semibold text-text-muted">
         Кто чей родитель (обновляется при правках)
       </div>
       {rows.length === 0 ? (

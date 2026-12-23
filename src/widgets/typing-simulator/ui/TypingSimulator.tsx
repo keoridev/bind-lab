@@ -5,12 +5,8 @@ import {
   Check,
   CheckCircle2,
   Flame,
-  Gauge,
   MoreHorizontal,
-  Hand,
-  HelpCircle,
   Lightbulb,
-  Keyboard,
   Palette,
   RotateCcw,
   XCircle,
@@ -123,17 +119,16 @@ const LATIN_RE = /[a-zA-Z]/;
 
 type HubCardId = TypingHubMode | "speed";
 
-/** Крупные карточки режимов «Печати»: название + короткое «что тут делать». */
+/** Крупные вкладки режимов «Печати»: название + короткое «что тут делать». */
 const HUB_CARDS: {
   id: HubCardId;
   label: string;
   hint: string;
-  icon: typeof Keyboard;
 }[] = [
-  { id: "keys", label: "Изучение клавиш", hint: "Где какая клавиша", icon: Keyboard },
-  { id: "touch", label: "Слепая печать", hint: "Печатать, не глядя", icon: Hand },
-  { id: "speed", label: "Проверить скорость", hint: "Слова или предложения", icon: Gauge },
-  { id: "inspector", label: "Что за клавиша?", hint: "Нажми и узнай", icon: HelpCircle },
+  { id: "keys", label: "Изучение клавиш", hint: "Где какая клавиша" },
+  { id: "touch", label: "Слепая печать", hint: "Печатать, не глядя" },
+  { id: "speed", label: "Проверить скорость", hint: "Слова или предложения" },
+  { id: "inspector", label: "Что за клавиша?", hint: "Нажми и узнай" },
 ];
 
 const LAYOUT_PREF_KEY = "bindlab-typing-layout";
@@ -674,13 +669,13 @@ export function TypingSimulator({
 
   return (
     <section className="flex flex-col gap-3">
-      {/* Крупные карточки режимов: сразу видно, где что */}
+      {/* Крупные вкладки режимов: сразу видно, где что */}
       <div
         role="tablist"
         aria-label="Режимы модуля Печать"
         className="grid grid-cols-2 gap-2 lg:grid-cols-4"
       >
-        {HUB_CARDS.map(({ id, label, hint, icon: Icon }) => {
+        {HUB_CARDS.map(({ id, label, hint }) => {
           const active =
             id === "speed"
               ? showFreeSpeedTest && typingMode !== "inspector"
@@ -702,27 +697,20 @@ export function TypingSimulator({
                 setTypingMode(id);
               }}
               className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-colors",
+                "cursor-pointer rounded-lg px-4 py-2.5 text-left transition-colors",
                 active
-                  ? "border-accent bg-accent/10"
-                  : "border-border-subtle bg-bg-card hover:border-border-strong"
+                  ? "bg-accent text-white"
+                  : "bg-surface-hover text-text-primary hover:bg-border-subtle"
               )}
             >
+              <span className="block text-base font-bold leading-tight">{label}</span>
               <span
                 className={cn(
-                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-                  active ? "bg-accent text-white" : "bg-bg-elevated text-text-secondary"
+                  "mt-0.5 block text-sm leading-tight",
+                  active ? "text-white" : "text-text-secondary"
                 )}
               >
-                <Icon className="h-5 w-5" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-base font-bold leading-tight text-text-primary">
-                  {label}
-                </span>
-                <span className="block text-sm leading-tight text-text-muted">
-                  {hint}
-                </span>
+                {hint}
               </span>
             </button>
           );
@@ -828,7 +816,7 @@ export function TypingSimulator({
 
                 <dl className="grid grid-cols-1 gap-2 text-xs leading-relaxed">
                   <div className="rounded-lg border border-border-subtle bg-bg-elevated/70 px-3 py-2">
-                    <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">
+                    <dt className="text-[10.5px] font-semibold text-text-muted">
                       Что делает
                     </dt>
                     <dd className="mt-0.5 text-[13px] text-text-primary">
@@ -837,7 +825,7 @@ export function TypingSimulator({
                   </div>
 
                   <div className="rounded-lg border border-border-subtle bg-bg-elevated/70 px-3 py-2">
-                    <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">
+                    <dt className="text-[10.5px] font-semibold text-text-muted">
                       Пример в жизни
                     </dt>
                     <dd className="mt-0.5 text-[13px] text-text-secondary">
@@ -846,7 +834,7 @@ export function TypingSimulator({
                   </div>
 
                   <div className="rounded-lg border border-border-subtle bg-bg-elevated/70 px-3 py-2">
-                    <dt className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">
+                    <dt className="flex items-center justify-between text-[10.5px] font-semibold text-text-muted">
                       <span>Как нажимать</span>
                       <span className="normal-case font-medium text-text-secondary">
                         {encyclopediaEntry.handLabel} ·{" "}
@@ -863,7 +851,7 @@ export function TypingSimulator({
               {/* Полезные сочетания (кликабельные — подсвечивают клавиши на схеме) */}
               <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-bg-elevated p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                  <span className="text-[11px] font-semibold text-text-muted">
                     Полезные сочетания
                   </span>
                   <span className="text-[10.5px] text-text-faint">
@@ -1067,7 +1055,7 @@ export function TypingSimulator({
                 </div>
               ) : exercise.mode === "backspace_fix" ? (
                 /* Вариант Б: Backspace Fix */
-                <div className="flex items-center gap-1 py-1 font-mono text-3xl font-semibold tracking-wide">
+                <div className="flex items-center gap-1 py-1 font-mono text-3xl font-semibold">
                   <span className="text-text-primary">{backspaceBuffer}</span>
                   <span className="inline-block h-8 w-[2px] animate-pulse bg-accent" />
                 </div>

@@ -35,7 +35,7 @@ export function MouseSimulator({
   onStartTimer,
   onSolved,
 }: MouseSimulatorProps) {
-  const [hintText, setHintText] = useState("Полигон активен");
+  const [hintText, setHintText] = useState("");
   const [activePart, setActivePart] = useState<MousePart>(null);
   const partTimerRef = useRef<number | null>(null);
 
@@ -117,7 +117,7 @@ export function MouseSimulator({
 
   // Сброс состояний при смене уровня
   useEffect(() => {
-    setHintText("Полигон активен");
+    setHintText("");
     setTargetIdx(0);
     setFolderSelected(false);
     setFolderOpened(false);
@@ -161,7 +161,7 @@ export function MouseSimulator({
   return (
     <section className="flex flex-col gap-3">
       {/* Интерактивная SVG-схема мыши + объяснение кнопок */}
-      <div className="grid grid-cols-1 items-center gap-3 rounded-[14px] border border-border-subtle bg-bg-card shadow-card px-4 py-3 md:grid-cols-[110px_1fr]">
+      <div className="grid grid-cols-1 items-center gap-3 px-1 py-2 md:grid-cols-[110px_1fr]">
         <div className="flex items-center justify-center">
           <svg
             viewBox="0 0 90 120"
@@ -214,7 +214,7 @@ export function MouseSimulator({
               textAnchor="middle"
               fill="var(--bl-text-primary)"
               fontSize="8.5"
-              fontFamily="JetBrains Mono, monospace"
+              fontWeight="700"
             >
               ЛКМ
             </text>
@@ -224,7 +224,7 @@ export function MouseSimulator({
               textAnchor="middle"
               fill="var(--bl-text-primary)"
               fontSize="8.5"
-              fontFamily="JetBrains Mono, monospace"
+              fontWeight="700"
             >
               ПКМ
             </text>
@@ -234,16 +234,16 @@ export function MouseSimulator({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <div
             className={cn(
-              "rounded-lg border px-3 py-2 text-xs transition-colors",
+              "border-l-2 py-1 pl-3 text-sm transition-colors",
               activePart === "lmb"
-                ? "border-accent bg-accent/15 text-text-primary"
-                : "border-border-subtle bg-bg-primary text-text-secondary"
+                ? "border-accent text-text-primary"
+                : "border-border-subtle text-text-secondary"
             )}
           >
             <div className="font-semibold text-text-primary">
-              ЛКМ (Левая кнопка)
+              Левая кнопка (ЛКМ)
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug">
+            <p className="mt-0.5 leading-snug">
               Выбор, открытие (2x ЛКМ), выделение текста протягиванием (ЛКМ +
               тянуть).
             </p>
@@ -251,16 +251,16 @@ export function MouseSimulator({
 
           <div
             className={cn(
-              "rounded-lg border px-3 py-2 text-xs transition-colors",
+              "border-l-2 py-1 pl-3 text-sm transition-colors",
               activePart === "rmb"
-                ? "border-success bg-success/15 text-text-primary"
-                : "border-border-subtle bg-bg-primary text-text-secondary"
+                ? "border-success text-text-primary"
+                : "border-border-subtle text-text-secondary"
             )}
           >
             <div className="font-semibold text-text-primary">
-              ПКМ (Правая кнопка)
+              Правая кнопка (ПКМ)
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug">
+            <p className="mt-0.5 leading-snug">
               Вызов контекстного меню действий: «Что можно сделать с этим
               объектом?».
             </p>
@@ -268,16 +268,16 @@ export function MouseSimulator({
 
           <div
             className={cn(
-              "rounded-lg border px-3 py-2 text-xs transition-colors",
+              "border-l-2 py-1 pl-3 text-sm transition-colors",
               activePart === "wheel"
-                ? "border-warning bg-warning/15 text-text-primary"
-                : "border-border-subtle bg-bg-primary text-text-secondary"
+                ? "border-warning text-text-primary"
+                : "border-border-subtle text-text-secondary"
             )}
           >
             <div className="font-semibold text-text-primary">
               Колёсико (СКМ)
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug">
+            <p className="mt-0.5 leading-snug">
               Прокрутка, открытие и закрытие вкладок кликом колёсика, масштаб
               (Ctrl + Колёсико).
             </p>
@@ -286,20 +286,20 @@ export function MouseSimulator({
       </div>
 
       {/* Интерактивный полигон */}
-      <div className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
-        <div className="flex items-center justify-between border-b border-border-subtle bg-bg-elevated px-4 py-2">
+      <div className="flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-card shadow-card">
+        <div className="flex items-center justify-between border-b border-border-subtle bg-bg-elevated px-4 py-2.5">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-text-primary">
             <Mouse className="h-4 w-4 text-accent" />
-            <span>Полигон для тренировки мыши</span>
+            <span>Тренируйся здесь</span>
           </div>
-          <span className="font-mono text-xs text-text-secondary">{hintText}</span>
+          <span className="tabular-nums text-xs text-text-secondary">{hintText}</span>
         </div>
 
-        <div className="min-h-[250px] bg-bg-primary p-4">
+        <div className="min-h-[250px] bg-bg-card p-3">
           {/* ms1: Одиночный клик ЛКМ */}
           {level.id === "ms1" && (
             <div className="relative h-[220px] w-full overflow-hidden rounded-xl border border-border-subtle bg-bg-elevated">
-              <div className="absolute left-3 top-2.5 font-mono text-xs text-text-secondary">
+              <div className="absolute left-3 top-2.5 tabular-nums text-xs text-text-secondary">
                 Попаданий: {targetIdx} / {TARGET_POSITIONS.length}
               </div>
 
@@ -321,7 +321,7 @@ export function MouseSimulator({
                     width: TARGET_POSITIONS[targetIdx].size,
                     height: TARGET_POSITIONS[targetIdx].size,
                   }}
-                  className="kids-target absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent bg-accent/25 text-text-primary shadow-[0_0_20px_color-mix(in_oklab,var(--bl-accent)_45%,transparent)] transition-transform hover:scale-105 active:scale-95"
+                  className="kids-target absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent bg-accent/25 text-text-primary transition-transform hover:scale-105 active:scale-95"
                 >
                   <Crosshair className="h-4 w-4" />
                 </button>
@@ -352,7 +352,7 @@ export function MouseSimulator({
                   folderOpened
                     ? "border-success bg-success/15 text-success"
                     : folderSelected
-                      ? "border-accent bg-accent/15 text-text-primary"
+                      ? "border-accent text-text-primary"
                       : "border-border-subtle bg-bg-card text-text-primary hover:border-border-strong"
                 )}
               >
@@ -452,7 +452,7 @@ export function MouseSimulator({
                 </span>{" "}
                 с интерактивными подсказками.
               </p>
-              <div className="font-mono text-xs text-text-secondary">
+              <div className="tabular-nums text-xs text-text-secondary">
                 Выделено:{" "}
                 <span className="text-text-primary">
                   {ms4SelectedText ? `«${ms4SelectedText}»` : "ничего"}
@@ -485,13 +485,13 @@ export function MouseSimulator({
               >
                 <div className="flex items-center gap-2.5">
                   <FileText className="h-4 w-4 text-accent-soft" />
-                  <span className="font-mono">
+                  <span className="tabular-nums">
                     {ms5ActionDone === "rename"
                       ? "report_final.txt"
                       : "report.txt"}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-text-secondary">ПКМ</span>
+                <span className="tabular-nums text-xs text-text-secondary">ПКМ</span>
               </div>
 
               {ctxMenuPos && (
@@ -578,7 +578,7 @@ export function MouseSimulator({
           {/* ms7: Открытие 3 ссылок в фоне (СКМ) */}
           {level.id === "ms7" && (
             <div className="flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-bg-elevated p-4">
-              <div className="font-mono text-xs text-text-secondary">
+              <div className="tabular-nums text-xs text-text-secondary">
                 Открыто в фоне: {openedLinks.length} / {BG_LINKS.length}
               </div>
               {BG_LINKS.map((link) => {
@@ -623,7 +623,7 @@ export function MouseSimulator({
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>{link.title}</span>
                     </span>
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums text-xs">
                       {done ? "Открыто в фоне" : "СКМ"}
                     </span>
                   </div>
@@ -689,10 +689,10 @@ export function MouseSimulator({
                 style={{ transform: `scale(${(zoom / 100).toFixed(2)})` }}
                 className="rounded-xl border border-accent/40 bg-bg-card px-4 py-2.5 text-center transition-transform duration-100"
               >
-                <div className="text-[9px] uppercase tracking-widest text-text-secondary">
+                <div className="text-[9px] text-text-secondary">
                   Секретный код ({zoom}%)
                 </div>
-                <div className="font-mono text-xs font-bold text-accent-soft">
+                <div className="tabular-nums text-xs font-bold text-accent-soft">
                   NOVA-150
                 </div>
               </div>
@@ -736,7 +736,7 @@ export function MouseSimulator({
                     ) : (
                       <Archive className="h-3.5 w-3.5 text-warning" />
                     )}
-                    <span className="font-mono">{file.name}</span>
+                    <span className="tabular-nums">{file.name}</span>
                   </div>
                 ))}
               </div>
@@ -795,7 +795,7 @@ export function MouseSimulator({
                     <span className="text-xs font-semibold text-text-primary">
                       {folder.title}
                     </span>
-                    <span className="font-mono text-[11px] text-text-secondary">
+                    <span className="tabular-nums text-[11px] text-text-secondary">
                       {folder.accept} ({sortedCounts[folder.key]})
                     </span>
                   </div>

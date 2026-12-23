@@ -163,7 +163,7 @@ export function LeaderboardDialog({ initialTopic, onClose }: LeaderboardDialogPr
         <div className="flex flex-col gap-3 overflow-y-auto px-5 py-4">
           <div className="flex items-center justify-between rounded-xl bg-bg-elevated px-4 py-3 text-sm">
             <span className="text-text-secondary">Ты во вкладке «{TOPIC_META[topic].title}»</span>
-            <span className="font-mono font-semibold text-text-primary tabular-nums" data-testid="lb-own">
+            <span className="tabular-nums font-semibold text-text-primary tabular-nums" data-testid="lb-own">
               {own.levels} ур. · {formatDuration(own.timeMs)}
               {ownPlace > 0 && <span className="ml-2 text-warning">#{ownPlace}</span>}
             </span>
@@ -262,15 +262,15 @@ export function LeaderboardDialog({ initialTopic, onClose }: LeaderboardDialogPr
                     >
                       <span
                         className={cn(
-                          "w-7 shrink-0 text-center font-mono text-xs font-bold tabular-nums",
+                          "w-7 shrink-0 text-center tabular-nums text-xs font-bold tabular-nums",
                           i === 0 ? "text-warning" : "text-text-muted",
                         )}
                       >
                         {i + 1}
                       </span>
                       <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{e.name}</span>
-                      <span className="font-mono text-xs text-text-primary tabular-nums">{e.levels} ур.</span>
-                      <span className="w-24 text-right font-mono text-xs text-text-muted tabular-nums">
+                      <span className="tabular-nums text-xs text-text-primary tabular-nums">{e.levels} ур.</span>
+                      <span className="w-24 text-right tabular-nums text-xs text-text-muted tabular-nums">
                         {formatDuration(e.timeMs)}
                       </span>
                     </li>

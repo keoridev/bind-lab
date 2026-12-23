@@ -117,7 +117,7 @@ export function SpeedResultCard({
                 <kbd
                   key={k.char}
                   title={`${k.mistakes} ${k.mistakes === 1 ? "опечатка" : "опечатки"}`}
-                  className="min-w-7 rounded-md border border-border-subtle bg-bg-elevated px-2 py-0.5 text-center font-mono text-sm font-semibold text-text-primary"
+                  className="min-w-7 rounded-md border border-border-subtle bg-bg-elevated px-2 py-0.5 text-center tabular-nums text-sm font-semibold text-text-primary"
                 >
                   {k.label}
                 </kbd>
@@ -163,7 +163,7 @@ function BigNumber({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div className="text-sm text-text-muted">{label}</div>
-      <div className="font-mono text-5xl leading-tight font-bold text-text-primary tabular-nums">{value}</div>
+      <div className="tabular-nums text-5xl leading-tight font-bold text-text-primary tabular-nums">{value}</div>
     </div>
   );
 }
@@ -182,7 +182,7 @@ function SmallStat({
   return (
     <div className="text-center" title={hint}>
       <dt className="text-xs text-text-muted">{label}</dt>
-      <dd className={cn("mt-0.5 font-mono text-xl font-semibold tabular-nums", accent ? "text-success" : "text-text-primary")}>
+      <dd className={cn("mt-0.5 tabular-nums text-xl font-semibold tabular-nums", accent ? "text-success" : "text-text-primary")}>
         {value}
       </dd>
     </div>

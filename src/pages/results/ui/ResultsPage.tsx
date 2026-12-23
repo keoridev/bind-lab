@@ -88,42 +88,42 @@ export function ResultsPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-xl border border-border-subtle bg-bg-elevated p-4">
               <span className="text-xs text-text-secondary">Общее время</span>
-              <div className="mt-1 font-mono text-xl font-bold text-text-primary">
+              <div className="mt-1 tabular-nums text-xl font-bold text-text-primary">
                 {formatTimeMs(elapsedMs)}
               </div>
             </div>
 
             <div className="rounded-xl border border-success/30 bg-success/8 p-4">
               <span className="text-xs text-text-secondary">Макс. комбо</span>
-              <div className="mt-1 font-mono text-xl font-bold text-success">
+              <div className="mt-1 tabular-nums text-xl font-bold text-success">
                 x{maxCombo}
               </div>
             </div>
 
             <div className="rounded-xl border border-accent/25 bg-accent/8 p-4">
               <span className="text-xs text-text-secondary">Скорость печати</span>
-              <div className="mt-1 font-mono text-xl font-bold text-accent-soft">
+              <div className="mt-1 tabular-nums text-xl font-bold text-accent-soft">
                 {avgTypingCpm} Зн/мин
               </div>
             </div>
 
             <div className="rounded-xl border border-success/30 bg-success/8 p-4">
               <span className="text-xs text-text-secondary">Точность печати</span>
-              <div className="mt-1 font-mono text-xl font-bold text-success">
+              <div className="mt-1 tabular-nums text-xl font-bold text-success">
                 {typingAccuracy}%
               </div>
             </div>
 
             <div className="rounded-xl border border-border-subtle bg-bg-elevated p-4">
               <span className="text-xs text-text-secondary">Темп курса</span>
-              <div className="mt-1 font-mono text-xl font-bold text-text-primary">
+              <div className="mt-1 tabular-nums text-xl font-bold text-text-primary">
                 {avgSpeed} сек/ур.
               </div>
             </div>
 
             <div className="rounded-xl border border-border-subtle bg-bg-elevated p-4">
               <span className="text-xs text-text-secondary">Всего ошибок</span>
-              <div className="mt-1 font-mono text-xl font-bold text-text-primary">
+              <div className="mt-1 tabular-nums text-xl font-bold text-text-primary">
                 {totalErrors}
               </div>
             </div>
@@ -157,7 +157,7 @@ export function ResultsPage() {
                       {TOPIC_META[topicKey].title}
                     </span>
                   </div>
-                  <div className="mt-1 font-mono text-lg font-bold text-text-primary">
+                  <div className="mt-1 tabular-nums text-lg font-bold text-text-primary">
                     {done}/{levels.length}
                   </div>
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-card/80">
@@ -186,12 +186,12 @@ export function ResultsPage() {
                   className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-elevated px-4 py-2.5 text-sm"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="rounded-md border border-accent/25 bg-accent/10 px-2 py-0.5 font-mono text-xs font-semibold text-accent-soft">
+                    <span className="rounded-md border border-accent/25 bg-accent/10 px-2 py-0.5 tabular-nums text-xs font-semibold text-accent-soft">
                       {item.combo}
                     </span>
                     <span className="text-text-primary">{item.title}</span>
                   </div>
-                  <span className="font-mono text-xs font-semibold text-error">
+                  <span className="tabular-nums text-xs font-semibold text-error">
                     Ошибок: {item.count}
                   </span>
                 </div>

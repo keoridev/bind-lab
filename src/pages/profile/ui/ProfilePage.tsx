@@ -122,7 +122,7 @@ export function ProfilePage() {
               )}
             />
             <div>
-              <div className="font-mono text-base font-bold leading-none text-text-primary tabular-nums">
+              <div className="tabular-nums text-base font-bold leading-none text-text-primary tabular-nums">
                 {streak.currentStreak} дн.
               </div>
               <div className="mt-0.5 text-[11px] text-text-muted">
@@ -138,7 +138,7 @@ export function ProfilePage() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.35fr]">
           {/* Облачный аккаунт */}
           <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-card p-4">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            <span className="text-[11px] font-semibold text-text-muted">
               Аккаунт и облако
             </span>
             <AuthSection />
@@ -147,13 +147,13 @@ export function ProfilePage() {
             <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
                 <span className="text-[11px] text-text-muted">Лучший стрик</span>
-                <div className="mt-0.5 font-mono text-base font-bold text-text-primary">
+                <div className="mt-0.5 tabular-nums text-base font-bold text-text-primary">
                   {streak.bestStreak} дн.
                 </div>
               </div>
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
                 <span className="text-[11px] text-text-muted">Всего дней</span>
-                <div className="mt-0.5 font-mono text-base font-bold text-text-primary">
+                <div className="mt-0.5 tabular-nums text-base font-bold text-text-primary">
                   {streak.totalActiveDays}
                 </div>
               </div>
@@ -163,7 +163,7 @@ export function ProfilePage() {
           {/* Календарь активности за последние 28 дней */}
           <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-card p-4">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-text-muted">
                 <Calendar className="h-3.5 w-3.5" />
                 Календарь занятий (28 дней)
               </span>
@@ -183,7 +183,7 @@ export function ProfilePage() {
                     title={`${day.date}${day.active ? " · Занятие выполнено" : " · Без занятий"}`}
                     data-active={day.active}
                     className={cn(
-                      "kids-day flex h-9 flex-col items-center justify-center rounded-lg border font-mono text-xs transition-colors",
+                      "kids-day flex h-9 flex-col items-center justify-center rounded-lg border tabular-nums text-xs transition-colors",
                       day.active
                         ? "border-success/50 bg-success/15 font-bold text-success"
                         : "border-border-subtle bg-bg-elevated text-text-muted",
@@ -199,19 +199,19 @@ export function ProfilePage() {
             <div className="grid grid-cols-3 gap-2 pt-1">
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
                 <span className="text-[11px] text-text-muted">Рекорд скорости</span>
-                <div className="mt-0.5 font-mono text-base font-bold text-text-primary">
+                <div className="mt-0.5 tabular-nums text-base font-bold text-text-primary">
                   {peakCpm} <span className="text-[11px] font-normal text-text-muted">зн/м</span>
                 </div>
               </div>
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
                 <span className="text-[11px] text-text-muted">Точность</span>
-                <div className="mt-0.5 font-mono text-base font-bold text-success">
+                <div className="mt-0.5 tabular-nums text-base font-bold text-success">
                   {accuracy}%
                 </div>
               </div>
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
                 <span className="text-[11px] text-text-muted">Макс. комбо</span>
-                <div className="mt-0.5 font-mono text-base font-bold text-text-primary">
+                <div className="mt-0.5 tabular-nums text-base font-bold text-text-primary">
                   x{maxCombo}
                 </div>
               </div>
@@ -222,10 +222,10 @@ export function ProfilePage() {
         {/* Прогресс по разделам курса */}
         <section className="rounded-xl border border-border-subtle bg-bg-card p-4">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            <span className="text-[11px] font-semibold text-text-muted">
               Прогресс по модулям
             </span>
-            <span className="font-mono text-xs text-text-secondary">
+            <span className="tabular-nums text-xs text-text-secondary">
               {countMainCompleted(completedLevelIds)} / {TOTAL_ALL_LEVELS} уровней
             </span>
           </div>
@@ -253,7 +253,7 @@ export function ProfilePage() {
                       {TOPIC_META[topicKey].title}
                     </span>
                   </div>
-                  <div className="mt-1 font-mono text-base font-bold text-text-primary">
+                  <div className="mt-1 tabular-nums text-base font-bold text-text-primary">
                     {done}/{levels.length}
                   </div>
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
@@ -274,10 +274,10 @@ export function ProfilePage() {
         {/* Достижения */}
         <section className="rounded-xl border border-border-subtle bg-bg-card p-4">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            <span className="text-[11px] font-semibold text-text-muted">
               Достижения
             </span>
-            <span className="font-mono text-xs text-text-secondary">
+            <span className="tabular-nums text-xs text-text-secondary">
               Открыто {unlockedCount} из {achievements.length}
             </span>
           </div>
@@ -316,7 +316,7 @@ export function ProfilePage() {
                           Получено
                         </span>
                       ) : (
-                        <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
+                        <span className="shrink-0 tabular-nums text-[10.5px] text-text-muted">
                           {item.progressText}
                         </span>
                       )}

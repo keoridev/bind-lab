@@ -445,7 +445,7 @@ export function BrowserSimulator({
         : faviconFor(activeTab.url).Icon;
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-[14px] border border-border-subtle bg-bg-card shadow-card">
+    <section className="flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-card shadow-card">
       <BrowserKeyHelper
         status={statusLine}
         done={statusDone}

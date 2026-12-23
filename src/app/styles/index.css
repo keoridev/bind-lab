@@ -1,16 +1,16 @@
-@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/golos-text";
 @import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 @import "tw-animate-css";
 
 /*
  * Дизайн-токены BindLab.
- * Базовые темы (:root — «День», [data-theme="dark"] — «Ночь») рассчитаны на детей:
- * цветные разделы, округлый шрифт, кнопки как клавиши, контраст текста не ниже 4.5.
+ * Базовые темы: :root — «Ёлка днём», [data-theme="dark"] — «Ёлка ночью».
+ * Поверхности плоские, без теней и свечения; контраст текста не ниже 4.5.
  * Дополнительные палитры задаются через [data-palette="..."] на <html>.
  */
 @theme {
-  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -65,47 +65,47 @@
 }
 
 /* ==========================================================================
-   1. ДЕНЬ (по умолчанию): ясное небо, белые карточки, у каждого раздела свой цвет
+   1. НОВОГОДНЯЯ (по умолчанию): снег, хвоя и мандарин
    ========================================================================== */
 :root {
   color-scheme: light;
-  --bl-bg-primary: #eaf3fc;
-  --bl-bg-elevated: #f1f7fe;
+  --bl-bg-primary: #f1f5f2;
+  --bl-bg-elevated: #f6f9f7;
   --bl-bg-card: #ffffff;
-  --bl-surface-hover: #dcebfa;
-  --bl-border-subtle: #cfe0f2;
-  --bl-border-strong: #9dbbdb;
-  --bl-text-primary: #12284a;
-  --bl-text-secondary: #3d5576;
-  --bl-text-muted: #4f6685;
-  --bl-text-faint: #566c8b;
-  --bl-accent: #1a62d6;
-  --bl-accent-hover: #1753b8;
-  --bl-accent-soft: #1753b8;
-  --bl-accent-pale: #14479e;
-  --bl-accent-faint: #12284a;
-  --bl-success: #157a3c;
-  --bl-success-strong: #0f6230;
-  --bl-error: #cf2230;
-  --bl-warning: #9a4b00;
+  --bl-surface-hover: #e2ebe5;
+  --bl-border-subtle: #d8e2db;
+  --bl-border-strong: #a3b5a9;
+  --bl-text-primary: #15231b;
+  --bl-text-secondary: #4a5a51;
+  --bl-text-muted: #55665c;
+  --bl-text-faint: #5b6c62;
+  --bl-accent: #0e5a3c;
+  --bl-accent-hover: #0a4a30;
+  --bl-accent-soft: #0e5a3c;
+  --bl-accent-pale: #0a4a30;
+  --bl-accent-faint: #15231b;
+  --bl-success: #17693a;
+  --bl-success-strong: #135c2e;
+  --bl-error: #c4161c;
+  --bl-warning: #9a3d00;
   --bl-on-success: #ffffff;
 
-  /* Цвет раздела: по нему ребёнок узнаёт, где находится */
-  --bl-topic-typing: #1a62d6;
-  --bl-topic-notepad: #0f6b3d;
-  --bl-topic-windows: #086a7f;
-  --bl-topic-browser: #7a4bd6;
-  --bl-topic-mouse: #b83c0a;
-  --bl-topic-touchpad: #b8236f;
-  --bl-topic-fixcode: #8a5a00;
+  /* Разделы одного цвета: различаются названием и значком, а не радугой */
+  --bl-topic-typing: #0e5a3c;
+  --bl-topic-notepad: #0e5a3c;
+  --bl-topic-windows: #0e5a3c;
+  --bl-topic-browser: #0e5a3c;
+  --bl-topic-mouse: #0e5a3c;
+  --bl-topic-touchpad: #0e5a3c;
+  --bl-topic-fixcode: #0e5a3c;
 
-  --bl-topic-typing-ink: #1a62d6;
-  --bl-topic-notepad-ink: #0f6b3d;
-  --bl-topic-windows-ink: #086a7f;
-  --bl-topic-browser-ink: #7a4bd6;
-  --bl-topic-mouse-ink: #b83c0a;
-  --bl-topic-touchpad-ink: #b8236f;
-  --bl-topic-fixcode-ink: #8a5a00;
+  --bl-topic-typing-ink: #0e5a3c;
+  --bl-topic-notepad-ink: #0e5a3c;
+  --bl-topic-windows-ink: #0e5a3c;
+  --bl-topic-browser-ink: #0e5a3c;
+  --bl-topic-mouse-ink: #0e5a3c;
+  --bl-topic-touchpad-ink: #0e5a3c;
+  --bl-topic-fixcode-ink: #0e5a3c;
 
   --bl-finger-lp: #dc2626;
   --bl-finger-lr: #ea580c;
@@ -117,50 +117,50 @@
   --bl-finger-rp: #db2777;
   --bl-finger-thumb: #71717a;
 
-  --bl-shadow-card: 0 2px 0 #cfe0f2;
+  --bl-shadow-card: none;
 }
 
 /* ==========================================================================
-   2. НОЧЬ: те же цвета разделов на глубоком синем
+   2. НОВОГОДНЯЯ НОЧЬ: хвоя в темноте и огни гирлянды
    ========================================================================== */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bl-bg-primary: #0f1c33;
-  --bl-bg-elevated: #15243f;
-  --bl-bg-card: #1a2c4c;
-  --bl-surface-hover: #24395f;
-  --bl-border-subtle: #2c436c;
-  --bl-border-strong: #48638f;
-  --bl-text-primary: #f2f7ff;
-  --bl-text-secondary: #c0d0e8;
-  --bl-text-muted: #9fb3d1;
-  --bl-text-faint: #93a8c9;
-  --bl-accent: #2f6fe0;
-  --bl-accent-hover: #2560c8;
-  --bl-accent-soft: #8cb8ff;
-  --bl-accent-pale: #b3d0ff;
-  --bl-accent-faint: #e3eeff;
-  --bl-success: #5fdc93;
-  --bl-success-strong: #34c471;
-  --bl-error: #ff8f8f;
-  --bl-warning: #ffc65c;
+  --bl-bg-primary: #101a15;
+  --bl-bg-elevated: #16241d;
+  --bl-bg-card: #1b2b23;
+  --bl-surface-hover: #274034;
+  --bl-border-subtle: #2c4438;
+  --bl-border-strong: #557363;
+  --bl-text-primary: #f3f7f2;
+  --bl-text-secondary: #c4d3c8;
+  --bl-text-muted: #a3b8aa;
+  --bl-text-faint: #97ad9f;
+  --bl-accent: #1b7d52;
+  --bl-accent-hover: #176a46;
+  --bl-accent-soft: #7fd3a5;
+  --bl-accent-pale: #a6e3c1;
+  --bl-accent-faint: #f3f7f2;
+  --bl-success: #6fdc93;
+  --bl-success-strong: #41b86a;
+  --bl-error: #ff9088;
+  --bl-warning: #ffae52;
   --bl-on-success: #052e16;
 
-  --bl-topic-typing: #8cb8ff;
-  --bl-topic-notepad: #5fdc93;
-  --bl-topic-windows: #5cd3e6;
-  --bl-topic-browser: #c3a6ff;
-  --bl-topic-mouse: #ffa477;
-  --bl-topic-touchpad: #ff9ccb;
-  --bl-topic-fixcode: #ffc65c;
+  --bl-topic-typing: #7fd3a5;
+  --bl-topic-notepad: #7fd3a5;
+  --bl-topic-windows: #7fd3a5;
+  --bl-topic-browser: #7fd3a5;
+  --bl-topic-mouse: #7fd3a5;
+  --bl-topic-touchpad: #7fd3a5;
+  --bl-topic-fixcode: #7fd3a5;
 
-  --bl-topic-typing-ink: #8cb8ff;
-  --bl-topic-notepad-ink: #5fdc93;
-  --bl-topic-windows-ink: #5cd3e6;
-  --bl-topic-browser-ink: #c3a6ff;
-  --bl-topic-mouse-ink: #ffa477;
-  --bl-topic-touchpad-ink: #ff9ccb;
-  --bl-topic-fixcode-ink: #ffc65c;
+  --bl-topic-typing-ink: #7fd3a5;
+  --bl-topic-notepad-ink: #7fd3a5;
+  --bl-topic-windows-ink: #7fd3a5;
+  --bl-topic-browser-ink: #7fd3a5;
+  --bl-topic-mouse-ink: #7fd3a5;
+  --bl-topic-touchpad-ink: #7fd3a5;
+  --bl-topic-fixcode-ink: #7fd3a5;
 
   --bl-finger-lp: #f87171;
   --bl-finger-lr: #fb923c;
@@ -172,12 +172,118 @@
   --bl-finger-rp: #f472b6;
   --bl-finger-thumb: #a1a1aa;
 
-  --bl-shadow-card: 0 2px 0 #0a1528;
+  --bl-shadow-card: none;
 }
 
 /* ==========================================================================
    ДОПОЛНИТЕЛЬНЫЕ ПАЛИТРЫ (КАСТОМИЗАЦИЯ ТЕМ)
    ========================================================================== */
+
+/* Чёрно-белые темы: цвет остаётся только у «верно» и «ошибка» */
+[data-palette="bw-light"] {
+  color-scheme: light;
+  --bl-bg-primary: #ffffff;
+  --bl-bg-elevated: #f5f5f5;
+  --bl-bg-card: #ffffff;
+  --bl-surface-hover: #e8e8e8;
+  --bl-border-subtle: #d6d6d6;
+  --bl-border-strong: #8f8f8f;
+  --bl-text-primary: #000000;
+  --bl-text-secondary: #404040;
+  --bl-text-muted: #595959;
+  --bl-text-faint: #666666;
+  --bl-accent: #000000;
+  --bl-accent-hover: #333333;
+  --bl-accent-soft: #000000;
+  --bl-accent-pale: #000000;
+  --bl-accent-faint: #000000;
+  --bl-success: #17693a;
+  --bl-success-strong: #135c2e;
+  --bl-error: #c4161c;
+  --bl-warning: #404040;
+  --bl-on-success: #ffffff;
+
+  /* Цвет раздела: по нему ребёнок узнаёт, где находится */
+  --bl-topic-typing: #000000;
+  --bl-topic-notepad: #000000;
+  --bl-topic-windows: #000000;
+  --bl-topic-browser: #000000;
+  --bl-topic-mouse: #000000;
+  --bl-topic-touchpad: #000000;
+  --bl-topic-fixcode: #000000;
+
+  --bl-topic-typing-ink: #000000;
+  --bl-topic-notepad-ink: #000000;
+  --bl-topic-windows-ink: #000000;
+  --bl-topic-browser-ink: #000000;
+  --bl-topic-mouse-ink: #000000;
+  --bl-topic-touchpad-ink: #000000;
+  --bl-topic-fixcode-ink: #000000;
+
+  --bl-finger-lp: #555555;
+  --bl-finger-lr: #aaaaaa;
+  --bl-finger-lm: #555555;
+  --bl-finger-li: #aaaaaa;
+  --bl-finger-ri: #aaaaaa;
+  --bl-finger-rm: #555555;
+  --bl-finger-rr: #aaaaaa;
+  --bl-finger-rp: #555555;
+  --bl-finger-thumb: #aaaaaa;
+
+  --bl-shadow-card: none;
+}
+
+[data-palette="bw-dark"] {
+  color-scheme: dark;
+  --bl-bg-primary: #000000;
+  --bl-bg-elevated: #141414;
+  --bl-bg-card: #0a0a0a;
+  --bl-surface-hover: #2b2b2b;
+  --bl-border-subtle: #333333;
+  --bl-border-strong: #7a7a7a;
+  --bl-text-primary: #ffffff;
+  --bl-text-secondary: #cccccc;
+  --bl-text-muted: #a8a8a8;
+  --bl-text-faint: #999999;
+  --bl-accent: #595959;
+  --bl-accent-hover: #6b6b6b;
+  --bl-accent-soft: #ffffff;
+  --bl-accent-pale: #ffffff;
+  --bl-accent-faint: #ffffff;
+  --bl-success: #6fdc93;
+  --bl-success-strong: #41b86a;
+  --bl-error: #ff9088;
+  --bl-warning: #cccccc;
+  --bl-on-success: #052e16;
+
+  --bl-topic-typing: #ffffff;
+  --bl-topic-notepad: #ffffff;
+  --bl-topic-windows: #ffffff;
+  --bl-topic-browser: #ffffff;
+  --bl-topic-mouse: #ffffff;
+  --bl-topic-touchpad: #ffffff;
+  --bl-topic-fixcode: #ffffff;
+
+  --bl-topic-typing-ink: #ffffff;
+  --bl-topic-notepad-ink: #ffffff;
+  --bl-topic-windows-ink: #ffffff;
+  --bl-topic-browser-ink: #ffffff;
+  --bl-topic-mouse-ink: #ffffff;
+  --bl-topic-touchpad-ink: #ffffff;
+  --bl-topic-fixcode-ink: #ffffff;
+
+  --bl-finger-lp: #dddddd;
+  --bl-finger-lr: #888888;
+  --bl-finger-lm: #dddddd;
+  --bl-finger-li: #888888;
+  --bl-finger-ri: #888888;
+  --bl-finger-rm: #dddddd;
+  --bl-finger-rr: #888888;
+  --bl-finger-rp: #dddddd;
+  --bl-finger-thumb: #888888;
+
+  --bl-shadow-card: none;
+}
 
 /* 3. Paper — тёплая книжная светлая */
 [data-palette="paper"] {
@@ -505,10 +611,10 @@
   font-size: 106.25%;
 }
 :root:not([data-radius]) {
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.875rem;
-  --radius-2xl: 1.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
 }
 [class*="text-[10px]"],
 [class*="text-[10.5px]"],
@@ -549,37 +655,95 @@ body {
   will-change: transform, box-shadow;
 }
 
-/* Кнопки действия — как клавиши: снизу толстое ребро, при нажатии клавиша уходит вниз */
-button.bg-accent:not(:disabled) {
-  box-shadow: 0 3px 0 color-mix(in oklab, var(--bl-accent) 68%, black);
-}
-button.bg-accent:not(:disabled):active {
-  box-shadow: 0 0 0 transparent;
-  translate: 0 3px;
+/* Шапка в новогодней теме хвойная: внутри неё токены перекрашены, разметка та же */
+:root[data-theme="light"]:not([data-palette]) .bl-header {
+  --bl-bg-card: #0e4d34;
+  --bl-bg-elevated: #0e4d34;
+  --bl-surface-hover: #1f6a4b;
+  --bl-border-subtle: #2f7657;
+  --bl-border-strong: #7fae98;
+  --bl-text-primary: #ffffff;
+  --bl-text-secondary: #dcebe3;
+  --bl-text-muted: #cfe3d8;
+  --bl-text-faint: #cfe3d8;
+  --bl-accent-soft: #ffffff;
+  --bl-success: #a5ebbf;
+  --bl-warning: #ffc27a;
 }
 
-/* Заставка: клавиши выпрыгивают по очереди, пробел здоровается */
-.boot-key {
-  color: #12284a;
-  background: var(--boot-key);
-  border-radius: 0.9rem;
-  box-shadow: 0 7px 0 color-mix(in oklab, var(--boot-key) 72%, #12284a);
-  animation: boot-key-in 520ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+/* Гирлянда уровней: лампочка горит, когда уровень пройден */
+:root {
+  --garland-wire: #35684f;
+  --garland-off: #c5d3ca;
+  --garland-1: #f08a00;
+  --garland-2: #d3222a;
+  --garland-3: #1b8a4b;
+  --garland-4: #e5b200;
 }
-@keyframes boot-key-in {
-  from { opacity: 0; transform: translateY(70px) scale(0.6) rotate(-12deg); }
-  to { opacity: 1; transform: none; }
+[data-theme="dark"] {
+  --garland-wire: #5e7f6d;
+  --garland-off: #34493e;
+  --garland-1: #ff9d2e;
+  --garland-2: #ff5a55;
+  --garland-3: #43cf7c;
+  --garland-4: #ffd23f;
 }
-.boot-eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: boot-blink 260ms ease-in-out 1350ms;
+[data-palette="bw-light"] {
+  --garland-wire: #000000;
+  --garland-off: #dddddd;
+  --garland-1: #000000;
+  --garland-2: #000000;
+  --garland-3: #000000;
+  --garland-4: #000000;
 }
-@keyframes boot-blink {
-  50% { transform: scaleY(0.1); }
+[data-palette="bw-dark"] {
+  --garland-wire: #888888;
+  --garland-off: #3a3a3a;
+  --garland-1: #ffffff;
+  --garland-2: #ffffff;
+  --garland-3: #ffffff;
+  --garland-4: #ffffff;
+}
+.garland-bulb {
+  transition: fill 500ms ease;
+}
+
+/* Заставка: лампочки с буквами загораются по очереди */
+.boot-screen {
+  background: #0b3525;
+  color: #ffffff;
+}
+.boot-bulb {
+  fill: #1f5a42;
+  animation: boot-light 260ms ease-out both;
+}
+.boot-letter {
+  fill: #6f9d88;
+  animation: boot-letter 260ms ease-out both;
+}
+@keyframes boot-light {
+  from { fill: #1f5a42; }
+  to { fill: var(--bulb); }
+}
+@keyframes boot-letter {
+  from { fill: #6f9d88; }
+  to { fill: #10231a; }
 }
 .boot-hello {
-  animation: boot-key-in 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 1050ms both;
+  animation: boot-hello 350ms ease-out 1000ms both;
+}
+@keyframes boot-hello {
+  from { opacity: 0; }
+}
+.boot-snow {
+  position: absolute;
+  top: -8px;
+  border-radius: 9999px;
+  background: #ffffff;
+  animation: boot-snow linear infinite;
+}
+@keyframes boot-snow {
+  to { transform: translate(24px, 105vh); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -595,49 +759,11 @@ button.bg-accent:not(:disabled):active {
 
 /* ==========================================================================
    ДЕТСКИЙ РЕЖИМ  (<html data-mode="kids">)
-   Светлая тёплая палитра, крупнее и «пухлее». Взрослые темы не затрагиваются:
+   Крупнее текст и кнопки, цвета — из выбранной темы. Взрослые режимы не затрагиваются:
    все правила ниже действуют только при data-mode="kids".
    ========================================================================== */
 [data-mode="kids"] {
-  color-scheme: light;
   font-size: 117%;
-
-  --bl-bg-primary: #eaf3fc;
-  --bl-bg-elevated: #f1f7fe;
-  --bl-bg-card: #ffffff;
-  --bl-surface-hover: #dcebfa;
-  --bl-border-subtle: #cfe0f2;
-  --bl-border-strong: #9dbbdb;
-  --bl-text-primary: #12284a;
-  --bl-text-secondary: #3d5576;
-  --bl-text-muted: #4f6685;
-  --bl-text-faint: #566c8b;
-  --bl-accent: #1a62d6;
-  --bl-accent-hover: #1753b8;
-  --bl-accent-soft: #1753b8;
-  --bl-accent-pale: #14479e;
-  --bl-accent-faint: #12284a;
-  --bl-success: #157a3c;
-  --bl-success-strong: #0f6230;
-  --bl-error: #cf2230;
-  --bl-warning: #9a4b00;
-  --bl-on-success: #ffffff;
-
-  --bl-topic-typing: #1a62d6;
-  --bl-topic-notepad: #0f6b3d;
-  --bl-topic-windows: #086a7f;
-  --bl-topic-browser: #7a4bd6;
-  --bl-topic-mouse: #b83c0a;
-  --bl-topic-touchpad: #b8236f;
-  --bl-topic-typing-ink: #1a62d6;
-  --bl-topic-notepad-ink: #0f6b3d;
-  --bl-topic-windows-ink: #086a7f;
-  --bl-topic-browser-ink: #7a4bd6;
-  --bl-topic-mouse-ink: #b83c0a;
-  --bl-topic-touchpad-ink: #b8236f;
-
-  --bl-shadow-card: 0 2px 0 #cfe0f2;
-
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;

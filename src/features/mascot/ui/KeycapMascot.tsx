@@ -1,4 +1,4 @@
-import { cn } from "@/shared/lib";
+import { cn, isNewYearSeason } from "@/shared/lib";
 import type { MascotMood } from "../model/mascotMood";
 
 interface KeycapMascotProps {
@@ -39,6 +39,7 @@ const MOOD_ACCENT: Record<
 
 export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
   const palette = MOOD_ACCENT[mood];
+  const festive = isNewYearSeason();
 
   return (
     <div
@@ -53,7 +54,7 @@ export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
     >
       {/* Компактный SVG-маскот «живой кейкап» */}
       <svg
-        viewBox="0 0 48 48"
+        viewBox={festive ? "0 -10 48 58" : "0 0 48 48"}
         className={cn(
           "h-11 w-11 shrink-0 transition-transform duration-200",
           mood === "happy" && "-translate-y-0.5 scale-105",
@@ -84,8 +85,17 @@ export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
           strokeWidth="1.8"
         />
 
+        {/* Колпак на новогодние праздники */}
+        {festive && (
+          <g>
+            <path d="M10 8 C13 -3 24 -9 37 -5 C33 -3 35 3 38 8Z" fill="#c4161c" />
+            <circle cx="38" cy="-4" r="3.6" fill="#ffffff" stroke="#a3b5a9" strokeWidth="0.8" />
+            <rect x="7" y="5" width="34" height="6" rx="3" fill="#ffffff" stroke="#a3b5a9" strokeWidth="0.8" />
+          </g>
+        )}
+
         {/* Искры радости / лампочка подсказки */}
-        {mood === "happy" && (
+        {mood === "happy" && !festive && (
           <g stroke="var(--bl-success)" strokeWidth="2" strokeLinecap="round">
             <path d="M24 1v3" />
             <path d="M12 3l2 2" />
@@ -187,7 +197,7 @@ export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
       {/* Компактная реплика */}
       <div
         className={cn(
-          "kids-bubble rounded-xl border px-3 py-1.5 text-xs font-medium leading-snug transition-colors",
+          "kids-bubble rounded-lg border px-3 py-1.5 text-sm font-medium leading-snug transition-colors",
           palette.bubble,
           palette.text
         )}

@@ -4,6 +4,8 @@ import { applyTheme, type Theme } from "./theme";
 export type PaletteId =
   | "mono-light"
   | "mono-dark"
+  | "bw-light"
+  | "bw-dark"
   | "paper"
   | "matcha"
   | "carbon"
@@ -20,7 +22,7 @@ export interface ThemePreset {
   id: PaletteId;
   name: string;
   mode: Theme;
-  /** Атрибут data-palette на <html> (пусто для базовых тем «День» и «Ночь»). */
+  /** Атрибут data-palette на <html> (пусто для базовых новогодних тем). */
   cssPalette: string;
   swatches: {
     bg: string;
@@ -33,17 +35,31 @@ export interface ThemePreset {
 export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: "mono-light",
-    name: "День",
+    name: "Ёлка днём",
     mode: "light",
     cssPalette: "",
-    swatches: { bg: "#eaf3fc", card: "#ffffff", accent: "#1a62d6", text: "#12284a" },
+    swatches: { bg: "#f1f5f2", card: "#ffffff", accent: "#0e5a3c", text: "#15231b" },
   },
   {
     id: "mono-dark",
-    name: "Ночь",
+    name: "Ёлка ночью",
     mode: "dark",
     cssPalette: "",
-    swatches: { bg: "#0f1c33", card: "#1a2c4c", accent: "#2f6fe0", text: "#f2f7ff" },
+    swatches: { bg: "#101a15", card: "#1b2b23", accent: "#ffae52", text: "#f3f7f2" },
+  },
+  {
+    id: "bw-light",
+    name: "Чёрно-белая",
+    mode: "light",
+    cssPalette: "bw-light",
+    swatches: { bg: "#ffffff", card: "#ffffff", accent: "#000000", text: "#000000" },
+  },
+  {
+    id: "bw-dark",
+    name: "Чёрная",
+    mode: "dark",
+    cssPalette: "bw-dark",
+    swatches: { bg: "#000000", card: "#0a0a0a", accent: "#ffffff", text: "#ffffff" },
   },
   {
     id: "paper",

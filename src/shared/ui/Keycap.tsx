@@ -31,17 +31,13 @@ const SIZE_CLASSES: Record<KeycapSize, string> = {
 };
 
 const STATE_CLASSES: Record<KeycapState, string> = {
-  idle: "bg-bg-card text-text-primary border-border-strong border-b-[3px] border-b-border-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_color-mix(in_oklab,var(--bl-text-primary)_16%,transparent)]",
-  active:
-    "bg-gradient-to-b from-accent/30 to-accent/15 text-text-primary border-accent border-b-[3px] border-b-accent-hover shadow-[0_1px_0_color-mix(in_oklab,var(--bl-accent)_45%,var(--bl-bg-card)),0_0_14px_color-mix(in_oklab,var(--bl-accent)_28%,transparent)]",
+  idle: "bg-bg-card text-text-primary border-border-strong border-b-[3px]",
+  active: "bg-accent text-white border-accent border-b-[3px] border-b-accent-hover",
   ready:
-    "bg-gradient-to-b from-warning/25 to-warning/10 text-text-primary border-warning border-b-[3px] border-b-warning shadow-[0_3px_0_color-mix(in_oklab,var(--bl-text-primary)_25%,transparent),0_0_16px_color-mix(in_oklab,var(--bl-warning)_32%,transparent)] ring-2 ring-warning/40 animate-pulse",
-  success:
-    "bg-gradient-to-b from-success/30 to-success/15 text-text-primary border-success border-b-[3px] border-b-success-strong shadow-[0_1px_0_color-mix(in_oklab,var(--bl-success-strong)_55%,var(--bl-bg-card)),0_0_16px_color-mix(in_oklab,var(--bl-success)_28%,transparent)]",
-  error:
-    "bg-error/20 text-error border-error border-b-[3px] border-b-error",
-  muted:
-    "bg-bg-elevated text-text-muted border-border-subtle/70 border-b-[2px] border-b-border-subtle opacity-55",
+    "bg-warning/20 text-text-primary border-warning border-b-[3px] ring-2 ring-warning/50",
+  success: "bg-success/20 text-text-primary border-success border-b-[3px]",
+  error: "bg-error/20 text-error border-error border-b-[3px]",
+  muted: "bg-bg-elevated text-text-muted border-border-subtle border-b-[3px]",
 };
 
 export function Keycap({

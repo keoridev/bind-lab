@@ -634,7 +634,7 @@ export function WordRaceGame() {
               <WifiOff className="h-3.5 w-3.5 text-warning" />
             )}
             <span className="text-text-secondary">Комната гонки:</span>
-            <strong className="font-mono text-sm tracking-widest text-text-primary">
+            <strong className="font-mono text-sm text-text-primary">
               {roomCode}
             </strong>
             {!connected && (
@@ -803,7 +803,7 @@ export function WordRaceGame() {
           {gameMode === "friend" && inRoom && (
             <section className="flex flex-col gap-5 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-card">
               <div className="flex flex-col items-center gap-2 text-center">
-                <span className="text-xs font-semibold tracking-wider text-text-muted uppercase">
+                <span className="text-xs font-semibold text-text-muted">
                   Код комнаты
                 </span>
                 <div

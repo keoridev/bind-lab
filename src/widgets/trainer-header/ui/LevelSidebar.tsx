@@ -2,7 +2,6 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { Award, Check, HelpCircle, Keyboard, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   LEVELS_BY_TOPIC,
-  TOPIC_COLOR_CLASSES,
   TOPIC_META,
   type TopicLevel,
 } from "@/entities/level";
@@ -59,11 +58,6 @@ export function LevelSidebar({
   const doneCount = visibleEntries.filter((e) =>
     completedLevelIds.includes(e.level.id)
   ).length;
-  const progressPct =
-    visibleEntries.length > 0
-      ? Math.round((doneCount / visibleEntries.length) * 100)
-      : 0;
-  const topicColor = TOPIC_COLOR_CLASSES[activeTopic];
 
   const sidebarTitle =
     activeTopic === "typing"
@@ -134,17 +128,13 @@ export function LevelSidebar({
       <div className="border-b border-border-subtle px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span
-              aria-hidden="true"
-              className={cn("h-2 w-2 shrink-0 rounded-full", topicColor.dot)}
-            />
             <span className="text-base font-bold leading-tight text-text-primary">
               {sidebarTitle}
             </span>
           </div>
           <div className="flex items-center gap-2">
             {!isTypingInspector && (
-              <span className="font-mono text-xs text-text-muted">
+              <span className="tabular-nums text-xs text-text-muted">
                 {doneCount}/{visibleEntries.length}
               </span>
             )}
@@ -171,18 +161,6 @@ export function LevelSidebar({
             )}
           </div>
         </div>
-
-        {!isTypingInspector && (
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
-            <div
-              style={{ width: `${progressPct}%` }}
-              className={cn(
-                "h-full rounded-full transition-all duration-300",
-                progressPct >= 100 ? "bg-success" : topicColor.dot
-              )}
-            />
-          </div>
-        )}
       </div>
 
       {/* Тело сайдбара */}
@@ -201,7 +179,7 @@ export function LevelSidebar({
           </div>
 
           <div className="flex flex-col gap-1.5 pt-1">
-            <span className="px-1 text-[10.5px] font-semibold uppercase tracking-wider text-text-faint">
+            <span className="px-1 text-[10.5px] font-semibold text-text-faint">
               Перейти к практике
             </span>
             <button
@@ -237,7 +215,7 @@ export function LevelSidebar({
               return (
                 <div
                   key={group.stage ?? `stage-${gIdx}`}
-                  className="rounded-xl bg-bg-card/40 p-1.5"
+                  className="pb-1"
                 >
                   {group.stage && (
                     <div className="mb-1 flex items-center justify-between gap-2 px-2 py-1">
@@ -246,7 +224,7 @@ export function LevelSidebar({
                       </span>
                       <span
                         className={cn(
-                          "shrink-0 font-mono text-[10.5px] font-medium",
+                          "shrink-0 tabular-nums text-[10.5px] font-medium",
                           stageDone ? "text-success" : "text-text-faint"
                         )}
                       >
@@ -279,7 +257,7 @@ export function LevelSidebar({
                           >
                             <span
                               className={cn(
-                                "mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded font-mono text-[10.5px] transition-colors",
+                                "mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded tabular-nums text-[10.5px] transition-colors",
                                 isCurrent
                                   ? "bg-accent font-semibold text-white"
                                   : isDone
@@ -372,7 +350,7 @@ export function LevelSidebar({
                   >
                     <span
                       className={cn(
-                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[11px] transition-colors",
+                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md tabular-nums text-[11px] transition-colors",
                         isCurrent
                           ? "bg-accent font-semibold text-white"
                           : isDone

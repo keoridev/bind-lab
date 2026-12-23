@@ -58,10 +58,10 @@ export function LazyDevStub({ sectionTitle, onGoUseful, usefulLabel }: LazyDevSt
 
         <div className="relative">
           <SleepyMascot awake={wakes > 0 && typedLen < phrase.length} />
-          <span aria-hidden="true" className="lazy-dev-z absolute top-4 -right-5 font-mono text-xl font-bold text-text-muted">
+          <span aria-hidden="true" className="lazy-dev-z absolute top-4 -right-5 tabular-nums text-xl font-bold text-text-muted">
             z
           </span>
-          <span aria-hidden="true" className="lazy-dev-z lazy-dev-z-2 absolute -top-1 -right-10 font-mono text-2xl font-bold text-text-muted">
+          <span aria-hidden="true" className="lazy-dev-z lazy-dev-z-2 absolute -top-1 -right-10 tabular-nums text-2xl font-bold text-text-muted">
             Z
           </span>
         </div>
@@ -70,7 +70,7 @@ export function LazyDevStub({ sectionTitle, onGoUseful, usefulLabel }: LazyDevSt
       <div className="w-full max-w-sm">
         <div className="mb-1 flex justify-between text-xs text-text-muted">
           <span>Готовность</span>
-          <span className="font-mono">{progress.percentLabel}</span>
+          <span className="tabular-nums">{progress.percentLabel}</span>
         </div>
         <div className="h-2.5 overflow-hidden rounded-full bg-bg-elevated">
           <div
@@ -89,7 +89,7 @@ export function LazyDevStub({ sectionTitle, onGoUseful, usefulLabel }: LazyDevSt
         >
           <AlarmClock className="h-4 w-4 text-warning" />
           Разбудить разработчика
-          {wakes > 0 && <span className="font-mono text-xs text-text-muted">×{wakes}</span>}
+          {wakes > 0 && <span className="tabular-nums text-xs text-text-muted">×{wakes}</span>}
         </button>
         <button
           type="button"

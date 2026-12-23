@@ -1,4 +1,5 @@
 export { cn } from "./cn";
+export { isNewYearSeason } from "./season";
 export { soundSynth } from "./soundSynth";
 export {
   detectLayoutFromChar,
