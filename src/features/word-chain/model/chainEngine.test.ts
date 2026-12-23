@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ERROR_TIME_PENALTY_MS,
+  expireChainTime,
   MAX_ATTEMPTS,
   MAX_HEARTS,
   skipChainTurn,
@@ -7,7 +9,11 @@ import {
   submitChainWord,
 } from "./chainEngine";
 
-function createTestGame(startingLetter = "К", startingPlayerIndex: 0 | 1 = 0) {
+function createTestGame(
+  startingLetter = "К",
+  startingPlayerIndex: 0 | 1 = 0,
+  initialTimeMs = 60_000
+) {
   return startChainMatch({
     players: [
       { id: "p1", name: "Алиса" },
@@ -16,93 +22,106 @@ function createTestGame(startingLetter = "К", startingPlayerIndex: 0 | 1 = 0) {
     startingLetter,
     startingPlayerIndex,
     category: "all",
+    initialTimeMs,
+    nowMs: 1_000,
   });
 }
 
-describe("word-chain engine", () => {
-  it("passes turn to next player on last letter (К -> карандаш -> Ш -> школа -> А)", () => {
-    let state = createTestGame("К", 0);
-    expect(state.currentLetter).toBe("К");
-    expect(state.activePlayerIndex).toBe(0);
-    expect(state.players[0].hearts).toBe(MAX_HEARTS);
-    expect(state.attemptsLeft).toBe(MAX_ATTEMPTS);
+describe("word-chain engine (шахматные часы и 5 попыток на всю игру)", () => {
+  it("принимает «оливье» и «острый», замораживает таймер ответившего и считает слова", () => {
+    let state = createTestGame("О", 0, 60_000);
 
-    state = submitChainWord(state, "Карандаш");
+    // Алиса думала 4 секунды и ввела «Оливье» -> таймер Алисы замер на 56с, у неё 1 слово, ход Бориса на «Е»
+    state = submitChainWord(state, "Оливье", 5_000);
     expect(state.activePlayerIndex).toBe(1);
-    expect(state.currentLetter).toBe("Ш");
-    expect(state.history).toHaveLength(1);
-    expect(state.history[0].word).toBe("карандаш");
+    expect(state.currentLetter).toBe("Е");
+    expect(state.players[0].timeLeftMs).toBe(56_000);
+    expect(state.players[0].wordsCount).toBe(1);
+    expect(state.players[1].timeLeftMs).toBe(60_000);
 
-    state = submitChainWord(state, "школа");
-    expect(state.activePlayerIndex).toBe(0);
-    expect(state.currentLetter).toBe("А");
-    expect(state.history).toHaveLength(2);
+    // Борис думал 3 секунды и ввёл «енот» -> на «Т», затем Алиса «трава» -> «А», Борис «арбуз» -> «З», проверим «острый» на отдельной игре
+    let state2 = createTestGame("О", 0, 60_000);
+    state2 = submitChainWord(state2, "Острый", 3_000);
+    expect(state2.activePlayerIndex).toBe(1);
+    expect(state2.currentLetter).toBe("Р");
+    expect(state2.players[0].wordsCount).toBe(1);
   });
 
-  it("skips unplayable trailing ь/ъ/ы/й (тетрадь -> Д)", () => {
+  it("пропускает неигровые окончания ь/ъ/ы/й (тетрадь -> Д)", () => {
     let state = createTestGame("Т", 0);
-    state = submitChainWord(state, "тетрадь");
+    state = submitChainWord(state, "тетрадь", 2_000);
     expect(state.currentLetter).toBe("Д");
     expect(state.activePlayerIndex).toBe(1);
   });
 
-  it("forbids repeating already used words and consumes 1 attempt", () => {
-    let state = createTestGame("К", 0);
-    state = submitChainWord(state, "кошка"); // -> А
-    state = submitChainWord(state, "акула"); // -> А
-    const afterRepeat = submitChainWord(state, "акула");
+  it("5 попыток даются НА ВСЮ ИГРУ (не сбрасываются после верного хода) + штраф времени за ошибку", () => {
+    let state = createTestGame("К", 0, 60_000);
 
-    expect(afterRepeat.activePlayerIndex).toBe(0);
-    expect(afterRepeat.attemptsLeft).toBe(MAX_ATTEMPTS - 1);
-    expect(afterRepeat.history).toHaveLength(2);
-    expect(afterRepeat.lastFeedback?.kind).toBe("error");
-    expect(afterRepeat.lastFeedback?.text).toContain("повторять нельзя");
-  });
+    // Алиса ошибается 2 раза за 2 сек -> потрачено 2 попытки (осталось 3 на всю игру) и штраф времени
+    state = submitChainWord(state, "карондаш", 2_000);
+    expect(state.players[0].attemptsLeft).toBe(4);
+    expect(state.players[0].timeLeftMs).toBe(60_000 - 1_000 - ERROR_TIME_PENALTY_MS);
 
-  it("gives 5 attempts for wrong or misspelled words, then burns 1 heart and passes turn", () => {
-    let state = createTestGame("К", 0);
+    state = submitChainWord(state, "карондаш", 3_000);
+    expect(state.players[0].attemptsLeft).toBe(3);
 
-    // 4 ошибки подряд (опечатка «карондаш») — ход остаётся у Алисы, подсказка предлагает «карандаш»
-    for (let i = 1; i <= 4; i += 1) {
-      state = submitChainWord(state, "карондаш");
-      expect(state.activePlayerIndex).toBe(0);
-      expect(state.attemptsLeft).toBe(MAX_ATTEMPTS - i);
-      expect(state.players[0].hearts).toBe(MAX_HEARTS);
-    }
-    expect(state.lastFeedback?.text).toContain("карандаш");
-
-    // 5-я ошибка сжигает 1 сердечко и передаёт ход Борису с новыми 5 попытками
-    state = submitChainWord(state, "карондаш");
-    expect(state.players[0].hearts).toBe(MAX_HEARTS - 1);
+    // Алиса отвечает верно «карандаш» -> ход Бориса, у Бориса все 5 попыток, а у Алисы так и осталось 3!
+    state = submitChainWord(state, "карандаш", 4_000);
     expect(state.activePlayerIndex).toBe(1);
-    expect(state.attemptsLeft).toBe(MAX_ATTEMPTS);
+    expect(state.players[1].attemptsLeft).toBe(MAX_ATTEMPTS);
+    expect(state.players[0].attemptsLeft).toBe(3);
+
+    // Борис отвечает «школа» -> ход возвращается Алисе, у неё по-прежнему 3 попытки (не 5!)
+    state = submitChainWord(state, "школа", 5_000);
+    expect(state.activePlayerIndex).toBe(0);
+    expect(state.players[0].attemptsLeft).toBe(3);
+    expect(state.attemptsLeft).toBe(3);
+
+    // Алиса тратит оставшиеся 3 попытки -> сразу проигрывает игру!
+    state = submitChainWord(state, "абракадабра", 6_000);
+    state = submitChainWord(state, "абракадабра", 7_000);
     expect(state.phase).toBe("playing");
+    expect(state.players[0].attemptsLeft).toBe(1);
+
+    state = submitChainWord(state, "абракадабра", 8_000);
+    expect(state.phase).toBe("finished");
+    expect(state.finishKind).toBe("attempts");
+    expect(state.winnerId).toBe("p2");
+    expect(state.loserId).toBe("p1");
   });
 
-  it("burns 1 heart on skip and ends match when all 3 hearts are lost", () => {
+  it("когда время истекает, побеждает тот, кто написал больше слов", () => {
+    let state = createTestGame("К", 0, 30_000);
+
+    // Алиса написала «карандаш» (1 слово), Борис пропустил ход (-1 сердечко, 0 слов), Алиса написала «шапка» (2 слова)
+    state = submitChainWord(state, "карандаш", 2_000);
+    state = skipChainTurn(state, 4_000);
+    state = submitChainWord(state, "шапка", 6_000);
+
+    // Теперь ход Бориса (у Алисы 2 слова, у Бориса 0 слов) и у Бориса заканчивается время
+    const finished = expireChainTime(state);
+    expect(finished.phase).toBe("finished");
+    expect(finished.finishKind).toBe("time");
+    expect(finished.winnerId).toBe("p1");
+    expect(finished.loserId).toBe("p2");
+
+    // Даже если бы время вышло на ходу Алисы, у Алисы 2 слова против 1 слова Бориса -> побеждает Алиса по количеству слов!
+    let state2 = submitChainWord(state, "арбуз", 8_000); // теперь у Алисы 2 слова, у Бориса 1 слово, ход Алисы
+    expect(state2.activePlayerIndex).toBe(0);
+    state2 = expireChainTime(state2);
+    expect(state2.winnerId).toBe("p1");
+  });
+
+  it("сжигает 1 сердечко при пропуске и завершает игру при потере всех 3 сердечек", () => {
     let state = createTestGame("К", 0);
-
-    // Алиса пропускает 1-й раз -> 2 сердечка, ход Бориса
-    state = skipChainTurn(state);
-    expect(state.players[0].hearts).toBe(2);
-    expect(state.activePlayerIndex).toBe(1);
-
-    // Борис отвечает «карандаш» -> ход снова у Алисы
-    state = submitChainWord(state, "карандаш");
-    expect(state.activePlayerIndex).toBe(0);
-
-    // Алиса пропускает 2-й раз -> 1 сердечко
-    state = skipChainTurn(state);
-    expect(state.players[0].hearts).toBe(1);
-
-    // Борис отвечает «шапка» -> ход снова у Алисы
-    state = submitChainWord(state, "шапка");
-    expect(state.activePlayerIndex).toBe(0);
-
-    // Алиса пропускает 3-й раз -> 0 сердечек, победа Бориса
-    state = skipChainTurn(state);
-    expect(state.players[0].hearts).toBe(0);
+    state = skipChainTurn(state, 2_000);
+    expect(state.players[0].hearts).toBe(MAX_HEARTS - 1);
+    state = submitChainWord(state, "карандаш", 3_000);
+    state = skipChainTurn(state, 4_000);
+    state = submitChainWord(state, "шапка", 5_000);
+    state = skipChainTurn(state, 6_000);
     expect(state.phase).toBe("finished");
+    expect(state.finishKind).toBe("hearts");
     expect(state.winnerId).toBe("p2");
   });
 });

@@ -234,7 +234,10 @@ export function TypingSimulator({
 
   // Сброс при смене уровня или раскладки
   useEffect(() => {
-    resetLesson();
+    const id = window.setTimeout(() => {
+      resetLesson();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [level.id, activeLayout, resetLesson]);
 
   // Завершение урока или проверка зачёта экзамена

@@ -128,12 +128,15 @@ export function TaskBanner({
 
   // Сбрасываем пройденные шаги при смене уровня
   useEffect(() => {
-    setCompletedGroups(new Set());
-    setFlashedGroup(null);
     if (flashTimerRef.current !== null) {
       window.clearTimeout(flashTimerRef.current);
       flashTimerRef.current = null;
     }
+    const id = window.setTimeout(() => {
+      setCompletedGroups(new Set());
+      setFlashedGroup(null);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [level.id]);
 
   useEffect(() => {
@@ -161,12 +164,15 @@ export function TaskBanner({
           isTokenPressed(t.id, pressedCodes, virtualModifiers)
         );
         if (allPressed) {
-          setCompletedGroups((prev) => {
-            if (prev.has(activeStepIndex)) return prev;
-            const next = new Set(prev);
-            next.add(activeStepIndex);
-            return next;
-          });
+          const id = window.setTimeout(() => {
+            setCompletedGroups((prev) => {
+              if (prev.has(activeStepIndex)) return prev;
+              const next = new Set(prev);
+              next.add(activeStepIndex);
+              return next;
+            });
+          }, 0);
+          return () => window.clearTimeout(id);
         }
       }
       return;
@@ -185,11 +191,14 @@ export function TaskBanner({
         }
       }
       if (newlyDone.length > 0) {
-        setCompletedGroups((prev) => {
-          const next = new Set(prev);
-          newlyDone.forEach((idx) => next.add(idx));
-          return next;
-        });
+        const id = window.setTimeout(() => {
+          setCompletedGroups((prev) => {
+            const next = new Set(prev);
+            newlyDone.forEach((idx) => next.add(idx));
+            return next;
+          });
+        }, 0);
+        return () => window.clearTimeout(id);
       }
       return;
     }
@@ -202,14 +211,17 @@ export function TaskBanner({
           isTokenPressed(t.id, pressedCodes, virtualModifiers)
         )
       ) {
-        setFlashedGroup(g.index);
-        if (flashTimerRef.current !== null) {
-          window.clearTimeout(flashTimerRef.current);
-        }
-        flashTimerRef.current = window.setTimeout(() => {
-          setFlashedGroup(null);
-        }, 550);
-        break;
+        const flashIndex = g.index;
+        const id = window.setTimeout(() => {
+          setFlashedGroup(flashIndex);
+          if (flashTimerRef.current !== null) {
+            window.clearTimeout(flashTimerRef.current);
+          }
+          flashTimerRef.current = window.setTimeout(() => {
+            setFlashedGroup(null);
+          }, 550);
+        }, 0);
+        return () => window.clearTimeout(id);
       }
     }
   }, [
