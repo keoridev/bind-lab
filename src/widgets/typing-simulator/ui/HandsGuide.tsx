@@ -222,6 +222,8 @@ function SingleHand({ side, activeFingers, fingerKeys }: SingleHandProps) {
 interface HandsGuideProps {
   activeFingers: FingerId[];
   fingerKeys?: Partial<Record<FingerId, string>>;
+  /** Одна рука — чтобы поставить её сбоку от клавиатуры. */
+  side?: "left" | "right";
   className?: string;
 }
 
@@ -229,6 +231,7 @@ interface HandsGuideProps {
 export function HandsGuide({
   activeFingers,
   fingerKeys = {},
+  side,
   className,
 }: HandsGuideProps) {
   const description =
@@ -238,6 +241,19 @@ export function HandsGuide({
 
   const thumbActive = activeFingers.includes("thumb");
   const thumbKey = fingerKeys.thumb;
+
+  if (side) {
+    return (
+      <svg
+        viewBox={side === "left" ? "55 10 195 166" : "390 10 195 166"}
+        className={className}
+        role="img"
+        aria-label={`${side === "left" ? "Левая" : "Правая"} рука. Каким пальцем нажимать: ${description}`}
+      >
+        <SingleHand side={side} activeFingers={activeFingers} fingerKeys={fingerKeys} />
+      </svg>
+    );
+  }
 
   return (
     <svg

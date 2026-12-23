@@ -9,6 +9,8 @@ import {
 } from "@/entities/level";
 import { getNextLesson, useSessionStore } from "@/entities/session";
 import { ROUTES } from "@/shared/config";
+import { cn, isNewYearSeason } from "@/shared/lib";
+import { ChristmasTree, ToyIcon } from "@/widgets/christmas-tree";
 import { TrainerHeader } from "@/widgets/trainer-header";
 
 const TOPIC_HINTS: Partial<Record<TopicKey, string>> = {
@@ -34,13 +36,22 @@ export function StartPage() {
     () => getNextLesson(activeTopic, topicIndices, completedLevelIds),
     [activeTopic, topicIndices, completedLevelIds]
   );
+  const festive = isNewYearSeason();
+  const total = COURSE_TOPICS.reduce((n, t) => n + LEVELS_BY_TOPIC[t].length, 0);
   const isNew = completedLevelIds.length === 0;
   const done = useMemo(() => new Set(completedLevelIds), [completedLevelIds]);
+  const hung = COURSE_TOPICS.flatMap((t) => LEVELS_BY_TOPIC[t]).filter((l) => done.has(l.id)).length;
 
   return (
     <div className="flex min-h-screen flex-col bg-bg-primary text-text-primary">
       <TrainerHeader />
-      <main className="mx-auto w-full max-w-[720px] flex-1 px-4 py-8 sm:py-12">
+      <main
+        className={cn(
+          "mx-auto grid w-full flex-1 content-start gap-x-14 gap-y-10 px-4 py-8 sm:py-10",
+          festive ? "max-w-[1160px] lg:grid-cols-[minmax(0,1fr)_400px]" : "max-w-[720px]"
+        )}
+      >
+       <div>
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
           {isNew ? "Привет! Научимся печатать" : next ? "С возвращением!" : "Все уроки пройдены!"}
         </h1>
@@ -81,6 +92,7 @@ export function StartPage() {
             return (
               <li key={topic}>
                 <button type="button" onClick={() => switchTopic(topic)} className={ROW}>
+                  {festive && <ToyIcon topic={topic} className="h-9 w-9 shrink-0" />}
                   <span className="min-w-0 flex-1">
                     <span className="block text-lg font-bold">{TOPIC_META[topic].title}</span>
                     <span className="block text-base text-text-secondary">{TOPIC_HINTS[topic]}</span>
@@ -103,6 +115,23 @@ export function StartPage() {
             </button>
           </li>
         </ul>
+       </div>
+
+        {festive && (
+          <section aria-labelledby="tree-title" className="mx-auto w-full max-w-[400px] text-center">
+            <ChristmasTree completedLevelIds={completedLevelIds} />
+            <h2 id="tree-title" className="mt-3 text-xl font-bold">
+              {hung === total ? "Ёлка наряжена!" : "Наряди ёлку"}
+            </h2>
+            <p className="mt-1 text-base text-text-secondary">
+              {hung === 0
+                ? "За каждый урок на ней появится игрушка."
+                : hung === total
+                  ? "На макушке загорелась звезда."
+                  : `Игрушек ${hung} из ${total}. Ещё урок — ещё одна.`}
+            </p>
+          </section>
+        )}
       </main>
     </div>
   );

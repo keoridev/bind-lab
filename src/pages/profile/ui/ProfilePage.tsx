@@ -169,7 +169,7 @@ export function ProfilePage() {
               </span>
               <span className="text-xs text-text-secondary">
                 {streak.practicedToday
-                  ? "Сегодня ты уже занимался"
+                  ? "Сегодня занятие засчитано"
                   : "Пройди урок, чтобы зажечь день"}
               </span>
             </div>
@@ -200,7 +200,7 @@ export function ProfilePage() {
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">
                 <span className="text-[11px] text-text-muted">Рекорд скорости</span>
                 <div className="mt-0.5 tabular-nums text-base font-bold text-text-primary">
-                  {peakCpm} <span className="text-[11px] font-normal text-text-muted">зн/м</span>
+                  {peakCpm} <span className="text-[11px] font-normal text-text-muted">букв/мин</span>
                 </div>
               </div>
               <div className="rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2">

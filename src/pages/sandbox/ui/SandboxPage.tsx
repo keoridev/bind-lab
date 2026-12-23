@@ -7,13 +7,15 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { LEVELS_BY_TOPIC, TOPIC_META, isLabTopic, useLevelContentVersion, UPCOMING_TOPICS } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { KeycapMascot, resolveMascotState } from "@/features/mascot";
 import { ROUTES } from "@/shared/config";
-import { useKidsMode } from "@/shared/lib";
+import { isNewYearSeason, useKidsMode } from "@/shared/lib";
 import { Confetti, PageLoader } from "@/shared/ui";
+import { ToyIcon } from "@/widgets/christmas-tree";
 import { LabBar } from "@/widgets/lab-bar";
 import { TaskBanner } from "@/widgets/task-banner";
 import { LazyDevStub } from "@/widgets/lazy-dev-stub";
@@ -116,6 +118,7 @@ export function SandboxPage() {
   const clearVirtualModifiers = useSessionStore((s) => s.clearVirtualModifiers);
   const setFullscreenLocked = useSessionStore((s) => s.setFullscreenLocked);
   const goToLevel = useSessionStore((s) => s.goToLevel);
+  const openHome = useSessionStore((s) => s.openHome);
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   // Повышаем при «Сбросить»: модуль уровня монтируется заново и начинается с чистого состояния
@@ -206,6 +209,12 @@ export function SandboxPage() {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [prevGlobalIdx, nextGlobalIdx, goToLevel]);
+
+  // Новый уровень начинается сверху, с задания
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [currentLevel.id]);
 
   const handleResetLevel = useCallback(() => {
     setResetNonce((n) => n + 1);
@@ -351,12 +360,23 @@ export function SandboxPage() {
     }
     transitionTimerRef.current = window.setTimeout(() => {
       transitionTimerRef.current = null;
+      const firstTime = !completedLevelIds.includes(currentLevel.id);
       const { allCompleted } = completeLevel(currentLevel);
+      if (firstTime && !isLabTopic(currentLevel.topic) && isNewYearSeason()) {
+        toast("Новая игрушка на ёлке!", {
+          id: "new-toy",
+          // Внизу оно закрыло бы клавиатуру
+          position: "top-right",
+          icon: <ToyIcon topic={currentLevel.topic} className="h-7 w-7" />,
+          duration: 3000,
+          action: { label: "Посмотреть", onClick: openHome },
+        });
+      }
       if (allCompleted) {
         navigate(ROUTES.RESULTS);
       }
     }, 500);
-  }, [statusKind, completeLevel, currentLevel, navigate]);
+  }, [statusKind, completeLevel, completedLevelIds, currentLevel, navigate, openHome]);
 
   const hasVirtualMod =
     virtualModifiers.ctrl ||
@@ -412,7 +432,7 @@ export function SandboxPage() {
           />
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <div ref={scrollRef} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
           {inLab && <LabBar section={labSection} onChange={setLabSection} />}
 
           {underConstruction && (

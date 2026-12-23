@@ -177,6 +177,8 @@ export function TypingSimulator({
 
   // Состояние текущего упражнения
   const [cursorIndex, setCursorIndex] = useState(0);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
   const [sequenceIndex, setSequenceIndex] = useState(0);
   const [backspaceBuffer, setBackspaceBuffer] = useState("");
   const [errors, setErrors] = useState(0);
@@ -654,6 +656,19 @@ export function TypingSimulator({
         )
       : 100;
 
+  // Начали печатать, а клавиатура не помещается — подвигаем экран к строке ввода
+  const started = cursorIndex > 0 || sequenceIndex > 0;
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!started || !board) return;
+    if (board.getBoundingClientRect().bottom <= window.innerHeight) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    textRef.current?.scrollIntoView({
+      block: "start",
+      behavior: calm ? "auto" : "smooth",
+    });
+  }, [started]);
+
   const isTargetKey = (key: VirtualKeyDef): boolean => {
     if (typingMode === "inspector") {
       if (key.code === inspectedCode) return true;
@@ -766,7 +781,7 @@ export function TypingSimulator({
                 title="Скорость и точность в этом уроке"
               >
                 <span>
-                  <strong className="text-text-primary">{cpm}</strong> зн/м
+                  <strong className="text-text-primary">{cpm}</strong> букв/мин
                 </span>
                 <span className={cn("font-semibold", accuracy >= 94 ? "text-success" : "text-text-primary")}>
                   {accuracy}%
@@ -952,7 +967,7 @@ export function TypingSimulator({
                           : "text-error"
                       }
                     >
-                      {examOutcome.cpm} зн/м
+                      {examOutcome.cpm} букв/мин
                     </strong>{" "}
                     <span className="text-text-muted">
                       (нужно ≥ {examOutcome.minCpm})
@@ -999,8 +1014,9 @@ export function TypingSimulator({
           ) : (
             /* Рабочее поле ввода (стандартный текст / Backspace / CapsLock / последовательность клавиш) */
             <div
+              ref={textRef}
               className={cn(
-                "flex flex-col items-center gap-2.5 rounded-xl border bg-bg-card px-5 py-4 transition-colors",
+                "scroll-mt-3 flex flex-col items-center gap-2.5 rounded-xl border bg-bg-card px-5 py-4 transition-colors",
                 wrongFlash ? "border-error/70" : "border-border-subtle"
               )}
             >
@@ -1020,7 +1036,7 @@ export function TypingSimulator({
                   <Award className="h-3.5 w-3.5" />
                   <span>
                     Экзамен без подсказок · точность ≥ {level.minAccuracy ?? 92}%
-                    {level.minCpm ? ` · скорость ≥ ${level.minCpm} зн/м` : ""}
+                    {level.minCpm ? ` · скорость ≥ ${level.minCpm} букв/мин` : ""}
                   </span>
                 </div>
               )}
@@ -1136,9 +1152,21 @@ export function TypingSimulator({
           )}
 
           {/* ===== ВИРТУАЛЬНАЯ КЛАВИАТУРА + КОМПАКТНЫЕ ПРОПОРЦИОНАЛЬНЫЕ РУКИ ===== */}
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-border-subtle bg-bg-card px-3 py-3">
+          <div
+            ref={boardRef}
+            className="@container rounded-xl border border-border-subtle bg-bg-card px-3 py-3"
+          >
+           <div className="flex flex-col items-center gap-3 @min-[1000px]:flex-row @min-[1000px]:justify-center">
+            {!hideHints && (
+              <HandsGuide
+                side="left"
+                activeFingers={activeFingers}
+                fingerKeys={handKeyLabels}
+                className="hidden min-w-0 max-w-[190px] flex-1 @min-[1000px]:block"
+              />
+            )}
             {/* Клавиатура */}
-            <div className="flex w-full flex-col items-center gap-1 overflow-x-auto pb-0.5">
+            <div className="flex w-full flex-col items-center gap-1 overflow-x-auto pb-0.5 @min-[1000px]:w-auto @min-[1000px]:shrink-0">
               {KEYBOARD_ROWS.map((row, rIdx) => (
                 <div key={rIdx} className="flex items-center gap-1">
                   {row.map((key) => {
@@ -1216,15 +1244,25 @@ export function TypingSimulator({
               ))}
             </div>
 
-            {/* Пропорциональные компактные SVG-руки (скрываются только на экзаменах) */}
             {!hideHints && (
-              <div className="flex w-full items-center justify-center border-t border-border-subtle/70 pt-2">
+              <HandsGuide
+                side="right"
+                activeFingers={activeFingers}
+                fingerKeys={handKeyLabels}
+                className="hidden min-w-0 max-w-[190px] flex-1 @min-[1000px]:block"
+              />
+            )}
+
+            {/* Узкий экран: обе руки под клавиатурой (на экзаменах скрыты) */}
+            {!hideHints && (
+              <div className="flex w-full items-center justify-center border-t border-border-subtle/70 pt-2 @min-[1000px]:hidden">
                 <HandsGuide
                   activeFingers={activeFingers}
                   fingerKeys={handKeyLabels}
                 />
               </div>
             )}
+           </div>
           </div>
         </>
       )}

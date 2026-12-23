@@ -80,7 +80,7 @@ export function ResultsPage() {
             </h1>
             <p className="mt-1 text-base text-text-secondary">
               {finished
-                ? `Ты прошёл все уровни: ${TOTAL_ALL_LEVELS} из ${TOTAL_ALL_LEVELS}.`
+                ? `Все уровни пройдены: ${TOTAL_ALL_LEVELS} из ${TOTAL_ALL_LEVELS}.`
                 : `Готово уровней: ${doneCount} из ${TOTAL_ALL_LEVELS}. Продолжай, и здесь появятся итоги.`}
             </p>
           </div>

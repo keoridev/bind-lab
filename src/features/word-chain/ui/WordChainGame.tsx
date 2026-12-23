@@ -119,6 +119,8 @@ export function WordChainGame() {
   const connRef = useRef<ChainRoomConnection | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const turnRef = useRef<HTMLDivElement>(null);
+  /** Партия, в которой барабан с первой буквой уже остановился. */
+  const [settledDrop, setSettledDrop] = useState<string | null>(null);
 
   const [mode, setMode] = useState<ChainMode>(
     initialRoomParam || isSupabaseConfigured ? "online" : "local",
@@ -311,6 +313,10 @@ export function WordChainGame() {
       connRef.current = null;
     };
   }, []);
+
+  // Пока барабан крутится, первую букву нигде не показываем
+  const dropKey = `${game.players[0].id}-${game.players[1].id}-${game.currentLetter}`;
+  const letterShown = game.history.length > 0 || settledDrop === dropKey;
 
   // Партия началась: показываем, чей ход (на телефоне экран остаётся прокрученным к кнопке)
   useEffect(() => {
@@ -1226,8 +1232,9 @@ export function WordChainGame() {
                 </div>
                 {game.history.length === 0 ? (
                   <LetterDrop
-                    key={`${game.players[0].id}-${game.players[1].id}-${game.currentLetter}`}
+                    key={dropKey}
                     letter={game.currentLetter}
+                    onSettled={() => setSettledDrop(dropKey)}
                   />
                 ) : (
                   <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-accent bg-accent/10 tabular-nums text-6xl font-extrabold text-text-primary">
@@ -1249,7 +1256,9 @@ export function WordChainGame() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
-                    canControlCurrentTurn
+                    !letterShown
+                      ? "Буква выпадает…"
+                      : canControlCurrentTurn
                       ? `Слово на «${game.currentLetter}»…`
                       : `Ждём ход игрока ${activePlayer.name}…`
                   }
@@ -1280,7 +1289,7 @@ export function WordChainGame() {
               </form>
 
               {/* Живая подсказка / причина ошибки */}
-              {game.lastFeedback && (
+              {letterShown && game.lastFeedback && (
                 <div
                   className={cn(
                     "flex w-full max-w-[560px] items-start gap-2 rounded-lg border px-3.5 py-2.5 text-base leading-snug",
@@ -1430,8 +1439,10 @@ export function WordChainGame() {
 
             {game.history.length === 0 ? (
               <p className="text-sm text-text-muted">
-                Пока не названо ни одного слова. Начни цепочку с буквы «
-                {game.currentLetter}»!
+                Пока не названо ни одного слова. {" "}
+                {letterShown
+                  ? `Начни цепочку с буквы «${game.currentLetter}»!`
+                  : "Сейчас выпадет первая буква."}
               </p>
             ) : (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1468,7 +1479,18 @@ export function WordChainGame() {
 const DROP_LETTERS = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ";
 
 /** «Барабан»: в начале партии буквы мелькают ~1 секунду и останавливаются на выпавшей. */
-function LetterDrop({ letter }: { letter: string }) {
+function LetterDrop({
+  letter,
+  onSettled,
+}: {
+  letter: string;
+  onSettled: () => void;
+}) {
+  const onSettledRef = useRef(onSettled);
+  useEffect(() => {
+    onSettledRef.current = onSettled;
+  });
+
   const [shown, setShown] = useState<string>(() => DROP_LETTERS[0]);
   const [done, setDone] = useState(false);
 
@@ -1480,6 +1502,7 @@ function LetterDrop({ letter }: { letter: string }) {
         window.clearInterval(id);
         setShown(letter);
         setDone(true);
+        onSettledRef.current();
         return;
       }
       setShown(DROP_LETTERS[Math.floor(Math.random() * DROP_LETTERS.length)]);

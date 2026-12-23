@@ -731,6 +731,36 @@ body {
   50% { opacity: 0.35; }
 }
 
+/* Ёлка с игрушками */
+:root {
+  --tree: #1d6b45;
+  --tree-shade: #175838;
+  --tree-trunk: #7a4a21;
+  --toy-red: #e0202b;
+  --toy-white: #ffffff;
+  --toy-gold: #ffc53d;
+  --toy-line: #3d0a0e;
+}
+[data-palette="bw-light"],
+[data-palette="bw-dark"] {
+  --tree: #4a4a4a;
+  --tree-shade: #3a3a3a;
+  --tree-trunk: #6b6b6b;
+  --toy-red: #111111;
+  --toy-gold: #cfcfcf;
+  --toy-line: #000000;
+}
+/* Последняя игрушка покачивается на ветке */
+.toy-new {
+  transform-origin: 0 -11px;
+  animation: toy-swing 1.6s ease-in-out 4;
+}
+@keyframes toy-swing {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(16deg); }
+  75% { transform: rotate(-16deg); }
+}
+
 /* Снег и Санта поверх сайта */
 .festive-layer {
   position: fixed;
@@ -760,19 +790,20 @@ body {
   75% { transform: translate(16px, 81vh); }
   100% { transform: translate(0, 108vh); }
 }
+/* Летит вдоль гирлянды, выше текста задания */
 .festive-santa {
   position: absolute;
   left: 0;
-  top: 13vh;
-  width: clamp(150px, 17vw, 250px);
+  top: 32px;
+  width: clamp(110px, 10vw, 150px);
   animation: festive-santa 11s linear both;
 }
 @keyframes festive-santa {
-  0% { transform: translate(-110%, 40px) rotate(-5deg); }
-  30% { transform: translate(24vw, 0) rotate(-2deg); }
-  55% { transform: translate(50vw, 26px) rotate(3deg); }
-  80% { transform: translate(77vw, 4px) rotate(-4deg); }
-  100% { transform: translate(105vw, -40px) rotate(-7deg); }
+  0% { transform: translate(-110%, 10px) rotate(-4deg); }
+  30% { transform: translate(28vw, -2px) rotate(-1deg); }
+  55% { transform: translate(52vw, 8px) rotate(2deg); }
+  80% { transform: translate(79vw, 0) rotate(-3deg); }
+  100% { transform: translate(105vw, -14px) rotate(-6deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .festive-layer {
