@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { roomChannelName, supabase } from "@/shared/api";
+import { progressIntervalMs } from "./raceRoom";
 import type { WordPackId } from "./wordPacks";
 
 export interface DuelPlayerState {
@@ -29,6 +30,17 @@ export interface DuelRoundConfig {
   wordCount: number;
   seed: number;
   startedAt: number;
+  /** Кто участвует: зашедшие позже ждут следующую гонку. */
+  racers: string[];
+}
+
+/** Прогресс с номером гонки, чтобы опоздавшее сообщение не попало в новую. */
+export type DuelProgress = DuelPlayerState & { round: number };
+
+/** Что ведущий рассказывает зашедшему посреди гонки. */
+export interface DuelSync {
+  config: DuelRoundConfig;
+  players: DuelPlayerState[];
 }
 
 export type DuelPhase = "lobby" | "countdown" | "playing" | "finished";
@@ -36,13 +48,15 @@ export type DuelPhase = "lobby" | "countdown" | "playing" | "finished";
 export interface DuelRoomHandlers {
   onPresence: (players: DuelPlayerState[]) => void;
   onStart: (config: DuelRoundConfig) => void;
-  onProgress: (player: DuelPlayerState) => void;
+  onProgress: (player: DuelProgress) => void;
+  onSync: (sync: DuelSync) => void;
   onStatus: (connected: boolean, reason?: string) => void;
 }
 
 export interface DuelRoomConnection {
   sendStart: (config: DuelRoundConfig) => void;
-  sendProgress: (player: DuelPlayerState) => void;
+  sendProgress: (player: DuelProgress) => void;
+  sendSync: (sync: DuelSync) => void;
   updatePresence: (meta: DuelPresenceMeta) => void;
   leave: () => void;
 }
@@ -60,6 +74,7 @@ export function joinDuelRoom(
   if (!supabase) return null;
 
   const client = supabase;
+  let meta = initialMeta;
   const channel: RealtimeChannel = client.channel(
     roomChannelName("race", roomCode),
     {
@@ -97,6 +112,21 @@ export function joinDuelRoom(
   };
 
   let left = false;
+  // Прогресс шлём не чаще, чем позволяет размер комнаты; в запасе всегда последнее состояние
+  let latest: DuelProgress | null = null;
+  let lastSentAt = 0;
+  let timer: number | undefined;
+
+  const interval = () =>
+    progressIntervalMs(Object.keys(channel.presenceState()).length);
+
+  const flush = () => {
+    window.clearTimeout(timer);
+    timer = undefined;
+    if (!latest || left) return;
+    lastSentAt = Date.now();
+    void channel.send({ type: "broadcast", event: "progress", payload: latest });
+  };
 
   channel
     .on("presence", { event: "sync" }, emitPresence)
@@ -104,19 +134,29 @@ export function joinDuelRoom(
     .on("presence", { event: "leave" }, emitPresence)
     .on("broadcast", { event: "start" }, ({ payload }) => {
       if (payload) {
+        window.clearTimeout(timer);
+        timer = undefined;
+        latest = null;
+        // Первые сообщения игроков разносим по времени, чтобы класс не слал их разом
+        lastSentAt = Date.now() + Math.random() * interval();
         handlers.onStart(payload as DuelRoundConfig);
       }
     })
     .on("broadcast", { event: "progress" }, ({ payload }) => {
       if (payload) {
-        handlers.onProgress(payload as DuelPlayerState);
+        handlers.onProgress(payload as DuelProgress);
       }
+    })
+    .on("broadcast", { event: "sync" }, ({ payload }) => {
+      if (payload) handlers.onSync(payload as DuelSync);
     })
     .subscribe(async (status, err) => {
       if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты
       if (status === "SUBSCRIBED") {
         handlers.onStatus(true);
-        await channel.track({ id: self.id, ...initialMeta });
+        await channel.track({ id: self.id, ...meta });
+        // Связь могла пропасть на финише: повторяем, иначе остальные будут ждать вечно
+        flush();
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
         handlers.onStatus(false, err?.message ?? status);
       }
@@ -131,17 +171,27 @@ export function joinDuelRoom(
       });
     },
     sendProgress: (player) => {
-      void channel.send({
-        type: "broadcast",
-        event: "progress",
-        payload: player,
-      });
+      latest = player;
+      if (player.finishedMs !== null) {
+        // Время финиша уже измерено, поэтому небольшая задержка на место не влияет
+        window.clearTimeout(timer);
+        timer = window.setTimeout(flush, Math.random() * Math.min(2000, interval() / 3));
+        return;
+      }
+      const wait = lastSentAt + interval() - Date.now();
+      if (wait <= 0) flush();
+      else timer ??= window.setTimeout(flush, wait);
     },
-    updatePresence: (meta) => {
+    sendSync: (sync) => {
+      void channel.send({ type: "broadcast", event: "sync", payload: sync });
+    },
+    updatePresence: (next) => {
+      meta = next;
       void channel.track({ id: self.id, ...meta });
     },
     leave: () => {
       left = true;
+      window.clearTimeout(timer);
       void client.removeChannel(channel);
     },
   };

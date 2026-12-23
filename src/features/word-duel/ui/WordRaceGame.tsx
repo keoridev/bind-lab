@@ -39,6 +39,7 @@ import {
   type DuelRoundConfig,
   joinDuelRoom,
 } from "../model/duelClient";
+import { shortNameList, stillRacing } from "../model/raceRoom";
 import {
   generateRoomCode,
   generateRoundWords,
@@ -128,6 +129,17 @@ export function WordRaceGame() {
   const [countdown, setCountdown] = useState(3);
   const [words, setWords] = useState<string[]>([]);
   const [players, setPlayers] = useState<Record<string, DuelPlayerState>>({});
+  /** Участники текущей гонки. Кто зашёл позже, ждёт следующую. */
+  const [racers, setRacers] = useState<string[]>([]);
+  const roundRef = useRef<DuelRoundConfig | null>(null);
+  const playersRef = useRef(players);
+  const racersRef = useRef(racers);
+  useEffect(() => {
+    playersRef.current = players;
+    racersRef.current = racers;
+  }, [players, racers]);
+  /** Последний прогресс каждого: не теряется, если у игрока моргнула связь. */
+  const progressRef = useRef<Record<string, DuelPlayerState>>({});
 
   // Локальный ввод
   const [wordIdx, setWordIdx] = useState(0);
@@ -196,6 +208,9 @@ export function WordRaceGame() {
     spectatingRef.current = false;
     setRoomCode("");
     setPlayers({});
+    setRacers([]);
+    roundRef.current = null;
+    progressRef.current = {};
     setPhase("lobby");
     setSearchParams({ game: "race" });
   }, [setSearchParams]);
@@ -207,6 +222,15 @@ export function WordRaceGame() {
         config.wordCount,
         config.seed,
       );
+      roundRef.current = config;
+      progressRef.current = {};
+      setRacers([
+        ...new Set([
+          ...(config.racers ?? []),
+          ...(spectatingRef.current ? [] : [playerId]),
+          ...(includeBot ? ["bot-1"] : []),
+        ]),
+      ]);
       setPackId(config.packId);
       setWordCount(config.wordCount);
       setWords(roundWords);
@@ -310,6 +334,9 @@ export function WordRaceGame() {
       };
 
       setPlayers({ [self.id]: self });
+      setRacers([]);
+      roundRef.current = null;
+      progressRef.current = {};
       setInRoom(true);
       setPhase("lobby");
 
@@ -321,11 +348,26 @@ export function WordRaceGame() {
         onPresence: (list) => {
           const host = list.find((p) => p.host);
           setHostInfo(host ? { id: host.id, name: host.name } : null);
+          // Кто-то зашёл посреди гонки: ведущий рассказывает ему, что происходит
+          const round = roundRef.current;
+          const known = playersRef.current;
+          if (
+            isHostRef.current &&
+            round &&
+            stillRacing(known, racersRef.current).length > 0 &&
+            list.some((p) => !p.spectator && !known[p.id])
+          ) {
+            connRef.current?.sendSync({
+              config: { ...round, racers: racersRef.current },
+              players: racersRef.current.flatMap((id) => known[id] ?? []),
+            });
+          }
           setPlayers((prev) => {
             const next: Record<string, DuelPlayerState> = {};
             // Наблюдатель (ведущий, который только смотрит) в гонке не участвует
             for (const p of list.filter((x) => !x.spectator)) {
-              next[p.id] = prev[p.id] ? { ...prev[p.id], name: p.name } : p;
+              const state = prev[p.id] ?? progressRef.current[p.id];
+              next[p.id] = state ? { ...state, name: p.name } : p;
             }
             if (!spectatingRef.current && !next[self.id]) {
               next[self.id] = prev[self.id] ?? self;
@@ -336,7 +378,21 @@ export function WordRaceGame() {
         onStart: (config) => beginRound(config, false),
         onProgress: (remote) => {
           if (remote.id === playerId) return;
+          // Сообщение из прошлой гонки
+          if (roundRef.current && roundRef.current.seed !== remote.round) return;
+          progressRef.current[remote.id] = remote;
           setPlayers((prev) => ({ ...prev, [remote.id]: remote }));
+          setRacers((prev) =>
+            prev.includes(remote.id) ? prev : [...prev, remote.id],
+          );
+        },
+        onSync: ({ config, players: racing }) => {
+          if (roundRef.current?.seed === config.seed) return;
+          roundRef.current = config;
+          progressRef.current = Object.fromEntries(racing.map((p) => [p.id, p]));
+          setRacers(config.racers.filter((id) => id !== playerId));
+          setPlayers((prev) => ({ ...prev, ...progressRef.current }));
+          setPhase("lobby");
         },
       });
       connRef.current = conn;
@@ -400,6 +456,12 @@ export function WordRaceGame() {
       connRef.current = null;
     };
   }, []);
+
+  // Гонка началась — показываем её с начала, даже если список игроков был прокручен
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (phase === "countdown") rootRef.current?.scrollIntoView({ block: "start" });
+  }, [phase]);
 
   // Обратный отсчёт 3 -> 2 -> 1 -> GO
   useEffect(() => {
@@ -468,6 +530,7 @@ export function WordRaceGame() {
       wordCount,
       seed: Math.floor(Math.random() * 1_000_000_000),
       startedAt: Date.now(),
+      racers: Object.keys(players).filter((id) => !players[id].isBot),
     };
     if (gameMode === "friend" && connRef.current) {
       connRef.current.sendStart(config);
@@ -523,7 +586,10 @@ export function WordRaceGame() {
         finishedMs,
       };
       setPlayers((prev) => ({ ...prev, [selfUpdate.id]: selfUpdate }));
-      connRef.current?.sendProgress(selfUpdate);
+      connRef.current?.sendProgress({
+        ...selfUpdate,
+        round: roundRef.current?.seed ?? 0,
+      });
 
       if (finishedMs !== null) {
         soundSynth.playSuccess();
@@ -569,17 +635,20 @@ export function WordRaceGame() {
     () => dedupePlayerNames(Object.values(players)),
     [players],
   );
-  const stillRacing = Object.values(players).filter(
-    (p) => !p.isBot && p.finishedMs === null,
-  ).length;
+  const board = sortedPlayers.filter((p) => racers.includes(p.id));
+  const racing = stillRacing(players, racers);
+  const nameOf = (p: DuelPlayerState) => shownNames[p.id] ?? p.name;
+  const racingNames = shortNameList(racing.map(nameOf));
+  const newcomers = sortedPlayers.filter((p) => !racers.includes(p.id));
+  const myPlace = board.findIndex((p) => p.id === playerId) + 1;
+  const winner = board[0];
+  const online = gameMode === "friend" && inRoom;
 
   // Наблюдатель сам не печатает, поэтому итоги ему открываются, когда финишировали все
-  const racersList = Object.values(players);
   const spectatorDone =
     spectating &&
     phase === "playing" &&
-    racersList.length > 0 &&
-    racersList.every((p) => p.finishedMs !== null);
+    racing.length === 0;
 
   const activePack = getWordPack(packId);
 
@@ -624,7 +693,7 @@ export function WordRaceGame() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={rootRef} className="flex scroll-mt-20 flex-col gap-4">
       {inRoom && phase !== "lobby" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-card px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs">
@@ -815,7 +884,9 @@ export function WordRaceGame() {
                 <p className="max-w-md text-base text-text-secondary">
                   {isHost
                     ? "Назови эти цифры детям. Они открывают «Игры» → «Гонка печати», пишут имя, вводят код и жмут «Войти»."
-                    : "Ты в комнате. Подожди, пока ведущий начнёт гонку."}
+                    : racing.length > 0
+                      ? "Ты в комнате."
+                      : "Ты в комнате. Подожди, пока ведущий начнёт гонку."}
                 </p>
                 {isHost &&
                   ["localhost", "127.0.0.1"].includes(
@@ -848,6 +919,18 @@ export function WordRaceGame() {
                   </button>
                 </div>
               </div>
+
+              {racing.length > 0 && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-border-strong bg-bg-elevated px-4 py-3 text-base text-text-primary"
+                >
+                  <strong>Сейчас идёт гонка.</strong> Ещё печатают: {racingNames}.{" "}
+                  {canControl
+                    ? "Если начать новую, эта прервётся."
+                    : "Следующая гонка откроется у тебя сама."}
+                </p>
+              )}
 
               {!connected && (
                 <ConnectionHelp
@@ -946,11 +1029,11 @@ export function WordRaceGame() {
                 >
                   {hostInfo && <Avatar name={hostInfo.name} />}
                   <span>
-                    Ждём, пока{" "}
+                    {racing.length > 0 ? "Новую гонку начнёт " : "Ждём, пока "}
                     <strong className="text-text-primary">
                       {hostInfo?.name ?? "ведущий"}
-                    </strong>{" "}
-                    начнёт гонку. Слова он выберет сам.
+                    </strong>
+                    {racing.length > 0 ? "." : " начнёт гонку."}
                   </span>
                 </div>
               )}
@@ -962,50 +1045,6 @@ export function WordRaceGame() {
       {/* ===== ЭКРАН 2 и 3: ГОНКА / ОТСЧЁТ / ИТОГИ ===== */}
       {phase !== "lobby" && (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 rounded-xl border border-border-subtle bg-bg-card p-5">
-            {sortedPlayers.map((p, idx) => {
-              const isSelf = p.id === playerId;
-              const finished = p.finishedMs !== null;
-              return (
-                <div key={p.id} className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-3 text-base">
-                    <span className="inline-flex min-w-0 items-center gap-1.5 text-lg font-bold text-text-primary">
-                      {finished && idx === 0 && (
-                        <Trophy className="h-5 w-5 text-warning" />
-                      )}
-                      {shownNames[p.id] ?? p.name}
-                      {isSelf && (
-                        <span className="text-sm font-normal text-text-muted">
-                          (ты)
-                        </span>
-                      )}
-                    </span>
-                    <span className="shrink-0 text-sm text-text-secondary tabular-nums">
-                      <strong className="text-base text-text-primary">
-                        {p.wordIndex} из {words.length}
-                      </strong>{" "}
-                      слов · {p.wpm} сл/мин
-                      {finished ? ` · ${formatFinishMs(p.finishedMs!)}` : ""}
-                    </span>
-                  </div>
-                  <div className="h-4 w-full overflow-hidden rounded-full bg-bg-elevated">
-                    <div
-                      style={{ width: `${p.progress}%` }}
-                      className={cn(
-                        "h-full rounded-full transition-all duration-150",
-                        finished
-                          ? "bg-success"
-                          : isSelf
-                            ? "bg-accent"
-                            : "bg-text-muted",
-                      )}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
           {phase === "countdown" && (
             <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-border-subtle bg-bg-card">
               <span className="font-mono text-8xl font-bold text-text-primary">
@@ -1020,10 +1059,17 @@ export function WordRaceGame() {
           {phase === "playing" && spectating && !spectatorDone && (
             <div
               role="status"
-              className="flex items-center justify-center gap-2 rounded-xl border border-border-subtle bg-bg-card p-6 text-base text-text-secondary"
+              className="flex flex-wrap items-center justify-center gap-3 rounded-xl border border-border-subtle bg-bg-card p-6 text-base text-text-secondary"
             >
               <Eye className="h-5 w-5" />
-              Ты смотришь гонку. Итоги появятся, когда все закончат.
+              Ещё печатают: {racingNames}. Итоги появятся, когда все закончат.
+              <button
+                type="button"
+                onClick={() => setPhase("lobby")}
+                className="cursor-pointer rounded-lg border border-border-strong bg-bg-card px-4 py-2 text-base font-semibold text-text-primary hover:bg-surface-hover"
+              >
+                Не ждать
+              </button>
             </div>
           )}
 
@@ -1146,43 +1192,110 @@ export function WordRaceGame() {
             <div className="flex flex-col items-center gap-3 rounded-xl border border-success/40 bg-success/[0.06] p-6 text-center">
               <Flag className="h-9 w-9 text-success" />
               <h2 className="text-2xl font-bold text-text-primary">
-                Финиш!{" "}
-                {sortedPlayers[0]?.id === playerId
-                  ? "Ты победил!"
-                  : `Победил: ${shownNames[sortedPlayers[0]?.id ?? ""] ?? sortedPlayers[0]?.name}`}
+                {spectating
+                  ? "Гонка закончена!"
+                  : myPlace === 1
+                    ? "Победа! У тебя первое место"
+                    : `Финиш! Твоё место: ${myPlace} из ${board.length}`}
               </h2>
-              {stillRacing > 0 && (
-                <p className="text-base text-text-secondary" role="status">
-                  Ещё печатают: {stillRacing}. Результаты обновляются сами.
+              {winner && winner.id !== playerId && winner.finishedMs !== null && (
+                <p className="text-base text-text-primary">
+                  Быстрее всех: <strong>{nameOf(winner)}</strong>,{" "}
+                  {formatFinishMs(winner.finishedMs)}
+                </p>
+              )}
+              {online && (
+                <p className="max-w-lg text-base text-text-secondary" role="status">
+                  {racing.length > 0
+                    ? `Ещё печатают: ${racingNames}. `
+                    : "Все закончили. "}
+                  {canControl
+                    ? racing.length > 0
+                      ? "Подожди их или начни новую гонку сейчас."
+                      : "Можно начинать новую гонку."
+                    : `Новую гонку начнёт ${hostInfo?.name ?? "ведущий"}. Она откроется сама, выходить не нужно.`}
+                </p>
+              )}
+              {online && newcomers.length > 0 && (
+                <p className="text-base text-text-secondary">
+                  Ждут следующую гонку: {shortNameList(newcomers.map(nameOf))}
                 </p>
               )}
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                {canControl ? (
+                {canControl && (
                   <button
                     type="button"
                     onClick={handleStartMatch}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-5 py-2.5 text-base font-bold text-white hover:bg-accent-hover"
                   >
                     <RotateCcw className="h-4 w-4" />
-                    {gameMode === "friend" && inRoom
-                      ? "Новая гонка для всех"
-                      : "Реванш"}
+                    {!online
+                      ? "Ещё раз"
+                      : racing.length > 0
+                        ? "Не ждать, начать новую"
+                        : `Новая гонка для всех (${sortedPlayers.length})`}
                   </button>
-                ) : (
-                  <span className="text-base text-text-secondary" role="status">
-                    Новую гонку запустит {hostInfo?.name ?? "ведущий"}
-                  </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setPhase("lobby")}
-                  className="cursor-pointer rounded-lg border border-border-subtle bg-bg-card px-5 py-2.5 text-base font-medium text-text-primary hover:bg-surface-hover"
-                >
-                  В лобби
-                </button>
+                {canControl && (
+                  <button
+                    type="button"
+                    onClick={() => setPhase("lobby")}
+                    className="cursor-pointer rounded-lg border border-border-subtle bg-bg-card px-5 py-2.5 text-base font-medium text-text-primary hover:bg-surface-hover"
+                  >
+                    Выбрать другие слова
+                  </button>
+                )}
               </div>
             </div>
           )}
+
+          <div className={cn(
+              "grid gap-x-8 gap-y-4 rounded-xl border border-border-subtle bg-bg-card p-5",
+              board.length > 6 && "md:grid-cols-2",
+            )}
+            data-testid="race-board">
+            {board.map((p, idx) => {
+              const isSelf = p.id === playerId;
+              const finished = p.finishedMs !== null;
+              return (
+                <div key={p.id} className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-3 text-base">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-lg font-bold text-text-primary">
+                      {finished && idx === 0 && (
+                        <Trophy className="h-5 w-5 text-warning" />
+                      )}
+                      {shownNames[p.id] ?? p.name}
+                      {isSelf && (
+                        <span className="text-sm font-normal text-text-muted">
+                          (ты)
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-sm text-text-secondary tabular-nums">
+                      <strong className="text-base text-text-primary">
+                        {p.wordIndex} из {words.length}
+                      </strong>{" "}
+                      слов · {p.wpm} сл/мин
+                      {finished ? ` · ${formatFinishMs(p.finishedMs!)}` : ""}
+                    </span>
+                  </div>
+                  <div className="h-4 w-full overflow-hidden rounded-full bg-bg-elevated">
+                    <div
+                      style={{ width: `${p.progress}%` }}
+                      className={cn(
+                        "h-full rounded-full transition-all duration-150",
+                        finished
+                          ? "bg-success"
+                          : isSelf
+                            ? "bg-accent"
+                            : "bg-text-muted",
+                      )}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
