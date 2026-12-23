@@ -12,7 +12,9 @@ import {
   Bot,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
+  Dices,
   Heart,
   Info,
   Monitor,
@@ -51,6 +53,8 @@ import {
 import {
   type ChainGameState,
   createLobbyChainState,
+  ERROR_TIME_PENALTY_MS,
+  expireChainTime,
   MAX_ATTEMPTS,
   MAX_HEARTS,
   pickRandomStartingLetter,
@@ -66,10 +70,24 @@ import {
 import {
   CHAIN_CATEGORIES,
   type ChainCategory,
+  loadExtendedRussianDictionary,
   pickBotChainWord,
 } from "../model/dictionary";
 
 const NICK_KEY_2 = "bindlab-chain-nick-2";
+const TIME_OPTIONS_SEC = [60, 90, 120] as const;
+
+function formatChessClock(ms: number): string {
+  const clamped = Math.max(0, ms);
+  const totalSec = clamped / 1000;
+  if (totalSec < 15) {
+    return `${totalSec.toFixed(1)} с`;
+  }
+  const whole = Math.ceil(totalSec);
+  const mins = Math.floor(whole / 60);
+  const secs = whole % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
 
 type ChainMode = "online" | "local" | "bot";
 
@@ -112,6 +130,13 @@ export function WordChainGame() {
     readStoredName(NICK_KEY_2, "Игрок 2"),
   );
   const [category, setCategory] = useState<ChainCategory>("all");
+  const [initialTimeSec, setInitialTimeSec] = useState<number>(90);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+
+  // Фоновая подгрузка полного словаря 137 000+ русских слов («оливье» и др.)
+  useEffect(() => {
+    void loadExtendedRussianDictionary();
+  }, []);
 
   // Онлайн-комната
   const [roomCode, setRoomCode] = useState(initialRoomParam);
@@ -338,10 +363,45 @@ export function WordChainGame() {
     return () => window.clearTimeout(timerId);
   }, [game, mode]);
 
+  // Шахматные часы: тикают каждые 100 мс только у активного игрока
+  useEffect(() => {
+    if (game.phase !== "playing") return;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setNowTick(now);
+
+      const cur = gameRef.current;
+      if (cur.phase !== "playing" || cur.turnStartedAtMs <= 0) return;
+      const active = cur.players[cur.activePlayerIndex];
+      const remaining = active.timeLeftMs - (now - cur.turnStartedAtMs);
+
+      // В онлайне истечение фиксирует сам активный игрок, а через +1.2с — страховка от зависания
+      const shouldFinalize =
+        mode !== "online"
+          ? remaining <= 0
+          : active.id === playerId
+            ? remaining <= 0
+            : remaining <= -1200;
+
+      if (shouldFinalize) {
+        soundSynth.playError();
+        const expired = expireChainTime(cur);
+        setGame(expired);
+        if (mode === "online" && connRef.current) {
+          connRef.current.broadcastState(expired);
+        }
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [game.phase, mode, playerId]);
+
   const handleStartMatch = () => {
     // Буква выпадает сама, первый ход — по жребию: детям не нужно ничего настраивать
     const startIdx: 0 | 1 = Math.random() < 0.5 ? 0 : 1;
     const startingLetter = pickRandomStartingLetter(category);
+    const initialTimeMs = initialTimeSec * 1000;
+    const startNow = Date.now();
+    setNowTick(startNow);
 
     if (mode === "online") {
       if (peers.length < 2) {
@@ -363,6 +423,8 @@ export function WordChainGame() {
         startingLetter,
         startingPlayerIndex: startIdx,
         category,
+        initialTimeMs,
+        nowMs: startNow,
       });
       setDraft("");
       applyAndSyncState(next);
@@ -378,6 +440,8 @@ export function WordChainGame() {
         startingLetter,
         startingPlayerIndex: startIdx,
         category,
+        initialTimeMs,
+        nowMs: startNow,
       });
       setDraft("");
       setGame(next);
@@ -393,6 +457,8 @@ export function WordChainGame() {
       startingLetter,
       startingPlayerIndex: startIdx,
       category,
+      initialTimeMs,
+      nowMs: startNow,
     });
     setDraft("");
     setGame(next);
@@ -519,11 +585,12 @@ export function WordChainGame() {
               Цепочка слов
             </h1>
             <p className="mt-1.5 text-base text-text-secondary">
-              Называем слова по очереди: каждое — на последнюю букву прошлого.
+              У каждого свой таймер и {MAX_ATTEMPTS} попыток на всю игру. Написал
+              слово — твоё время встаёт, идёт время соперника.
             </p>
             <p className="mt-0.5 text-sm text-text-muted">
-              К → карандаш → Ш → школа · {MAX_HEARTS} сердечка, {MAX_ATTEMPTS}{" "}
-              попыток
+              Ошибка: −{Math.round(ERROR_TIME_PENALTY_MS / 1000)} сек и −1
+              попытка · побеждает тот, кто написал больше слов
             </p>
           </header>
 
@@ -666,8 +733,31 @@ export function WordChainGame() {
                 </ul>
               </div>
 
-              {/* Категория слов перед стартом */}
-              <div className="flex flex-col gap-2 border-t border-border-subtle pt-4">
+              {/* Категория слов и банк времени перед стартом в онлайне */}
+              <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-text-secondary">
+                    Время каждому игроку
+                  </span>
+                  <div className="inline-flex gap-1 rounded-xl border border-border-subtle bg-bg-elevated p-1">
+                    {TIME_OPTIONS_SEC.map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setInitialTimeSec(sec)}
+                        className={cn(
+                          "cursor-pointer rounded-lg px-3 py-1 font-mono text-sm font-bold transition-colors",
+                          initialTimeSec === sec
+                            ? "bg-bg-card text-text-primary shadow-card"
+                            : "text-text-secondary hover:text-text-primary",
+                        )}
+                      >
+                        {sec} сек
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <span className="text-sm font-semibold text-text-secondary">
                   Категория слов
                 </span>
@@ -783,6 +873,30 @@ export function WordChainGame() {
                     />
                   </div>
                 )}
+              </div>
+
+              {/* Время каждому игроку (шахматные часы) */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-text-secondary">
+                  Время каждому на всю игру
+                </span>
+                <div className="inline-flex gap-1 rounded-xl border border-border-subtle bg-bg-elevated p-1">
+                  {TIME_OPTIONS_SEC.map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => setInitialTimeSec(sec)}
+                      className={cn(
+                        "cursor-pointer rounded-lg px-3 py-1.5 font-mono text-sm font-bold transition-colors",
+                        initialTimeSec === sec
+                          ? "bg-bg-card text-text-primary shadow-card"
+                          : "text-text-secondary hover:text-text-primary",
+                      )}
+                    >
+                      {sec} сек
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Категория слов */}
@@ -933,23 +1047,43 @@ export function WordChainGame() {
               {game.history.length === 0 && (
                 <span
                   className={cn(
-                    "mt-1 rounded-full px-3 py-1 text-sm font-semibold",
+                    "mt-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
                     myTurn ? "bg-black/20" : "bg-accent/15 text-accent-soft",
                   )}
                 >
-                  🎲 Первым ходит {activePlayer.name} — так выпал жребий
+                  <Dices className="h-4 w-4 shrink-0" />
+                  <span>Первым ходит {activePlayer.name} — так выпал жребий</span>
                 </span>
               )}
             </div>
           )}
 
-          {/* Карточки двух игроков с 3 сердечками и 5 попытками */}
+          {/* Карточки двух игроков: шахматный таймер, счёт слов, 5 попыток НА ВСЮ ИГРУ и 3 сердечка */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {game.players.map((p, idx) => {
               const isTurn =
                 game.phase === "playing" && game.activePlayerIndex === idx;
               const isWinner =
                 game.phase === "finished" && game.winnerId === p.id;
+              const elapsedThisTurn =
+                isTurn && game.turnStartedAtMs > 0
+                  ? Math.max(0, nowTick - game.turnStartedAtMs)
+                  : 0;
+              const liveTimeMs =
+                game.phase === "playing"
+                  ? Math.max(0, p.timeLeftMs - elapsedThisTurn)
+                  : p.timeLeftMs;
+              const timeLow = liveTimeMs <= 12_000;
+              const timePct = Math.max(
+                0,
+                Math.min(
+                  100,
+                  Math.round(
+                    (liveTimeMs / Math.max(1000, game.initialTimeMs)) * 100,
+                  ),
+                ),
+              );
+
               return (
                 <div
                   key={p.id}
@@ -963,7 +1097,7 @@ export function WordChainGame() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span className="truncate text-lg font-bold text-text-primary">
                         {p.name}
                       </span>
@@ -972,23 +1106,90 @@ export function WordChainGame() {
                       )}
                     </div>
 
-                    {isTurn && (
-                      <span className="rounded-md bg-accent px-2.5 py-1 text-sm font-bold text-white">
-                        Ходит сейчас
-                      </span>
-                    )}
-                    {isWinner && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-success/15 px-2.5 py-1 text-sm font-bold text-success">
-                        <Trophy className="h-3 w-3" />
-                        Победитель
-                      </span>
-                    )}
+                    {/* Шахматный таймер игрока */}
+                    <div
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-base font-extrabold tabular-nums",
+                        isTurn && timeLow
+                          ? "animate-pulse border-error bg-error/15 text-error"
+                          : isTurn
+                            ? "border-accent bg-accent text-white"
+                            : "border-border-subtle bg-bg-elevated text-text-secondary",
+                      )}
+                    >
+                      <Clock className="h-4 w-4 shrink-0" />
+                      <span>{formatChessClock(liveTimeMs)}</span>
+                    </div>
                   </div>
 
-                  {/* 3 сердечка */}
+                  {/* Полоска оставшегося времени */}
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-elevated">
+                    <div
+                      style={{ width: `${timePct}%` }}
+                      className={cn(
+                        "h-full rounded-full transition-all duration-100",
+                        timeLow
+                          ? "bg-error"
+                          : isTurn
+                            ? "bg-accent"
+                            : "bg-text-muted/60",
+                      )}
+                    />
+                  </div>
+
                   <div className="flex flex-col gap-2 text-sm">
+                    {/* Счёт написанных слов + статус хода */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-text-secondary">
+                        Написано слов:{" "}
+                        <strong className="font-mono text-base text-text-primary">
+                          {p.wordsCount}
+                        </strong>
+                      </span>
+                      {isTurn ? (
+                        <span className="text-xs font-semibold text-accent-soft">
+                          Время идёт…
+                        </span>
+                      ) : game.phase === "playing" ? (
+                        <span className="text-xs text-text-muted">
+                          Таймер на паузе
+                        </span>
+                      ) : isWinner ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-success">
+                          <Trophy className="h-3.5 w-3.5" /> Победитель
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {/* 5 попыток НА ВСЮ ИГРУ (у каждого игрока свои) */}
                     <div className="flex items-center gap-2">
-                      <span className="w-20 text-text-secondary">Сердечки</span>
+                      <span className="w-20 shrink-0 text-text-secondary">
+                        Попытки
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: MAX_ATTEMPTS }).map((_, aIdx) => {
+                          const left = aIdx < p.attemptsLeft;
+                          return (
+                            <span
+                              key={aIdx}
+                              className={cn(
+                                "h-3 w-5 rounded-sm transition-colors",
+                                left ? "bg-accent" : "bg-border-strong/40",
+                              )}
+                            />
+                          );
+                        })}
+                      </div>
+                      <span className="ml-auto font-mono text-sm font-bold text-text-primary">
+                        {p.attemptsLeft}/{MAX_ATTEMPTS}
+                      </span>
+                    </div>
+
+                    {/* 3 сердечка на пропуск */}
+                    <div className="flex items-center gap-2">
+                      <span className="w-20 shrink-0 text-text-secondary">
+                        Пропуски
+                      </span>
                       <div
                         className="flex items-center gap-1"
                         role="img"
@@ -1000,7 +1201,7 @@ export function WordChainGame() {
                             <Heart
                               key={hIdx}
                               className={cn(
-                                "h-6 w-6 transition-all",
+                                "h-5 w-5 transition-all",
                                 alive
                                   ? "fill-error text-error"
                                   : "text-text-faint opacity-40",
@@ -1010,39 +1211,6 @@ export function WordChainGame() {
                         })}
                       </div>
                     </div>
-
-                    {/* 5 попыток активного игрока */}
-                    {isTurn ? (
-                      <div className="flex items-center gap-2">
-                        <span className="w-20 text-text-secondary">
-                          Попытки
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {Array.from({ length: MAX_ATTEMPTS }).map(
-                            (_, aIdx) => {
-                              const left = aIdx < game.attemptsLeft;
-                              return (
-                                <span
-                                  key={aIdx}
-                                  className={cn(
-                                    "h-3.5 w-7 rounded-md transition-colors",
-                                    left ? "bg-accent" : "bg-border-strong/50",
-                                  )}
-                                />
-                              );
-                            },
-                          )}
-                        </div>
-                        <span className="text-base font-bold text-text-primary">
-                          {game.attemptsLeft} из {MAX_ATTEMPTS}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-sm text-text-muted">
-                        Названо слов:{" "}
-                        {game.history.filter((h) => h.playerId === p.id).length}
-                      </span>
-                    )}
                   </div>
                 </div>
               );
@@ -1142,47 +1310,106 @@ export function WordChainGame() {
             </div>
           )}
 
-          {/* Экран завершения партии */}
-          {game.phase === "finished" && (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-success/40 bg-success/[0.06] p-6 text-center">
-              <Trophy className="h-8 w-8 text-warning" />
-              <h2 className="text-2xl font-bold text-text-primary">
-                Побеждает {winnerPlayer?.name ?? "Игрок"}!
-              </h2>
-              {game.finishReason && (
-                <p className="text-base text-text-secondary">
-                  {game.finishReason} Собрана цепочка из{" "}
-                  <strong className="text-text-primary">
-                    {game.history.length}
-                  </strong>{" "}
-                  слов.
-                </p>
-              )}
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                {mode === "online" && peers[0]?.id !== playerId ? (
-                  <span className="text-xs text-text-secondary" role="status">
-                    Новую игру начнёт {peers[0]?.name ?? "соперник"}
-                  </span>
+          {/* Экран завершения партии: «Вы проиграли» / «Вы выиграли своего друга!» + счёт по словам */}
+          {game.phase === "finished" && (() => {
+            const didViewerWin =
+              mode !== "local" && game.winnerId === playerId;
+            const didViewerLose =
+              mode !== "local" && game.winnerId !== null && game.winnerId !== playerId;
+            const loserPlayer =
+              game.players.find((p) => p.id === game.loserId) ?? null;
+
+            const headline =
+              mode === "online"
+                ? didViewerWin
+                  ? "Вы выиграли своего друга!"
+                  : "Вы проиграли!"
+                : mode === "bot"
+                  ? didViewerWin
+                    ? "Вы победили бота!"
+                    : "Вы проиграли!"
+                  : `Победил ${winnerPlayer?.name ?? "Игрок"}${
+                      loserPlayer ? ` — ${loserPlayer.name} проиграл` : ""
+                    }!`;
+
+            return (
+              <div
+                className={cn(
+                  "flex flex-col items-center gap-3 rounded-xl border p-6 text-center",
+                  didViewerLose
+                    ? "border-error/45 bg-error/[0.07]"
+                    : "border-success/45 bg-success/[0.07]",
+                )}
+              >
+                {didViewerLose ? (
+                  <AlertCircle className="h-9 w-9 text-error" />
                 ) : (
+                  <Trophy className="h-9 w-9 text-warning" />
+                )}
+
+                <h2 className="text-2xl font-extrabold text-text-primary">
+                  {headline}
+                </h2>
+
+                {/* Табло по количеству написанных слов */}
+                <div className="inline-flex items-center gap-3 rounded-xl border border-border-subtle bg-bg-card px-4 py-2 text-sm">
+                  <span>
+                    <strong className="text-text-primary">
+                      {game.players[0].name}:
+                    </strong>{" "}
+                    <span className="font-mono font-bold text-accent-soft">
+                      {game.players[0].wordsCount}
+                    </span>{" "}
+                    сл.
+                  </span>
+                  <span className="text-text-faint">:</span>
+                  <span>
+                    <strong className="text-text-primary">
+                      {game.players[1].name}:
+                    </strong>{" "}
+                    <span className="font-mono font-bold text-accent-soft">
+                      {game.players[1].wordsCount}
+                    </span>{" "}
+                    сл.
+                  </span>
+                </div>
+
+                {game.finishReason && (
+                  <p className="max-w-lg text-base text-text-secondary">
+                    {game.finishReason} Всего в цепочке:{" "}
+                    <strong className="text-text-primary">
+                      {game.history.length}
+                    </strong>{" "}
+                    слов.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {mode === "online" && peers[0]?.id !== playerId ? (
+                    <span className="text-xs text-text-secondary" role="status">
+                      Новую игру начнёт {peers[0]?.name ?? "соперник"}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleStartMatch}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-5 py-2.5 text-base font-bold text-white hover:bg-accent-hover"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Сыграть ещё раз
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={handleStartMatch}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-5 py-2.5 text-base font-bold text-white hover:bg-accent-hover"
+                    onClick={handleReturnToLobby}
+                    className="cursor-pointer rounded-lg border border-border-subtle bg-bg-card px-5 py-2.5 text-base font-medium text-text-primary hover:bg-surface-hover"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Сыграть ещё раз
+                    В настройки
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleReturnToLobby}
-                  className="cursor-pointer rounded-lg border border-border-subtle bg-bg-card px-5 py-2.5 text-base font-medium text-text-primary hover:bg-surface-hover"
-                >
-                  Выбрать другую букву
-                </button>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* История цепочки слов (без повторов) */}
           <div className="flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-bg-card p-4">

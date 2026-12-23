@@ -394,7 +394,10 @@ export function DualWorkspace({
   ]);
 
   useEffect(() => {
-    setupLevel();
+    const id = window.setTimeout(() => {
+      setupLevel();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [setupLevel]);
 
   // Глобальный перехват Ctrl+F в Блокноте

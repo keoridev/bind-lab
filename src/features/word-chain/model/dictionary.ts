@@ -132,8 +132,9 @@ const COMMON_NOUNS: readonly string[] = [
   // О
   "обед", "обезьяна", "облако", "обложка", "обои", "образ", "обруч", "обувь", "овраг", "овца",
   "огонь", "огород", "огурец", "одеяло", "одежда", "одуванчик", "ожерелье", "озеро", "океан", "окно",
-  "окунь", "олень", "оливка", "опыт", "оранжерея", "орбита", "орел", "орех", "оркестр", "оса",
-  "осень", "осел", "остров", "ответ", "отдых", "открытка", "отметка", "охотник", "очки", "ошибка",
+  "окрошка", "окунь", "оладьи", "олень", "олива", "оливка", "оливье", "омлет", "опыт", "оранжерея",
+  "орбита", "орел", "орех", "оркестр", "оса", "осень", "осел", "остров", "острый", "осьминог",
+  "ответ", "отдых", "открытка", "отметка", "охотник", "очки", "ошибка",
   // П
   "павлин", "пакет", "палатка", "палец", "палка", "пальма", "пальто", "память", "панда", "панель",
   "папка", "пар", "парашют", "парк", "паровоз", "пароль", "парта", "парус", "паста", "пастух",
@@ -270,7 +271,7 @@ const GEO_LIST: readonly string[] = [
   "якутск", "ямайка", "япония", "ярославль",
 ].filter((w) => /^[а-я]+$/.test(w));
 
-const SETS_BY_CATEGORY: Record<ChainCategory, Set<string>> = {
+const CORE_SETS_BY_CATEGORY: Record<ChainCategory, Set<string>> = {
   nouns: new Set(COMMON_NOUNS.map(normalizeChainWord)),
   names: new Set(NAMES_LIST.map(normalizeChainWord)),
   geo: new Set(GEO_LIST.map(normalizeChainWord)),
@@ -278,6 +279,50 @@ const SETS_BY_CATEGORY: Record<ChainCategory, Set<string>> = {
     [...COMMON_NOUNS, ...NAMES_LIST, ...GEO_LIST].map(normalizeChainWord)
   ),
 };
+
+const SETS_BY_CATEGORY: Record<ChainCategory, Set<string>> = {
+  nouns: new Set(CORE_SETS_BY_CATEGORY.nouns),
+  names: new Set(CORE_SETS_BY_CATEGORY.names),
+  geo: new Set(CORE_SETS_BY_CATEGORY.geo),
+  all: new Set(CORE_SETS_BY_CATEGORY.all),
+};
+
+let extendedLoadPromise: Promise<number> | null = null;
+let extendedLoadedCount = 0;
+
+/**
+ * Декодирует префиксно-сжатый словарь /dictionaries/ru-words.txt (137 000+ русских слов)
+ * и добавляет их в категории «Все слова» и «Обычные слова».
+ */
+export function loadExtendedRussianDictionary(): Promise<number> {
+  if (extendedLoadedCount > 0) return Promise.resolve(extendedLoadedCount);
+  if (extendedLoadPromise) return extendedLoadPromise;
+  if (typeof fetch !== "function") return Promise.resolve(0);
+
+  extendedLoadPromise = fetch("/dictionaries/ru-words.txt")
+    .then((res) => (res.ok ? res.text() : ""))
+    .then((raw) => {
+      if (!raw) return 0;
+      const lines = raw.split(/\r?\n/);
+      let prev = "";
+      let count = 0;
+      for (const line of lines) {
+        if (line.length < 2) continue;
+        const prefixLen = Number.parseInt(line[0], 36);
+        if (Number.isNaN(prefixLen)) continue;
+        const word = prev.slice(0, prefixLen) + line.slice(1);
+        prev = word;
+        SETS_BY_CATEGORY.all.add(word);
+        SETS_BY_CATEGORY.nouns.add(word);
+        count += 1;
+      }
+      extendedLoadedCount = count;
+      return count;
+    })
+    .catch(() => 0);
+
+  return extendedLoadPromise;
+}
 
 export function getDictionarySet(category: ChainCategory): Set<string> {
   return SETS_BY_CATEGORY[category];
@@ -322,15 +367,18 @@ export function findClosestSuggestion(
   const clean = normalizeChainWord(rawWord);
   if (clean.length < 3) return null;
   const prefix = requiredLetter.toLowerCase();
-  for (const candidate of SETS_BY_CATEGORY[category]) {
-    if (!candidate.startsWith(prefix)) continue;
-    if (usedWords.has(candidate)) continue;
-    if (isOneEditAway(clean, candidate)) return candidate;
+  // Сначала ищем среди понятных базовых слов, затем в полном словаре
+  for (const pool of [CORE_SETS_BY_CATEGORY[category], SETS_BY_CATEGORY[category]]) {
+    for (const candidate of pool) {
+      if (!candidate.startsWith(prefix)) continue;
+      if (usedWords.has(candidate)) continue;
+      if (isOneEditAway(clean, candidate)) return candidate;
+    }
   }
   return null;
 }
 
-/** Выбирает ответное слово для бота на нужную букву без повторов. */
+/** Выбирает ответное слово для бота из базового понятного словаря без повторов. */
 export function pickBotChainWord(
   requiredLetter: string,
   category: ChainCategory,
@@ -339,7 +387,7 @@ export function pickBotChainWord(
   const used = new Set(usedWords);
   const prefix = requiredLetter.toLowerCase();
   const candidates: string[] = [];
-  for (const word of SETS_BY_CATEGORY[category]) {
+  for (const word of CORE_SETS_BY_CATEGORY[category]) {
     if (word.startsWith(prefix) && !used.has(word)) {
       candidates.push(word);
     }

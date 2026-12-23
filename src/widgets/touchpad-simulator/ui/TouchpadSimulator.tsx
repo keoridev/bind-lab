@@ -55,15 +55,18 @@ export function TouchpadSimulator({
   );
 
   useEffect(() => {
-    setActiveFingers(0);
-    setDeltaText("0, 0");
-    setZoom(100);
-    setPadStatus("Выполните жест на тачпаде в зоне справа");
-    setActionHint("");
-    setFolderOpened(false);
-    setCtxOpen(false);
-    setDragOver(false);
-    setDropped(false);
+    const id = window.setTimeout(() => {
+      setActiveFingers(0);
+      setDeltaText("0, 0");
+      setZoom(100);
+      setPadStatus("Выполните жест на тачпаде в зоне справа");
+      setActionHint("");
+      setFolderOpened(false);
+      setCtxOpen(false);
+      setDragOver(false);
+      setDropped(false);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [level.id]);
 
   useEffect(() => {
