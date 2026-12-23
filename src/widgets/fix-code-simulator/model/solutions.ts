@@ -369,5 +369,30 @@ export const FIXCODE_SOLUTIONS: Record<string, Patch[]> = {
 </div>`,
       }),
   ],
+  fc_bm_padding: [
+    replaceIn("css", "padding: 0;", "padding: 16px;"),
+  ],
+  fc_bm_margin: [
+    replaceIn("css", "margin-bottom: 0;", "margin-bottom: 16px;"),
+  ],
+  fc_bm_border_box: [
+    replaceIn("css", "box-sizing: content-box;", "box-sizing: border-box;"),
+  ],
+  fc_bm_button_box: [
+    (code) =>
+      replaceIn("css", "border: none;", "border: 2px solid #4f46e5;")(
+        replaceIn("css", "padding: 0;", "padding: 10px 18px;")(code)
+      ),
+  ],
+  fc_bm_flex_cards: [
+    (code) =>
+      replaceIn("css", "padding: 0;", "flex: 1;\n  padding: 16px;")(
+        replaceIn(
+          "css",
+          ".row {\n",
+          ".row {\n  display: flex;\n  gap: 12px;\n"
+        )(code)
+      ),
+  ],
 };
 

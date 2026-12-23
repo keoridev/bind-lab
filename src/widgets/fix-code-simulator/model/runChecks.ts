@@ -362,6 +362,56 @@ function runOne(doc: Document, check: Check): string | null {
         ? null
         : `${check.selector} не прижат к ${check.edge === "right" ? "правому" : "левому"} краю ${check.within}: до края ${Math.round(edgeGap)}px. Раздвинь детей по краям: justify-content: space-between или margin-left: auto.`;
     }
+
+    case "paddingAtLeast": {
+      const els = qsa(doc, check.selector);
+      if (els.length === 0) return `Не найден элемент ${check.selector}.`;
+      for (const el of els) {
+        const cs = styleOf(el);
+        const pads = [
+          parseFloat(cs.paddingTop) || 0,
+          parseFloat(cs.paddingRight) || 0,
+          parseFloat(cs.paddingBottom) || 0,
+          parseFloat(cs.paddingLeft) || 0,
+        ];
+        const minPad = Math.min(...pads);
+        if (minPad < check.px) {
+          return `У ${check.selector} слишком маленький внутренний отступ (padding: ${Math.round(minPad)}px, нужно не меньше ${check.px}px). Добавь padding: ${check.px}px (или больше).`;
+        }
+      }
+      return null;
+    }
+
+    case "borderAtLeast": {
+      const els = qsa(doc, check.selector);
+      if (els.length === 0) return `Не найден элемент ${check.selector}.`;
+      for (const el of els) {
+        const cs = styleOf(el);
+        const w = Math.min(
+          parseFloat(cs.borderTopWidth) || 0,
+          parseFloat(cs.borderRightWidth) || 0,
+          parseFloat(cs.borderBottomWidth) || 0,
+          parseFloat(cs.borderLeftWidth) || 0
+        );
+        const hasStyle = cs.borderTopStyle !== "none" && cs.borderTopStyle !== "hidden";
+        if (!hasStyle || w < check.px) {
+          return `У ${check.selector} не видно рамки (нужен border не тоньше ${check.px}px, например: border: ${check.px}px solid #4f46e5).`;
+        }
+      }
+      return null;
+    }
+
+    case "boxSizing": {
+      const els = qsa(doc, check.selector);
+      if (els.length === 0) return `Не найден элемент ${check.selector}.`;
+      for (const el of els) {
+        const current = styleOf(el).boxSizing;
+        if (current !== check.value) {
+          return `У ${check.selector} сейчас box-sizing: ${current || "content-box"}, а нужен box-sizing: ${check.value}, чтобы padding и border не раздували ширину.`;
+        }
+      }
+      return null;
+    }
   }
 }
 

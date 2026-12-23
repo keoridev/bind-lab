@@ -1242,4 +1242,179 @@ h3 { margin: 0; font-size: 15px; }`,
       { type: "stacked", selectors: [".course-top", ".course-desc", ".course-btn"] },
     ],
   },
+
+  // ---- Этап 9: Box Model и Flexbox ----
+  fc_bm_padding: {
+    levelId: "fc_bm_padding",
+    goal: "Итог: внутри рамки .card есть воздух со всех сторон (padding не меньше 12px).",
+    editable: { html: false, css: true },
+    focus: ".card",
+    starter: {
+      html: `<div class="card">
+  <h3 class="title">Заметка дня</h3>
+  <p class="text">Внутренний отступ padding отделяет текст от рамки.</p>
+</div>`,
+      css: `.card {
+  max-width: 320px;
+  padding: 0;
+  border: 2px solid #6366f1;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.title { margin: 0 0 6px; font-size: 16px; }
+.text { margin: 0; color: #52525b; }`,
+    },
+    hints: [
+      "Посмотри на свойство padding в правиле .card — сейчас оно равно 0.",
+      "Замени padding: 0; на padding: 16px; — текст сразу отойдёт от рамки.",
+    ],
+    explanation:
+      "padding — это внутренний отступ между содержимым и рамкой. Он делает карточку просторной и не меняет расстояние до соседей снаружи.",
+    checks: [{ type: "paddingAtLeast", selector: ".card", px: 12 }],
+  },
+
+  fc_bm_margin: {
+    levelId: "fc_bm_margin",
+    goal: "Итог: две карточки .card стоят друг под другом с внешним отступом не меньше 12px.",
+    editable: { html: false, css: true },
+    focus: ".list",
+    starter: {
+      html: `<div class="list">
+  <div class="card">Урок 1: Внутренний отступ</div>
+  <div class="card">Урок 2: Внешний отступ</div>
+</div>`,
+      css: `.list {
+  max-width: 320px;
+}
+.card {
+  padding: 12px 14px;
+  margin-bottom: 0;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+}`,
+    },
+    hints: [
+      "Карточки прилипли друг к другу, потому что margin-bottom равен 0.",
+      "Замени margin-bottom: 0; на margin-bottom: 16px; (или задай .list display: flex; flex-direction: column; gap: 16px;).",
+    ],
+    explanation:
+      "margin отталкивает соседние блоки снаружи рамки. В колонке двух элементов можно использовать margin-bottom или gap на flex-родителе.",
+    checks: [
+      { type: "gapAtLeast", selector: ".card", px: 12, axis: "y" },
+    ],
+  },
+
+  fc_bm_border_box: {
+    levelId: "fc_bm_border_box",
+    goal: "Итог: .box имеет box-sizing: border-box и полностью помещается внутри .panel.",
+    editable: { html: false, css: true },
+    focus: ".panel",
+    starter: {
+      html: `<div class="panel">
+  <div class="box">Я должен влезать ровно в рамку родителя!</div>
+</div>`,
+      css: `.panel {
+  width: 260px;
+  padding: 8px;
+  border: 2px dashed #3b82f6;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+.box {
+  width: 100%;
+  box-sizing: content-box;
+  padding: 20px;
+  border: 4px solid #6366f1;
+  border-radius: 8px;
+  background: #ffffff;
+}`,
+    },
+    hints: [
+      "При box-sizing: content-box браузер складывает 100% + padding слева/справа + border слева/справа — блок вылезает вправо.",
+      "Замени box-sizing: content-box; на box-sizing: border-box; в правиле .box.",
+    ],
+    explanation:
+      "box-sizing: border-box включает padding и border внутрь заданной ширины width: 100%. Поэтому блок ровно ложится в границы родителя.",
+    checks: [
+      { type: "boxSizing", selector: ".box", value: "border-box" },
+      { type: "fitsWithin", selector: ".box", within: ".panel" },
+    ],
+  },
+
+  fc_bm_button_box: {
+    levelId: "fc_bm_button_box",
+    goal: "Итог: у кнопки .cta есть внутренний отступ (от 8px) и видимая рамка (от 2px).",
+    editable: { html: false, css: true },
+    focus: ".cta",
+    starter: {
+      html: `<div class="wrap">
+  <button class="cta">Подписаться</button>
+</div>`,
+      css: `.wrap {
+  padding: 16px;
+}
+.cta {
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #312e81;
+  font: inherit;
+  font-weight: 700;
+}`,
+    },
+    hints: [
+      "Кнопка сжата по тексту, потому что padding: 0, а border: none скрывает рамку.",
+      "Задай padding: 10px 18px; и border: 2px solid #4f46e5; в правиле .cta.",
+    ],
+    explanation:
+      "Два свойства Box Model — padding и border — превращают плоский текст в аккуратную кликабельную кнопку с чёткими границами.",
+    checks: [
+      { type: "paddingAtLeast", selector: ".cta", px: 8 },
+      { type: "borderAtLeast", selector: ".cta", px: 2 },
+    ],
+  },
+
+  fc_bm_flex_cards: {
+    levelId: "fc_bm_flex_cards",
+    goal: "Итог: две карточки .item стоят в одну строку равной ширины с gap от 12px и padding от 12px внутри каждой.",
+    editable: { html: false, css: true },
+    focus: ".row",
+    starter: {
+      html: `<div class="row">
+  <div class="item">
+    <h4>Старт</h4>
+    <p>Базовые уроки</p>
+  </div>
+  <div class="item">
+    <h4>Профи</h4>
+    <p>Реальные проекты</p>
+  </div>
+</div>`,
+      css: `.row {
+  max-width: 380px;
+}
+.item {
+  padding: 0;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.item h4 { margin: 0 0 4px; font-size: 15px; }
+.item p { margin: 0; color: #52525b; font-size: 13px; }`,
+    },
+    hints: [
+      "Сначала расставь соседей: добавь родителю .row display: flex; и gap: 12px;.",
+      "Чтобы карточки были равной ширины и с воздухом внутри, задай .item flex: 1; и padding: 16px;.",
+    ],
+    explanation:
+      "Flexbox на родителе (.row) выстраивает детей в ряд и задаёт промежуток между ними, а Box Model (padding и border) на детях (.item) делает каждую карточку аккуратной внутри.",
+    checks: [
+      { type: "sameRow", selectors: [".item"] },
+      { type: "gapAtLeast", selector: ".item", px: 10 },
+      { type: "equalWidth", selector: ".item", tolerance: 4 },
+      { type: "paddingAtLeast", selector: ".item", px: 12 },
+    ],
+  },
 };

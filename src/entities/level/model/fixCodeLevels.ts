@@ -14,6 +14,7 @@ const S5 = "5 · Flexbox: ещё практика";
 const S6 = "6 · Сложные случаи";
 const S7 = "7 · Архитектура div: родитель и ребёнок";
 const S8 = "8 · Реальные интерфейсы";
+const S9 = "9 · Box Model и Flexbox";
 
 interface FixCodeDef {
   id: string;
@@ -389,6 +390,72 @@ const FIXCODE_DEFS: FixCodeDef[] = [
     steps: [
       "В HTML убедись, что кнопка лежит внутри .course, а бейдж — внутри .course-top.",
       "В CSS выровняй .course-top по краям и по центру вертикали.",
+      "Нажми «Проверить».",
+    ],
+  },
+  // ---- Этап 9: Box Model и Flexbox ----
+  {
+    id: "fc_bm_padding",
+    stage: S9,
+    title: "Воздух внутри карточки (padding)",
+    desc: "Текст в карточке прилип вплотную к рамке. Добавь внутренний отступ padding не меньше 12px.",
+    life: "Внутренний отступ (padding) отделяет текст от рамки, делая любую карточку аккуратной и читаемой.",
+    comboLabel: "CSS",
+    steps: [
+      "Открой вкладку «Box Model (коробка)» в шпаргалке, чтобы увидеть разницу между padding и margin.",
+      "В CSS для .card замени padding: 0 на padding: 16px.",
+      "Нажми «Проверить».",
+    ],
+  },
+  {
+    id: "fc_bm_margin",
+    stage: S9,
+    title: "Отступ между карточками (margin)",
+    desc: "Две карточки слиплись друг с другом. Раздвинь их по вертикали внешним отступом не меньше 12px.",
+    life: "Внешний отступ (margin) отвечает за дистанцию между соседними блоками снаружи рамки.",
+    comboLabel: "CSS",
+    steps: [
+      "Посмотри на .card в CSS: сейчас margin-bottom равен 0.",
+      "Задай margin-bottom: 16px (или gap на .list).",
+      "Нажми «Проверить».",
+    ],
+  },
+  {
+    id: "fc_bm_border_box",
+    stage: S9,
+    title: "Карточка вылезла за рамку (border-box)",
+    desc: "Внутренний блок .box имеет width: 100%, но из-за padding и border вылез за пределы родителя .panel.",
+    life: "По умолчанию content-box прибавляет padding и border сверху к width. box-sizing: border-box решает эту проблему раз и навсегда.",
+    comboLabel: "CSS",
+    steps: [
+      "Взгляни на .box в превью: он шире пунктирной рамки .panel.",
+      "Замени box-sizing: content-box на box-sizing: border-box у .box.",
+      "Нажми «Проверить».",
+    ],
+  },
+  {
+    id: "fc_bm_button_box",
+    stage: S9,
+    title: "Кнопка с рамкой и отступами",
+    desc: "Кнопка «Подписаться» выглядит сплюснутой и без рамки. Добавь ей внутренний отступ (от 8px) и заметную рамку (от 2px).",
+    life: "Удобная кнопка всегда строится из Box Model: padding задаёт зону клика, а border подчёркивает контур.",
+    comboLabel: "CSS",
+    steps: [
+      "В CSS для .cta задай padding: 10px 18px.",
+      "Добавь рамку, например border: 2px solid #4f46e5.",
+      "Нажми «Проверить».",
+    ],
+  },
+  {
+    id: "fc_bm_flex_cards",
+    stage: S9,
+    title: "Box Model + Flexbox: две карточки в ряд",
+    desc: "Поставь две карточки .item в одну строку равной ширины с отступом 12px между ними и добавь каждой внутренний padding от 12px.",
+    life: "В реальной вёрстке Flexbox отвечает за расположение соседей, а Box Model — за воздух внутри каждой карточки.",
+    comboLabel: "CSS",
+    steps: [
+      "Включи display: flex и gap: 12px на родителе .row.",
+      "Задай .item flex: 1 и padding: 16px.",
       "Нажми «Проверить».",
     ],
   },
