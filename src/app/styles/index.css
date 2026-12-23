@@ -5,7 +5,7 @@
 
 /*
  * Дизайн-токены BindLab.
- * Базовые темы: :root — «Ёлка днём», [data-theme="dark"] — «Ёлка ночью».
+ * Базовые темы: :root — «Санта днём», [data-theme="dark"] — «Санта ночью».
  * Поверхности плоские, без теней и свечения; контраст текста не ниже 4.5.
  * Дополнительные палитры задаются через [data-palette="..."] на <html>.
  */
@@ -65,47 +65,47 @@
 }
 
 /* ==========================================================================
-   1. НОВОГОДНЯЯ (по умолчанию): снег, хвоя и мандарин
+   1. КОСТЮМ САНТЫ (по умолчанию): красное и белое. Ошибка оранжевая, чтобы не путать с красным акцентом
    ========================================================================== */
 :root {
   color-scheme: light;
-  --bl-bg-primary: #f1f5f2;
-  --bl-bg-elevated: #f6f9f7;
+  --bl-bg-primary: #f8f5f4;
+  --bl-bg-elevated: #fcfafa;
   --bl-bg-card: #ffffff;
-  --bl-surface-hover: #e2ebe5;
-  --bl-border-subtle: #d8e2db;
-  --bl-border-strong: #a3b5a9;
-  --bl-text-primary: #15231b;
-  --bl-text-secondary: #4a5a51;
-  --bl-text-muted: #55665c;
-  --bl-text-faint: #5b6c62;
-  --bl-accent: #0e5a3c;
-  --bl-accent-hover: #0a4a30;
-  --bl-accent-soft: #0e5a3c;
-  --bl-accent-pale: #0a4a30;
-  --bl-accent-faint: #15231b;
+  --bl-surface-hover: #f0e6e5;
+  --bl-border-subtle: #e6dad9;
+  --bl-border-strong: #c29c99;
+  --bl-text-primary: #2a1012;
+  --bl-text-secondary: #5c4244;
+  --bl-text-muted: #6d5052;
+  --bl-text-faint: #735658;
+  --bl-accent: #b5121b;
+  --bl-accent-hover: #8f0d15;
+  --bl-accent-soft: #b5121b;
+  --bl-accent-pale: #8f0d15;
+  --bl-accent-faint: #2a1012;
   --bl-success: #17693a;
   --bl-success-strong: #135c2e;
-  --bl-error: #c4161c;
-  --bl-warning: #9a3d00;
+  --bl-error: #a34000;
+  --bl-warning: #7a5600;
   --bl-on-success: #ffffff;
 
   /* Разделы одного цвета: различаются названием и значком, а не радугой */
-  --bl-topic-typing: #0e5a3c;
-  --bl-topic-notepad: #0e5a3c;
-  --bl-topic-windows: #0e5a3c;
-  --bl-topic-browser: #0e5a3c;
-  --bl-topic-mouse: #0e5a3c;
-  --bl-topic-touchpad: #0e5a3c;
-  --bl-topic-fixcode: #0e5a3c;
+  --bl-topic-typing: #b5121b;
+  --bl-topic-notepad: #b5121b;
+  --bl-topic-windows: #b5121b;
+  --bl-topic-browser: #b5121b;
+  --bl-topic-mouse: #b5121b;
+  --bl-topic-touchpad: #b5121b;
+  --bl-topic-fixcode: #b5121b;
 
-  --bl-topic-typing-ink: #0e5a3c;
-  --bl-topic-notepad-ink: #0e5a3c;
-  --bl-topic-windows-ink: #0e5a3c;
-  --bl-topic-browser-ink: #0e5a3c;
-  --bl-topic-mouse-ink: #0e5a3c;
-  --bl-topic-touchpad-ink: #0e5a3c;
-  --bl-topic-fixcode-ink: #0e5a3c;
+  --bl-topic-typing-ink: #b5121b;
+  --bl-topic-notepad-ink: #b5121b;
+  --bl-topic-windows-ink: #b5121b;
+  --bl-topic-browser-ink: #b5121b;
+  --bl-topic-mouse-ink: #b5121b;
+  --bl-topic-touchpad-ink: #b5121b;
+  --bl-topic-fixcode-ink: #b5121b;
 
   --bl-finger-lp: #dc2626;
   --bl-finger-lr: #ea580c;
@@ -121,46 +121,46 @@
 }
 
 /* ==========================================================================
-   2. НОВОГОДНЯЯ НОЧЬ: хвоя в темноте и огни гирлянды
+   2. НОВОГОДНЯЯ НОЧЬ: тёмно-бордовый фон, красный и белый
    ========================================================================== */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bl-bg-primary: #101a15;
-  --bl-bg-elevated: #16241d;
-  --bl-bg-card: #1b2b23;
-  --bl-surface-hover: #274034;
-  --bl-border-subtle: #2c4438;
-  --bl-border-strong: #557363;
-  --bl-text-primary: #f3f7f2;
-  --bl-text-secondary: #c4d3c8;
-  --bl-text-muted: #a3b8aa;
-  --bl-text-faint: #97ad9f;
-  --bl-accent: #1b7d52;
-  --bl-accent-hover: #176a46;
-  --bl-accent-soft: #7fd3a5;
-  --bl-accent-pale: #a6e3c1;
-  --bl-accent-faint: #f3f7f2;
+  --bl-bg-primary: #25070b;
+  --bl-bg-elevated: #300b10;
+  --bl-bg-card: #3b1016;
+  --bl-surface-hover: #561b23;
+  --bl-border-subtle: #5e222a;
+  --bl-border-strong: #a0626a;
+  --bl-text-primary: #fff7f6;
+  --bl-text-secondary: #f3d8d8;
+  --bl-text-muted: #dcb3b6;
+  --bl-text-faint: #d2a6aa;
+  --bl-accent: #c81e29;
+  --bl-accent-hover: #a81720;
+  --bl-accent-soft: #ffa3a7;
+  --bl-accent-pale: #ffc6c8;
+  --bl-accent-faint: #fff7f6;
   --bl-success: #6fdc93;
   --bl-success-strong: #41b86a;
-  --bl-error: #ff9088;
-  --bl-warning: #ffae52;
+  --bl-error: #ffa95c;
+  --bl-warning: #ffdc73;
   --bl-on-success: #052e16;
 
-  --bl-topic-typing: #7fd3a5;
-  --bl-topic-notepad: #7fd3a5;
-  --bl-topic-windows: #7fd3a5;
-  --bl-topic-browser: #7fd3a5;
-  --bl-topic-mouse: #7fd3a5;
-  --bl-topic-touchpad: #7fd3a5;
-  --bl-topic-fixcode: #7fd3a5;
+  --bl-topic-typing: #ffa3a7;
+  --bl-topic-notepad: #ffa3a7;
+  --bl-topic-windows: #ffa3a7;
+  --bl-topic-browser: #ffa3a7;
+  --bl-topic-mouse: #ffa3a7;
+  --bl-topic-touchpad: #ffa3a7;
+  --bl-topic-fixcode: #ffa3a7;
 
-  --bl-topic-typing-ink: #7fd3a5;
-  --bl-topic-notepad-ink: #7fd3a5;
-  --bl-topic-windows-ink: #7fd3a5;
-  --bl-topic-browser-ink: #7fd3a5;
-  --bl-topic-mouse-ink: #7fd3a5;
-  --bl-topic-touchpad-ink: #7fd3a5;
-  --bl-topic-fixcode-ink: #7fd3a5;
+  --bl-topic-typing-ink: #ffa3a7;
+  --bl-topic-notepad-ink: #ffa3a7;
+  --bl-topic-windows-ink: #ffa3a7;
+  --bl-topic-browser-ink: #ffa3a7;
+  --bl-topic-mouse-ink: #ffa3a7;
+  --bl-topic-touchpad-ink: #ffa3a7;
+  --bl-topic-fixcode-ink: #ffa3a7;
 
   --bl-finger-lp: #f87171;
   --bl-finger-lr: #fb923c;
@@ -655,36 +655,36 @@ body {
   will-change: transform, box-shadow;
 }
 
-/* Шапка в новогодней теме хвойная: внутри неё токены перекрашены, разметка та же */
-:root[data-theme="light"]:not([data-palette]) .bl-header {
-  --bl-bg-card: #0e4d34;
-  --bl-bg-elevated: #0e4d34;
-  --bl-surface-hover: #1f6a4b;
-  --bl-border-subtle: #2f7657;
-  --bl-border-strong: #7fae98;
+/* Шапка в темах Санты красная днём и ночью: внутри неё токены перекрашены */
+:root:not([data-palette]) .bl-header {
+  --bl-bg-card: #ad111a;
+  --bl-bg-elevated: #ad111a;
+  --bl-surface-hover: #870c14;
+  --bl-border-subtle: #cf4a51;
+  --bl-border-strong: #eba0a3;
   --bl-text-primary: #ffffff;
-  --bl-text-secondary: #dcebe3;
-  --bl-text-muted: #cfe3d8;
-  --bl-text-faint: #cfe3d8;
+  --bl-text-secondary: #ffeaea;
+  --bl-text-muted: #ffdfdf;
+  --bl-text-faint: #ffdfdf;
   --bl-accent-soft: #ffffff;
-  --bl-success: #a5ebbf;
-  --bl-warning: #ffc27a;
+  --bl-success: #d2ffdf;
+  --bl-warning: #ffe08a;
 }
 
 /* Гирлянда уровней: впереди — мигают, пройденные светят ровно */
 :root {
-  --garland-wire: #35684f;
-  --garland-1: #f08a00;
-  --garland-2: #d3222a;
-  --garland-3: #1b8a4b;
-  --garland-4: #e5b200;
+  --garland-wire: #8f0d15;
+  --garland-1: #d3121d;
+  --garland-2: #f0a800;
+  --garland-3: #d3121d;
+  --garland-4: #f0a800;
 }
 [data-theme="dark"] {
-  --garland-wire: #5e7f6d;
-  --garland-1: #ff9d2e;
-  --garland-2: #ff5a55;
-  --garland-3: #43cf7c;
-  --garland-4: #ffd23f;
+  --garland-wire: #c98a8f;
+  --garland-1: #ff4650;
+  --garland-2: #fff3dc;
+  --garland-3: #ff4650;
+  --garland-4: #fff3dc;
 }
 [data-palette="bw-light"] {
   --garland-wire: #000000;
@@ -745,14 +745,10 @@ body {
   border-radius: 9999px;
   background: #ffffff;
   /* Тонкий ободок, чтобы белая снежинка была видна и на белом */
-  box-shadow: 0 0 0 1px rgb(21 35 27 / 0.22);
+  box-shadow: 0 0 0 1px rgb(60 30 35 / 0.2), 0 1px 3px rgb(60 30 35 / 0.25);
   opacity: 0.9;
   transition: opacity 400ms ease;
   animation: festive-fall linear infinite;
-}
-.festive-flake-red {
-  background: #d3222a;
-  box-shadow: none;
 }
 /* Пока печатаешь, снег почти не виден */
 .festive-quiet .festive-flake {
@@ -786,24 +782,24 @@ body {
 
 /* Заставка: лампочки с буквами загораются по очереди */
 .boot-screen {
-  background: #0b3525;
+  background: #a80f19;
   color: #ffffff;
 }
 .boot-bulb {
-  fill: #1f5a42;
+  fill: #c4424a;
   animation: boot-light 260ms ease-out both;
 }
 .boot-letter {
-  fill: #6f9d88;
+  fill: #f0b3b6;
   animation: boot-letter 260ms ease-out both;
 }
 @keyframes boot-light {
-  from { fill: #1f5a42; }
+  from { fill: #c4424a; }
   to { fill: var(--bulb); }
 }
 @keyframes boot-letter {
-  from { fill: #6f9d88; }
-  to { fill: #10231a; }
+  from { fill: #f0b3b6; }
+  to { fill: #8f0d15; }
 }
 .boot-hello {
   animation: boot-hello 350ms ease-out 1000ms both;

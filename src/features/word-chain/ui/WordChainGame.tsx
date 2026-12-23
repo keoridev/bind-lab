@@ -1203,7 +1203,7 @@ export function WordChainGame() {
                               className={cn(
                                 "h-5 w-5 transition-all",
                                 alive
-                                  ? "fill-error text-error"
+                                  ? "fill-[#e0303a] text-[#e0303a]"
                                   : "text-text-faint opacity-40",
                               )}
                             />

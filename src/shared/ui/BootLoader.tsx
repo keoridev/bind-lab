@@ -3,13 +3,13 @@ import { cn, isNewYearSeason } from "@/shared/lib";
 
 /** Название сайта висит на проводе: буква — лампочка. */
 const BULBS = [
-  { char: "B", color: "#ffa02e" },
-  { char: "i", color: "#ff6a63" },
-  { char: "n", color: "#5fdc8f" },
-  { char: "d", color: "#ffd84d" },
-  { char: "L", color: "#ffa02e" },
-  { char: "a", color: "#ff6a63" },
-  { char: "b", color: "#5fdc8f" },
+  { char: "B", color: "#ffffff" },
+  { char: "i", color: "#ffd86b" },
+  { char: "n", color: "#ffffff" },
+  { char: "d", color: "#ffd86b" },
+  { char: "L", color: "#ffffff" },
+  { char: "a", color: "#ffd86b" },
+  { char: "b", color: "#ffffff" },
 ] as const;
 
 /** Провод провисает к середине, лампочки висят по дуге. */
@@ -98,12 +98,12 @@ export function BootLoader() {
       </div>
 
       <svg viewBox="0 0 420 120" aria-hidden="true" className="relative w-full max-w-[44rem]">
-        <path d="M0 4 Q210 58 420 4" fill="none" stroke="#6f9d88" strokeWidth="2.5" />
+        <path d="M0 4 Q210 58 420 4" fill="none" stroke="#f0b3b6" strokeWidth="2.5" />
         {BULBS.map(({ char, color }, i) => {
           const delay = `${200 + i * LIGHT_STEP_MS}ms`;
           return (
             <g key={i} transform={`translate(${48 + i * 54} ${bulbY(i)})`}>
-              <rect x="-7" y="-5" width="14" height="13" rx="2" fill="#6f9d88" />
+              <rect x="-7" y="-5" width="14" height="13" rx="2" fill="#f0b3b6" />
               <path
                 className="boot-bulb"
                 d="M0 6 C16 12 24 24 21 38 C18 52 8 60 0 66 C-8 60 -18 52 -21 38 C-24 24 -16 12 0 6Z"

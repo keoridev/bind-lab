@@ -24,7 +24,7 @@ export function SantaSleigh() {
       <path d="M60 22 H86" stroke="#ffffff" strokeWidth="6" strokeLinecap="round" />
 
       {/* Сани */}
-      <path d="M4 58 C18 66 30 66 44 64 H92 C106 64 112 56 110 46 C120 52 120 78 100 86 H28 C12 84 4 72 4 58Z" fill="#0e5a3c" />
+      <path d="M4 58 C18 66 30 66 44 64 H92 C106 64 112 56 110 46 C120 52 120 78 100 86 H28 C12 84 4 72 4 58Z" fill="#7a0c14" />
       <path d="M22 74 H100" stroke="#f0c04a" strokeWidth="3" strokeLinecap="round" />
       <path d="M36 86 V96 M88 86 V96" stroke="#7a4a21" strokeWidth="4" />
       <path d="M12 97 H112 C122 97 126 90 122 84" fill="none" stroke="#7a4a21" strokeWidth="4.5" strokeLinecap="round" />

@@ -35,17 +35,17 @@ export interface ThemePreset {
 export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: "mono-light",
-    name: "Ёлка днём",
+    name: "Санта днём",
     mode: "light",
     cssPalette: "",
-    swatches: { bg: "#f1f5f2", card: "#ffffff", accent: "#0e5a3c", text: "#15231b" },
+    swatches: { bg: "#ffffff", card: "#ffffff", accent: "#b5121b", text: "#2a1012" },
   },
   {
     id: "mono-dark",
-    name: "Ёлка ночью",
+    name: "Санта ночью",
     mode: "dark",
     cssPalette: "",
-    swatches: { bg: "#101a15", card: "#1b2b23", accent: "#ffae52", text: "#f3f7f2" },
+    swatches: { bg: "#25070b", card: "#3b1016", accent: "#e0303a", text: "#fff7f6" },
   },
   {
     id: "bw-light",

@@ -2,11 +2,10 @@ import { useEffect, useState } from "react";
 import { cn, isNewYearSeason, useFestiveEffects } from "@/shared/lib";
 import { SantaSleigh } from "./SantaSleigh";
 
-/** Снежинки: через одну белая и красная. Разброс постоянный, чтобы не прыгал при перерисовке. */
+/** Белые снежинки. Разброс постоянный, чтобы не прыгал при перерисовке. */
 const FLAKES = Array.from({ length: 36 }, (_, i) => ({
   left: `${(i * 61) % 100}%`,
   size: 5 + (i % 4) * 2,
-  red: i % 2 === 1,
   duration: `${11 + ((i * 7) % 9)}s`,
   delay: `-${(i * 5) % 20}s`,
 }));
@@ -67,7 +66,7 @@ function Snowfall() {
       {FLAKES.map((f, i) => (
         <span
           key={i}
-          className={cn("festive-flake", f.red && "festive-flake-red")}
+          className="festive-flake"
           style={{
             left: f.left,
             width: f.size,

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-const COLORS = ["#f08a00", "#d3222a", "#1b8a4b", "#e5b200"];
+const COLORS = ["#d3121d", "#ffffff", "#ff6b73", "#f0a800"];
 
 /** Лёгкое конфетти на чистом CSS. Монтируется на момент успеха и размонтируется родителем. */
 export function Confetti({ count = 36 }: { count?: number }) {
