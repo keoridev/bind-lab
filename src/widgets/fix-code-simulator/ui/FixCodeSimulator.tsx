@@ -41,7 +41,8 @@ interface FixCodeSimulatorProps {
   solvedBefore?: boolean;
   examMode: boolean;
   onStartTimer: () => void;
-  onSolved: () => void;
+  /** timeMs — за сколько починили; undefined, если начинали не с исходного кода. */
+  onSolved: (timeMs?: number) => void;
   onMistake: (reason: string) => void;
 }
 
@@ -96,6 +97,12 @@ function TaskView({
   const targetRef = useRef<HTMLIFrameElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const timerStarted = useRef(false);
+  /** Начало попытки; null — код взят из черновика, такая попытка на время не считается. */
+  const attemptStartRef = useRef<number | null>(null);
+  const solvedMsRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    attemptStartRef.current = loadDraft(task.levelId) ? null : performance.now();
+  }, [task.levelId]);
 
   // Черновик сохраняем с небольшой задержкой, чтобы не писать в хранилище на каждый символ
   useEffect(() => {
@@ -127,6 +134,10 @@ function TaskView({
     const outcome = runChecks(doc, task.checks);
     if (outcome.ok) {
       soundSynth.playSuccess();
+      if (attemptStartRef.current !== null) {
+        solvedMsRef.current = performance.now() - attemptStartRef.current;
+        attemptStartRef.current = null;
+      }
       setResult({ kind: "success" });
     } else {
       // Ошибки парности тегов из исходника объясняют причину раньше, чем следствия в DOM
@@ -142,6 +153,8 @@ function TaskView({
     clearDraft(task.levelId);
     setCode(task.starter);
     setResult(null);
+    attemptStartRef.current = performance.now();
+    solvedMsRef.current = undefined;
   };
 
   const toggleBoxes = () => {
@@ -526,7 +539,7 @@ function TaskView({
               type="button"
               autoFocus
               disabled={isSolved}
-              onClick={onSolved}
+              onClick={() => onSolved(solvedMsRef.current)}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-success px-4 py-2 text-xs font-semibold text-on-success transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60"
             >
               Дальше

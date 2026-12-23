@@ -25,6 +25,13 @@ import {
   type KeyStat,
   type KeyStats,
 } from "./keyStats";
+import {
+  compareWithRecord,
+  isValidRecordTime,
+  sanitizeLevelRecords,
+  type LevelRecords,
+  type RecordResult,
+} from "./levelRecords";
 import { getLocalDateKey } from "./streak";
 
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
@@ -67,6 +74,8 @@ export interface SessionState {
   elapsedMs: number;
   /** Время занятий отдельно по каждой вкладке (Печать, Блокнот…), мс. */
   topicElapsedMs: Partial<Record<TopicKey, number>>;
+  /** Лучшее время каждого уровня, мс. */
+  levelRecords: LevelRecords;
   timerRunning: boolean;
   combo: number;
   maxCombo: number;
@@ -102,6 +111,8 @@ export interface SessionState {
     allCompleted: boolean;
     nextTopic?: TopicKey;
   };
+  /** Записывает время уровня, если оно лучше прежнего. null — время не засчитано. */
+  saveLevelTime: (levelId: string, timeMs: number) => RecordResult | null;
   registerMistake: (level: TopicLevel) => void;
   recordTypingResult: (chars: number, errors: number, timeMs: number) => void;
   saveSpeedTestRecord: (modeKey: string, record: SpeedTestRecord) => boolean;
@@ -159,6 +170,7 @@ export type PersistedSession = Partial<
     | "activityDates"
     | "elapsedMs"
     | "topicElapsedMs"
+    | "levelRecords"
     | "combo"
     | "maxCombo"
     | "totalErrors"
@@ -279,6 +291,11 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
 
   state.topicElapsedMs = sanitizeTopicElapsed(state.topicElapsedMs);
 
+  state.levelRecords = sanitizeLevelRecords(
+    state.levelRecords,
+    (id) => KNOWN_LEVEL_IDS.has(id) || isCustomLevelId(id)
+  );
+
   state.activityDates = Array.isArray(state.activityDates)
     ? [
         ...new Set(
@@ -312,6 +329,7 @@ export const useSessionStore = create<SessionState>()(
       activityDates: [],
       elapsedMs: 0,
       topicElapsedMs: {},
+      levelRecords: {},
       timerRunning: false,
       combo: 0,
       maxCombo: 0,
@@ -545,6 +563,16 @@ export const useSessionStore = create<SessionState>()(
         return { allCompleted: true };
       },
 
+      saveLevelTime: (levelId, timeMs) => {
+        if (!isValidRecordTime(timeMs)) return null;
+        const { levelRecords } = get();
+        const result = compareWithRecord(levelRecords, levelId, timeMs);
+        if (result.isRecord) {
+          set({ levelRecords: { ...levelRecords, [levelId]: Math.round(timeMs) } });
+        }
+        return result;
+      },
+
       registerMistake: (level) => {
         soundSynth.playError();
         set((state) => {
@@ -665,7 +693,8 @@ export const useSessionStore = create<SessionState>()(
           topicIndices: { ...INITIAL_TOPIC_INDICES },
           completedLevelIds: [],
           elapsedMs: 0,
-      topicElapsedMs: {},
+          topicElapsedMs: {},
+          levelRecords: {},
           timerRunning: false,
           combo: 0,
           maxCombo: 0,
@@ -700,6 +729,7 @@ export const useSessionStore = create<SessionState>()(
         activityDates: state.activityDates,
         elapsedMs: state.elapsedMs,
         topicElapsedMs: state.topicElapsedMs,
+        levelRecords: state.levelRecords,
         combo: state.combo,
         maxCombo: state.maxCombo,
         totalErrors: state.totalErrors,

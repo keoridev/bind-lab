@@ -6,10 +6,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { Trophy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { LEVELS_BY_TOPIC, TOPIC_META, isLabTopic, useLevelContentVersion, UPCOMING_TOPICS } from "@/entities/level";
-import { useSessionStore } from "@/entities/session";
+import { formatRecordTime, useSessionStore } from "@/entities/session";
 import { useKeyboardEngine } from "@/features/keyboard-engine";
 import { KeycapMascot, resolveMascotState } from "@/features/mascot";
 import { ROUTES } from "@/shared/config";
@@ -111,6 +112,9 @@ export function SandboxPage() {
   const stopTimer = useSessionStore((s) => s.stopTimer);
   const addElapsedMs = useSessionStore((s) => s.addElapsedMs);
   const completeLevel = useSessionStore((s) => s.completeLevel);
+  const saveLevelTime = useSessionStore((s) => s.saveLevelTime);
+  const levelRecords = useSessionStore((s) => s.levelRecords);
+  const openLesson = useSessionStore((s) => s.openLesson);
   const registerMistake = useSessionStore((s) => s.registerMistake);
   const recordTypingResult = useSessionStore((s) => s.recordTypingResult);
   const toggleWinSticky = useSessionStore((s) => s.toggleWinSticky);
@@ -215,6 +219,13 @@ export function SandboxPage() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [currentLevel.id]);
+
+  // Время уровня: от открытия (или сброса) до правильного ответа
+  const attemptStartRef = useRef(0);
+  const restartAttempt = useCallback(() => {
+    attemptStartRef.current = performance.now();
+  }, []);
+  useEffect(restartAttempt, [restartAttempt, currentLevel.id, resetNonce, inSpeedTest]);
 
   const handleResetLevel = useCallback(() => {
     setResetNonce((n) => n + 1);
@@ -350,8 +361,9 @@ export function SandboxPage() {
       onFullscreenChange: setFullscreenLocked,
     });
 
-  const handleSolved = useCallback(() => {
+  const handleSolved = useCallback((timeMs?: number) => {
     if (statusKind === "success") return;
+    const result = timeMs === undefined ? null : saveLevelTime(currentLevel.id, timeMs);
     setStatusKind("success");
     setStatusText("Выполнено");
 
@@ -368,15 +380,58 @@ export function SandboxPage() {
           // Внизу оно закрыло бы клавиатуру
           position: "top-right",
           icon: <ToyIcon topic={currentLevel.topic} className="h-7 w-7" />,
+          description: result ? `Твоё время: ${formatRecordTime(result.timeMs)}` : undefined,
           duration: 3000,
           action: { label: "Посмотреть", onClick: openHome },
         });
+      } else if (!firstTime && result) {
+        const { topic } = currentLevel;
+        const index = LEVELS_BY_TOPIC[topic].findIndex((l) => l.id === currentLevel.id);
+        const time = formatRecordTime(result.timeMs);
+        const before = result.previousMs === null ? null : formatRecordTime(result.previousMs);
+        toast(
+          before === null
+            ? `Первый рекорд: ${time}`
+            : result.isRecord
+              ? `Новый рекорд: ${time}!`
+              : `Твоё время: ${time}`,
+          {
+            id: "level-record",
+            position: "top-right",
+            icon: result.isRecord ? <Trophy className="h-5 w-5 text-warning" /> : undefined,
+            description:
+              before === null
+                ? "Попробуй пройти ещё быстрее."
+                : result.isRecord
+                  ? `Раньше было ${before}.`
+                  : time === before
+                    ? "Столько же, сколько в рекорде."
+                    : `Рекорд пока ${before}.`,
+            duration: 5000,
+            // В «Коде» остаётся решённый код: там начинают заново кнопкой «Сбросить задачу»
+            action:
+              topic === "fixcode"
+                ? undefined
+                : {
+                    label: "Ещё раз",
+                    onClick: () => {
+                      openLesson(topic, index);
+                      handleResetLevel();
+                    },
+                  },
+          },
+        );
       }
       if (allCompleted) {
         navigate(ROUTES.RESULTS);
       }
     }, 500);
-  }, [statusKind, completeLevel, completedLevelIds, currentLevel, navigate, openHome]);
+  }, [statusKind, saveLevelTime, completeLevel, completedLevelIds, currentLevel, navigate, openHome, openLesson, handleResetLevel]);
+
+  const handleSolvedNow = useCallback(
+    () => handleSolved(performance.now() - attemptStartRef.current),
+    [handleSolved],
+  );
 
   const hasVirtualMod =
     virtualModifiers.ctrl ||
@@ -468,6 +523,11 @@ export function SandboxPage() {
                 statusText={statusText}
                 canPrev={canPrevLevel}
                 canNext={canNextLevel}
+                recordLabel={
+                  levelRecords[currentLevel.id] !== undefined
+                    ? formatRecordTime(levelRecords[currentLevel.id])
+                    : undefined
+                }
                 onResetLevel={
                   activeTopic === "fixcode" ? undefined : handleResetLevel
                 }
@@ -505,8 +565,9 @@ export function SandboxPage() {
                         stats.errors,
                         stats.timeMs,
                       );
-                      handleSolved();
+                      handleSolvedNow();
                     }}
+                    onRestart={restartAttempt}
                   />
                 )}
 
@@ -515,7 +576,7 @@ export function SandboxPage() {
                     level={currentLevel}
                     isSolved={statusKind === "success"}
                     onStartTimer={ensureTimer}
-                    onSolved={handleSolved}
+                    onSolved={handleSolvedNow}
                     onContextMenuBlocked={blockContextMenu}
                   />
                 )}
@@ -527,7 +588,7 @@ export function SandboxPage() {
                     virtualModifiers={virtualModifiers}
                     onToggleWinSticky={toggleWinSticky}
                     onStartTimer={ensureTimer}
-                    onSolved={handleSolved}
+                    onSolved={handleSolvedNow}
                     onMistake={handleMistake}
                     onContextMenuBlocked={blockContextMenu}
                   />
@@ -540,7 +601,7 @@ export function SandboxPage() {
                     virtualModifiers={virtualModifiers}
                     onToggleVirtualCtrl={() => toggleVirtualModifier("ctrl")}
                     onStartTimer={ensureTimer}
-                    onSolved={handleSolved}
+                    onSolved={handleSolvedNow}
                     onContextMenuBlocked={blockContextMenu}
                   />
                 )}
@@ -550,7 +611,7 @@ export function SandboxPage() {
                     level={currentLevel}
                     isSolved={statusKind === "success"}
                     onStartTimer={ensureTimer}
-                    onSolved={handleSolved}
+                    onSolved={handleSolvedNow}
                   />
                 )}
 
@@ -559,7 +620,7 @@ export function SandboxPage() {
                     level={currentLevel}
                     isSolved={statusKind === "success"}
                     onStartTimer={ensureTimer}
-                    onSolved={handleSolved}
+                    onSolved={handleSolvedNow}
                   />
                 )}
 

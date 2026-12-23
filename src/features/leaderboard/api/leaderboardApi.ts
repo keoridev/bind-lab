@@ -25,9 +25,9 @@ export function saveName(name: string): void {
 /** Отправляет свой счёт по всем вкладкам. Без имени ничего не отправляет: в рейтинг попадают только по желанию. */
 export async function pushOwnScores(userId: string, name = readSavedName()): Promise<void> {
   if (!supabase || !name) return;
-  const { completedLevelIds, topicElapsedMs } = useSessionStore.getState();
+  const { completedLevelIds, topicElapsedMs, levelRecords } = useSessionStore.getState();
   const now = new Date().toISOString();
-  const rows = computeOwnScores(completedLevelIds, topicElapsedMs).map((s) => ({
+  const rows = computeOwnScores(completedLevelIds, topicElapsedMs, levelRecords).map((s) => ({
     user_id: userId,
     topic: s.topic,
     display_name: name,

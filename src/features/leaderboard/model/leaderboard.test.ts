@@ -48,6 +48,15 @@ describe("computeOwnScores", () => {
   });
 });
 
+it("computeOwnScores: берёт лучшее время, а уровни без рекорда — по среднему", () => {
+  const [a, b] = LEVELS_BY_TOPIC.typing.map((l) => l.id);
+  const time = (records: Record<string, number>) =>
+    computeOwnScores([a, b], { typing: 60_000 }, records).find((s) => s.topic === "typing")?.timeMs;
+  expect(time({})).toBe(60_000);
+  expect(time({ [a]: 5000 })).toBe(35_000);
+  expect(time({ [a]: 5000, [b]: 7000 })).toBe(12_000);
+});
+
 describe("имя в рейтинге", () => {
   it("убирает лишние пробелы и обрезает длину", () => {
     expect(normalizeLeaderboardName("  Маша   К  ")).toBe("Маша К");
@@ -60,7 +69,7 @@ describe("имя в рейтинге", () => {
 describe("formatDuration", () => {
   it("коротко и по-русски", () => {
     expect(formatDuration(45_000)).toBe("45 сек");
-    expect(formatDuration(12 * 60_000 + 5000)).toBe("12 мин");
+    expect(formatDuration(12 * 60_000 + 5000)).toBe("12 мин 05 сек");
     expect(formatDuration(65 * 60_000)).toBe("1 ч 05 мин");
   });
 });

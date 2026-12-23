@@ -112,6 +112,8 @@ interface TypingSimulatorProps {
   pressedCodes?: Set<string>;
   onStartTimer: () => void;
   onSolved: (stats: { chars: number; errors: number; timeMs: number }) => void;
+  /** Урок начат заново: повтор экзамена или смена раскладки. */
+  onRestart?: () => void;
 }
 
 const CYRILLIC_RE = /[а-яА-ЯёЁ]/;
@@ -147,6 +149,7 @@ export function TypingSimulator({
   examMode,
   onStartTimer,
   onSolved,
+  onRestart,
   speedTest: showFreeSpeedTest,
   onSpeedTestChange: setShowFreeSpeedTest,
 }: TypingSimulatorProps) {
@@ -215,6 +218,7 @@ export function TypingSimulator({
   };
 
   const resetLesson = useCallback(() => {
+    onRestart?.();
     setCursorIndex(0);
     setSequenceIndex(0);
     setErrors(0);
@@ -232,7 +236,7 @@ export function TypingSimulator({
     } else {
       setBackspaceBuffer("");
     }
-  }, [exercise, activeLayout]);
+  }, [exercise, activeLayout, onRestart]);
 
   // Сброс при смене уровня или раскладки
   useEffect(() => {

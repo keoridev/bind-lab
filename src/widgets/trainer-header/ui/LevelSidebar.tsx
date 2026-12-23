@@ -5,7 +5,7 @@ import {
   TOPIC_META,
   type TopicLevel,
 } from "@/entities/level";
-import { useSessionStore } from "@/entities/session";
+import { formatRecordTime, useSessionStore } from "@/entities/session";
 import { cn } from "@/shared/lib";
 
 interface LevelSidebarProps {
@@ -16,6 +16,16 @@ interface LevelSidebarProps {
   onToggleCollapsed?: () => void;
   onSelectLevel?: () => void;
   footer?: ReactNode;
+}
+
+/** Рекорд уровня справа от названия. */
+function RecordTime({ ms }: { ms?: number }) {
+  if (ms === undefined) return null;
+  return (
+    <span className="shrink-0 pt-0.5 text-xs font-medium whitespace-nowrap text-text-muted tabular-nums">
+      {formatRecordTime(ms)}
+    </span>
+  );
 }
 
 export function LevelSidebar({
@@ -30,6 +40,7 @@ export function LevelSidebar({
   const typingMode = useSessionStore((s) => s.typingMode);
   const topicIndices = useSessionStore((s) => s.topicIndices);
   const completedLevelIds = useSessionStore((s) => s.completedLevelIds);
+  const levelRecords = useSessionStore((s) => s.levelRecords);
   const goToLevel = useSessionStore((s) => s.goToLevel);
   const setTypingMode = useSessionStore((s) => s.setTypingMode);
 
@@ -58,6 +69,9 @@ export function LevelSidebar({
   const doneCount = visibleEntries.filter((e) =>
     completedLevelIds.includes(e.level.id)
   ).length;
+
+  const bestTimes = visibleEntries.flatMap((e) => levelRecords[e.level.id] ?? []);
+  const bestTotal = bestTimes.reduce((sum, ms) => sum + ms, 0);
 
   const sidebarTitle =
     activeTopic === "typing"
@@ -162,6 +176,15 @@ export function LevelSidebar({
           </div>
         </div>
       </div>
+
+      {!isTypingInspector && bestTimes.length > 0 && (
+        <p className="border-b border-border-subtle px-4 py-2 text-sm text-text-secondary">
+          Все рекорды вместе:{" "}
+          <strong className="whitespace-nowrap text-text-primary tabular-nums">
+            {formatRecordTime(bestTotal)}
+          </strong>
+        </p>
+      )}
 
       {/* Тело сайдбара */}
       {isTypingInspector ? (
@@ -272,6 +295,7 @@ export function LevelSidebar({
                               )}
                             </span>
                             <span className="min-w-0 flex-1">{lvl.title}</span>
+                            <RecordTime ms={levelRecords[lvl.id]} />
                           </button>
                         </li>
                       );
@@ -315,6 +339,7 @@ export function LevelSidebar({
                               )}
                             </span>
                             <span className="min-w-0 flex-1">{lvl.title}</span>
+                            <RecordTime ms={levelRecords[lvl.id]} />
                           </button>
                         );
                       })}
@@ -365,6 +390,7 @@ export function LevelSidebar({
                       )}
                     </span>
                     <span className="min-w-0 flex-1">{lvl.title}</span>
+                            <RecordTime ms={levelRecords[lvl.id]} />
                   </button>
                 </li>
               );

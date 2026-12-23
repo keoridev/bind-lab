@@ -8,6 +8,7 @@ import {
   Info,
   Lightbulb,
   RotateCcw,
+  Trophy,
   XCircle,
 } from "lucide-react";
 import {
@@ -34,6 +35,8 @@ interface TaskBannerProps {
   onNextLevel?: () => void;
   /** Быстрый сброс уровня; не передаётся там, где у модуля свой сброс (например, «Почини код»). */
   onResetLevel?: () => void;
+  /** Лучшее время этого уровня, уже строкой. */
+  recordLabel?: string;
 }
 
 interface KeyGroup {
@@ -73,6 +76,7 @@ export function TaskBanner({
   onPrevLevel,
   onNextLevel,
   onResetLevel,
+  recordLabel,
 }: TaskBannerProps) {
 
   // Разбиваем level.keys на логические группы по разделителям (isText: "->", "или", "и")
@@ -358,7 +362,18 @@ export function TaskBanner({
             </div>
             )}
 
-            <div data-timer-ignore className="ml-auto inline-flex items-center gap-1">
+            <div data-timer-ignore className="ml-auto inline-flex flex-wrap items-center gap-1">
+              {recordLabel && (
+                <span
+                  data-testid="level-record"
+                  title="Твоё лучшее время на этом уровне"
+                  className="mr-2 inline-flex items-center gap-1.5 text-sm text-text-secondary"
+                >
+                  <Trophy className="h-4 w-4 text-warning" aria-hidden="true" />
+                  <span className="sr-only sm:not-sr-only">Рекорд</span>
+                  <strong className="text-text-primary tabular-nums">{recordLabel}</strong>
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() =>

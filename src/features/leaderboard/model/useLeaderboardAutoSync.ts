@@ -25,7 +25,12 @@ export function useLeaderboardAutoSync(): void {
       timer = window.setTimeout(push, DEBOUNCE_MS);
     };
     const unsubscribe = useSessionStore.subscribe((state, prev) => {
-      if (state.completedLevelIds !== prev.completedLevelIds) schedule();
+      if (
+        state.completedLevelIds !== prev.completedLevelIds ||
+        state.levelRecords !== prev.levelRecords
+      ) {
+        schedule();
+      }
     });
     const onHide = () => {
       if (document.visibilityState === "hidden") push();

@@ -38,6 +38,7 @@ export function LeaderboardDialog({ initialTopic, onClose }: LeaderboardDialogPr
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const completedLevelIds = useSessionStore((s) => s.completedLevelIds);
   const topicElapsedMs = useSessionStore((s) => s.topicElapsedMs);
+  const levelRecords = useSessionStore((s) => s.levelRecords);
 
   const [topic, setTopic] = useState<TopicKey>(initialTopic);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
@@ -49,12 +50,12 @@ export function LeaderboardDialog({ initialTopic, onClose }: LeaderboardDialogPr
 
   const own = useMemo(
     () =>
-      computeOwnScores(completedLevelIds, topicElapsedMs).find((s) => s.topic === topic) ?? {
+      computeOwnScores(completedLevelIds, topicElapsedMs, levelRecords).find((s) => s.topic === topic) ?? {
         topic,
         levels: 0,
         timeMs: 0,
       },
-    [completedLevelIds, topicElapsedMs, topic],
+    [completedLevelIds, topicElapsedMs, levelRecords, topic],
   );
 
   const load = useCallback(
@@ -128,7 +129,8 @@ export function LeaderboardDialog({ initialTopic, onClose }: LeaderboardDialogPr
               Рейтинг
             </h2>
             <p className="text-[12px] text-text-secondary">
-              Больше уровней — выше. Если уровней поровну, выше тот, кто быстрее.
+              Выше тот, у кого больше уровней. Если поровну, выше тот, кто быстрее. Пройди
+              уровень ещё раз и улучши время.
             </p>
           </div>
           <button
