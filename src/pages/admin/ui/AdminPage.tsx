@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus, RotateCcw, Save, ShieldAlert, Trash2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, RefreshCw, RotateCcw, Save, Trash2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import {
+  type AdminAccess,
+  checkAdminAccess,
   deleteLevelContent,
   getLevelContentRow,
-  isCurrentUserAdmin,
   LEVELS_BY_TOPIC,
   saveLevelContent,
   useLevelContentVersion,
@@ -19,26 +20,48 @@ import { cn } from "@/shared/lib";
 import { TaskVerifier } from "@/widgets/fix-code-simulator";
 import { draftFromLevel, draftToData, hasBuiltInLogic, newDraft, parseChecks, type Draft } from "../model/draft";
 import { CHECK_HELP } from "../model/checkHelp";
+import { RaceAdmin } from "./RaceAdmin";
+import { SetupGuide } from "./SetupGuide";
+import { btnPlain } from "./styles";
 
 const TOPIC_TITLES: Record<EditableTopic, string> = { notepad: "Блокнот", fixcode: "Почини код" };
 
-/** Админка уровней: правка встроенных и создание новых («Блокнот» и «Почини код»). */
+type Section = "races" | "levels";
+const SECTIONS: { id: Section; title: string }[] = [
+  { id: "races", title: "Гонки" },
+  { id: "levels", title: "Уровни" },
+];
+
+/** Админка учителя: общий топ гонок и уровни («Блокнот» и «Почини код»). */
 export function AdminPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const initialized = useAuthStore((s) => s.initialized);
-  const [adminCheck, setAdminCheck] = useState<{ userId: string; ok: boolean } | null>(null);
+  const [adminCheck, setAdminCheck] = useState<{ userId: string; access: AdminAccess } | null>(null);
+  const [section, setSection] = useState<Section>("races");
+  const userId = user?.id;
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     let alive = true;
-    void isCurrentUserAdmin(user.id).then((ok) => {
-      if (alive) setAdminCheck({ userId: user.id, ok });
+    void checkAdminAccess(userId).then((next) => {
+      if (alive) setAdminCheck({ userId, access: next });
     });
     return () => {
       alive = false;
     };
-  }, [user]);
+  }, [userId]);
+
+  const access = userId && adminCheck?.userId === userId ? adminCheck.access : null;
+
+  const retry = async () => {
+    if (!userId) return;
+    const next = await checkAdminAccess(userId);
+    setAdminCheck({ userId, access: next });
+    if (next === "no") toast.error("Доступа пока нет. Проверь, что в Supabase нажали Run и не было ошибки.", { id: "admin-access" });
+    if (next === "offline") toast.error("База не ответила. Проверь интернет.", { id: "admin-access" });
+    if (next === "yes") toast.success("Готово, доступ есть", { id: "admin-access" });
+  };
 
   const back = (
     <button
@@ -53,45 +76,75 @@ export function AdminPage() {
   let body: ReactNode;
   if (!isSupabaseConfigured) {
     body = <Notice title="Supabase не подключён">Админке нужна база: задай VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY.</Notice>;
-  } else if (!initialized || (user && adminCheck?.userId !== user.id)) {
+  } else if (!initialized || (user && access === null)) {
     body = <Notice title="Проверяем доступ…" />;
   } else if (!user) {
     body = (
       <div className="mx-auto flex max-w-md flex-col gap-3">
-        <Notice title="Войди в аккаунт">Админка доступна только админам BindLab.</Notice>
+        <Notice title="Войди в аккаунт">Админка только для учителя. Если аккаунта ещё нет, создай его здесь же.</Notice>
         <AuthSection />
       </div>
     );
-  } else if (!adminCheck?.ok) {
+  } else if (access === "offline") {
     body = (
-      <Notice title="Нет доступа" icon>
-        Этот аккаунт не админ. Админа добавляют в Supabase → SQL Editor:
-        <pre className="mt-2 overflow-x-auto rounded-lg bg-bg-primary/70 p-2 font-mono text-[11.5px]">
-          {"insert into public.admins (user_id)\nselect id from auth.users where email = 'ВАШ_EMAIL';"}
-        </pre>
+      <Notice title="База не ответила">
+        Проверь интернет и попробуй ещё раз.
+        <div className="mt-3">
+          <button type="button" onClick={() => void retry()} className={btnPlain}>
+            <RefreshCw className="h-4 w-4" />
+            Повторить
+          </button>
+        </div>
       </Notice>
     );
+  } else if (access !== "yes") {
+    body = (
+      <SetupGuide
+        userId={user.id}
+        email={user.email}
+        title="У этого аккаунта пока нет доступа"
+        onRetry={() => void retry()}
+      />
+    );
   } else {
-    body = <AdminEditor />;
+    body = section === "races" ? <RaceAdmin userId={user.id} /> : <AdminEditor />;
   }
 
   return (
     <div className="min-h-screen bg-bg-primary">
-      <header className="flex items-center gap-3 border-b border-border-subtle bg-bg-card px-4 py-3">
+      <header className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-bg-card px-4 py-3">
         {back}
-        <h1 className="text-base font-bold text-text-primary">Админка уровней</h1>
-        <span className="text-xs text-text-muted">Блокнот и «Почини код»</span>
+        <h1 className="text-lg font-bold text-text-primary">Админка</h1>
+        {access === "yes" && (
+          <nav aria-label="Разделы админки" className="flex gap-1">
+            {SECTIONS.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                aria-current={section === x.id ? "page" : undefined}
+                onClick={() => setSection(x.id)}
+                className={cn(
+                  "min-h-10 cursor-pointer rounded-lg px-4 text-sm font-semibold",
+                  section === x.id
+                    ? "bg-accent text-white"
+                    : "text-text-secondary hover:bg-surface-hover hover:text-text-primary",
+                )}
+              >
+                {x.title}
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
       <div className="mx-auto max-w-[1400px] p-4">{body}</div>
     </div>
   );
 }
 
-function Notice({ title, children, icon }: { title: string; children?: ReactNode; icon?: boolean }) {
+function Notice({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mx-auto max-w-xl rounded-xl border border-border-subtle bg-bg-card p-5 text-sm text-text-secondary">
       <div className="mb-1 flex items-center gap-2 text-base font-semibold text-text-primary">
-        {icon && <ShieldAlert className="h-5 w-5 text-error" />}
         {title}
       </div>
       {children}

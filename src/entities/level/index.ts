@@ -44,6 +44,8 @@ export {
 } from "./model/content";
 export { useLevelContentVersion } from "./model/useLevelContentVersion";
 export {
+  type AdminAccess,
+  checkAdminAccess,
   deleteLevelContent,
   isCurrentUserAdmin,
   refreshLevelContent,

@@ -19,10 +19,19 @@ export async function refreshLevelContent(): Promise<void> {
   applyLevelContent(data);
 }
 
-export async function isCurrentUserAdmin(userId: string): Promise<boolean> {
-  if (!supabase) return false;
+/** offline — база не ответила, и про права ничего не известно. */
+export type AdminAccess = "yes" | "no" | "offline";
+
+export async function checkAdminAccess(userId: string): Promise<AdminAccess> {
+  if (!supabase) return "no";
   const { data, error } = await supabase.from("admins").select("user_id").eq("user_id", userId).maybeSingle();
-  return !error && !!data;
+  if (!error) return data ? "yes" : "no";
+  // Таблицы ещё нет — базу не настраивали
+  return error.code === "PGRST205" || error.code === "42P01" ? "no" : "offline";
+}
+
+export async function isCurrentUserAdmin(userId: string): Promise<boolean> {
+  return (await checkAdminAccess(userId)) === "yes";
 }
 
 export async function saveLevelContent(row: {

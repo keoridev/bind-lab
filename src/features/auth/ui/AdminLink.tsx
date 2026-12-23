@@ -5,7 +5,7 @@ import { isCurrentUserAdmin } from "@/entities/level";
 import { useAuthStore } from "../model/authStore";
 import { ROUTES } from "@/shared/config";
 
-/** Кнопка «Админка уровней» — видна только админам. */
+/** Кнопка «Админка» — видна только админам. */
 export function AdminLink({ className }: { className?: string }) {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -33,7 +33,7 @@ export function AdminLink({ className }: { className?: string }) {
       }
     >
       <ShieldCheck className="h-3.5 w-3.5" />
-      Админка уровней
+      Админка
     </button>
   );
 }
