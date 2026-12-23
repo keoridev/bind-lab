@@ -39,6 +39,7 @@ import {
   type DuelRoundConfig,
   joinDuelRoom,
 } from "../model/duelClient";
+import { toResults, useRaceHistory } from "../model/raceHistory";
 import { shortNameList, stillRacing } from "../model/raceRoom";
 import {
   generateRoomCode,
@@ -56,6 +57,7 @@ import {
   Segmented,
   StepTitle,
 } from "./LobbyParts";
+import { RaceHistory } from "./RaceHistory";
 
 const WORD_COUNTS = [10, 15, 25] as const;
 
@@ -132,6 +134,7 @@ export function WordRaceGame() {
   /** Участники текущей гонки. Кто зашёл позже, ждёт следующую. */
   const [racers, setRacers] = useState<string[]>([]);
   const roundRef = useRef<DuelRoundConfig | null>(null);
+  const [roundId, setRoundId] = useState<number>();
   const playersRef = useRef(players);
   const racersRef = useRef(racers);
   useEffect(() => {
@@ -223,6 +226,7 @@ export function WordRaceGame() {
         config.seed,
       );
       roundRef.current = config;
+      setRoundId(config.seed);
       progressRef.current = {};
       setRacers([
         ...new Set([
@@ -389,6 +393,7 @@ export function WordRaceGame() {
         onSync: ({ config, players: racing }) => {
           if (roundRef.current?.seed === config.seed) return;
           roundRef.current = config;
+          setRoundId(config.seed);
           progressRef.current = Object.fromEntries(racing.map((p) => [p.id, p]));
           setRacers(config.racers.filter((id) => id !== playerId));
           setPlayers((prev) => ({ ...prev, ...progressRef.current }));
@@ -635,7 +640,10 @@ export function WordRaceGame() {
     () => dedupePlayerNames(Object.values(players)),
     [players],
   );
-  const board = sortedPlayers.filter((p) => racers.includes(p.id));
+  const board = useMemo(
+    () => sortedPlayers.filter((p) => racers.includes(p.id)),
+    [sortedPlayers, racers],
+  );
   const racing = stillRacing(players, racers);
   const nameOf = (p: DuelPlayerState) => shownNames[p.id] ?? p.name;
   const racingNames = shortNameList(racing.map(nameOf));
@@ -649,6 +657,21 @@ export function WordRaceGame() {
     spectating &&
     phase === "playing" &&
     racing.length === 0;
+
+  // Пишем гонку в историю с первого финиша и дополняем, пока приходят остальные
+  const saveRace = useRaceHistory((st) => st.save);
+  useEffect(() => {
+    const round = roundRef.current;
+    if (!online || !round || !board.some((p) => p.finishedMs !== null)) return;
+    saveRace({
+      id: round.seed,
+      at: Date.now(),
+      room: roomCode,
+      packId: round.packId,
+      wordCount: round.wordCount,
+      results: toResults(board, (p) => shownNames[p.id] ?? p.name, playerId),
+    });
+  }, [online, board, shownNames, roomCode, playerId, saveRace]);
 
   const activePack = getWordPack(packId);
 
@@ -1298,6 +1321,16 @@ export function WordRaceGame() {
           </div>
         </div>
       )}
+
+      {gameMode === "friend" &&
+        (phase === "lobby" || phase === "finished" || spectatorDone) && (
+          <div className={cn(phase === "lobby" && "mx-auto w-full max-w-2xl")}>
+            <RaceHistory
+              room={inRoom ? roomCode : undefined}
+              runningId={racing.length > 0 ? roundId : undefined}
+            />
+          </div>
+        )}
     </div>
   );
 }
