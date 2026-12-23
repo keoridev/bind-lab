@@ -18,3 +18,4 @@ export {
   type WordPackId,
 } from "./model/wordPacks";
 export { WordRaceGame } from "./ui/WordRaceGame";
+export { RaceTop } from "./ui/RaceStandings";

@@ -1,6 +1,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { roomChannelName, supabase } from "@/shared/api";
 import { progressIntervalMs } from "./raceRoom";
+import type { RaceRecord } from "./raceHistory";
 import type { WordPackId } from "./wordPacks";
 
 export interface DuelPlayerState {
@@ -50,6 +51,8 @@ export interface DuelRoomHandlers {
   onStart: (config: DuelRoundConfig) => void;
   onProgress: (player: DuelProgress) => void;
   onSync: (sync: DuelSync) => void;
+  /** Прошлые гонки комнаты от ведущего — чтобы счёт у всех был одинаковый. */
+  onHistory: (races: RaceRecord[]) => void;
   onStatus: (connected: boolean, reason?: string) => void;
 }
 
@@ -57,6 +60,7 @@ export interface DuelRoomConnection {
   sendStart: (config: DuelRoundConfig) => void;
   sendProgress: (player: DuelProgress) => void;
   sendSync: (sync: DuelSync) => void;
+  sendHistory: (races: RaceRecord[]) => void;
   updatePresence: (meta: DuelPresenceMeta) => void;
   leave: () => void;
 }
@@ -150,6 +154,10 @@ export function joinDuelRoom(
     .on("broadcast", { event: "sync" }, ({ payload }) => {
       if (payload) handlers.onSync(payload as DuelSync);
     })
+    .on("broadcast", { event: "history" }, ({ payload }) => {
+      const races = (payload as { races?: unknown } | undefined)?.races;
+      if (Array.isArray(races)) handlers.onHistory(races as RaceRecord[]);
+    })
     .subscribe(async (status, err) => {
       if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты
       if (status === "SUBSCRIBED") {
@@ -184,6 +192,9 @@ export function joinDuelRoom(
     },
     sendSync: (sync) => {
       void channel.send({ type: "broadcast", event: "sync", payload: sync });
+    },
+    sendHistory: (races) => {
+      void channel.send({ type: "broadcast", event: "history", payload: { races } });
     },
     updatePresence: (next) => {
       meta = next;

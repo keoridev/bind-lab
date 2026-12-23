@@ -4,7 +4,6 @@ import {
   Check,
   Copy,
   Eye,
-  Flag,
   Play,
   RotateCcw,
   Trophy,
@@ -39,7 +38,7 @@ import {
   type DuelRoundConfig,
   joinDuelRoom,
 } from "../model/duelClient";
-import { toResults, useRaceHistory } from "../model/raceHistory";
+import { racesForStandings, toResults, useRaceHistory } from "../model/raceHistory";
 import { shortNameList, stillRacing } from "../model/raceRoom";
 import {
   generateRoomCode,
@@ -57,7 +56,9 @@ import {
   Segmented,
   StepTitle,
 } from "./LobbyParts";
+import { Podium } from "./Podium";
 import { RaceHistory } from "./RaceHistory";
+import { RaceScore, RaceTop } from "./RaceStandings";
 
 const WORD_COUNTS = [10, 15, 25] as const;
 
@@ -142,6 +143,7 @@ export function WordRaceGame() {
     racersRef.current = racers;
   }, [players, racers]);
   /** Последний прогресс каждого: не теряется, если у игрока моргнула связь. */
+  const historyTimerRef = useRef<number | undefined>(undefined);
   const progressRef = useRef<Record<string, DuelPlayerState>>({});
 
   // Локальный ввод
@@ -352,6 +354,21 @@ export function WordRaceGame() {
         onPresence: (list) => {
           const host = list.find((p) => p.host);
           setHostInfo(host ? { id: host.id, name: host.name } : null);
+          // Кто-то зашёл позже: ведущий делится счётом комнаты (один раз на всех зашедших)
+          if (
+            isHostRef.current &&
+            list.some((p) => p.id !== playerId && !playersRef.current[p.id])
+          ) {
+            window.clearTimeout(historyTimerRef.current);
+            historyTimerRef.current = window.setTimeout(() => {
+              const races = racesForStandings(
+                useRaceHistory.getState().races,
+                Date.now(),
+                code,
+              ).slice(0, 40);
+              if (races.length > 0) connRef.current?.sendHistory(races);
+            }, 1000);
+          }
           // Кто-то зашёл посреди гонки: ведущий рассказывает ему, что происходит
           const round = roundRef.current;
           const known = playersRef.current;
@@ -389,6 +406,17 @@ export function WordRaceGame() {
           setRacers((prev) =>
             prev.includes(remote.id) ? prev : [...prev, remote.id],
           );
+        },
+        onHistory: (races) => {
+          if (isHostRef.current) return;
+          const { save } = useRaceHistory.getState();
+          for (const race of races) {
+            if (!Array.isArray(race?.results) || race.room !== code) continue;
+            save({
+              ...race,
+              results: race.results.map((r) => ({ ...r, me: r.name === self.name })),
+            });
+          }
         },
         onSync: ({ config, players: racing }) => {
           if (roundRef.current?.seed === config.seed) return;
@@ -649,8 +677,9 @@ export function WordRaceGame() {
   const racingNames = shortNameList(racing.map(nameOf));
   const newcomers = sortedPlayers.filter((p) => !racers.includes(p.id));
   const myPlace = board.findIndex((p) => p.id === playerId) + 1;
-  const winner = board[0];
   const online = gameMode === "friend" && inRoom;
+  const myName = shownNames[playerId] ?? cleanPlayerName(nickname);
+  const runningId = racing.length > 0 ? roundId : undefined;
 
   // Наблюдатель сам не печатает, поэтому итоги ему открываются, когда финишировали все
   const spectatorDone =
@@ -756,6 +785,8 @@ export function WordRaceGame() {
               Все печатают одни и те же слова. Кто закончил первым, тот победил.
             </p>
           </header>
+
+          {online && <RaceTop room={roomCode} myName={myName} runningId={runningId} />}
 
           {!inRoom && (
             <Segmented
@@ -1213,7 +1244,6 @@ export function WordRaceGame() {
 
           {(phase === "finished" || spectatorDone) && (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-success/40 bg-success/[0.06] p-6 text-center">
-              <Flag className="h-9 w-9 text-success" />
               <h2 className="text-2xl font-bold text-text-primary">
                 {spectating
                   ? "Гонка закончена!"
@@ -1221,12 +1251,16 @@ export function WordRaceGame() {
                     ? "Победа! У тебя первое место"
                     : `Финиш! Твоё место: ${myPlace} из ${board.length}`}
               </h2>
-              {winner && winner.id !== playerId && winner.finishedMs !== null && (
-                <p className="text-base text-text-primary">
-                  Быстрее всех: <strong>{nameOf(winner)}</strong>,{" "}
-                  {formatFinishMs(winner.finishedMs)}
-                </p>
-              )}
+              <div className="w-full pt-1">
+                <Podium
+                  steps={Math.min(3, board.length)}
+                  places={board.slice(0, 3).flatMap((p) =>
+                    p.finishedMs === null
+                      ? []
+                      : [{ name: nameOf(p), note: formatFinishMs(p.finishedMs), me: p.id === playerId }],
+                  )}
+                />
+              </div>
               {online && (
                 <p className="max-w-lg text-base text-text-secondary" role="status">
                   {racing.length > 0
@@ -1270,6 +1304,10 @@ export function WordRaceGame() {
                 )}
               </div>
             </div>
+          )}
+
+          {online && (phase === "finished" || spectatorDone) && (
+            <RaceScore room={roomCode} myName={myName} runningId={runningId} />
           )}
 
           <div className={cn(
@@ -1324,11 +1362,14 @@ export function WordRaceGame() {
 
       {gameMode === "friend" &&
         (phase === "lobby" || phase === "finished" || spectatorDone) && (
-          <div className={cn(phase === "lobby" && "mx-auto w-full max-w-2xl")}>
-            <RaceHistory
-              room={inRoom ? roomCode : undefined}
-              runningId={racing.length > 0 ? roundId : undefined}
-            />
+          <div
+            className={cn(
+              "flex flex-col gap-6",
+              phase === "lobby" && "mx-auto w-full max-w-2xl",
+            )}
+          >
+            {!inRoom && <RaceTop myName={myName} />}
+            <RaceHistory runningId={runningId} />
           </div>
         )}
     </div>

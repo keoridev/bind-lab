@@ -64,30 +64,64 @@ export function upsertRace(races: RaceRecord[], next: RaceRecord): RaceRecord[] 
     }),
     ...(old?.results.filter((r) => !fresh.has(r.id)) ?? []),
   ].sort(byPlace);
-  if (!old) return [{ ...next, results }, ...races].slice(0, RACE_HISTORY_MAX);
+  if (!old) {
+    return [{ ...next, results }, ...races]
+      .sort((a, b) => b.at - a.at)
+      .slice(0, RACE_HISTORY_MAX);
+  }
   if (JSON.stringify(old.results) === JSON.stringify(results)) return races;
   return races.map((r) => (r === old ? { ...old, results } : r));
 }
 
-export interface WinCount {
+/** Очки за 1-е, 2-е и 3-е место: на пьедестал попадают не только победители. */
+export const PLACE_POINTS = [3, 2, 1] as const;
+
+export interface Standing {
   name: string;
+  points: number;
   wins: number;
-  races: number;
 }
 
-/** Таблица побед: сначала у кого больше побед, при равенстве — кто победил за меньшее число гонок. */
-export function countWins(races: readonly RaceRecord[]): WinCount[] {
-  const table = new Map<string, WinCount>();
+/**
+ * Общий счёт: у кого больше очков, при равенстве — у кого больше побед.
+ * Гонка в одиночку очков не даёт.
+ */
+export function rankStandings(races: readonly RaceRecord[]): Standing[] {
+  const table = new Map<string, Standing>();
   for (const race of races) {
+    if (race.results.length < 2) continue;
     race.results.forEach((r, i) => {
-      const row = table.get(r.name) ?? { name: r.name, wins: 0, races: 0 };
-      row.races += 1;
-      if (i === 0 && r.finishedMs !== null) row.wins += 1;
+      if (r.finishedMs === null) return;
+      const row = table.get(r.name) ?? { name: r.name, points: 0, wins: 0 };
+      row.points += PLACE_POINTS[i] ?? 0;
+      if (i === 0) row.wins += 1;
       table.set(r.name, row);
     });
   }
   return [...table.values()].sort(
-    (a, b) => b.wins - a.wins || a.races - b.races || a.name.localeCompare(b.name, "ru")
+    (a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name, "ru")
+  );
+}
+
+/** «1 очко», «2 очка», «5 очков». */
+export function pointsLabel(n: number): string {
+  const d = n % 10;
+  const h = n % 100;
+  if (d === 1 && h !== 11) return `${n} очко`;
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return `${n} очка`;
+  return `${n} очков`;
+}
+
+const WEEK_MS = 7 * 86_400_000;
+
+/** Гонки для общего счёта: в комнате — сегодняшние гонки этой комнаты, иначе — за неделю. */
+export function racesForStandings(
+  races: readonly RaceRecord[],
+  now: number,
+  room?: string
+): RaceRecord[] {
+  return races.filter((r) =>
+    room ? r.room === room && isSameDay(r.at, now) : now - r.at < WEEK_MS
   );
 }
 

@@ -8,6 +8,7 @@ import {
   type TopicKey,
 } from "@/entities/level";
 import { getNextLesson, useSessionStore } from "@/entities/session";
+import { RaceTop } from "@/features/word-duel";
 import { ROUTES } from "@/shared/config";
 import { cn, isNewYearSeason } from "@/shared/lib";
 import { ChristmasTree, ToyIcon } from "@/widgets/christmas-tree";
@@ -84,7 +85,20 @@ export function StartPage() {
           <ArrowRight className="h-7 w-7 shrink-0" aria-hidden="true" />
         </button>
 
-        <h2 className="mt-10 text-lg font-bold">Или выбери раздел</h2>
+        <div className="mt-8 rounded-xl bg-bg-card px-4 pt-5 pb-4">
+          <RaceTop showEmpty />
+          <div className="mt-3 text-center">
+            <button
+              type="button"
+              onClick={() => navigate(`${ROUTES.GAMES}?game=race`)}
+              className="cursor-pointer rounded-lg border border-border-strong px-5 py-2 text-base font-bold text-text-primary transition-colors hover:bg-surface-hover"
+            >
+              В гонку
+            </button>
+          </div>
+        </div>
+
+        <h2 className="mt-8 text-lg font-bold">Или выбери раздел</h2>
         <ul className="mt-2 border-t border-border-subtle">
           {COURSE_TOPICS.map((topic) => {
             const levels = LEVELS_BY_TOPIC[topic];
