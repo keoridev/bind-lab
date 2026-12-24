@@ -39,7 +39,14 @@ import {
   joinDuelRoom,
 } from "../model/duelClient";
 import { racesForStandings, toResults, useRaceHistory } from "../model/raceHistory";
-import { shortNameList, stillRacing } from "../model/raceRoom";
+import {
+  LEADER_GRACE_MS,
+  pickLeader,
+  readOwnedRoom,
+  shortNameList,
+  stillRacing,
+  writeOwnedRoom,
+} from "../model/raceRoom";
 import {
   generateRoomCode,
   generateRoundWords,
@@ -120,14 +127,20 @@ export function WordRaceGame() {
   const [connected, setConnected] = useState(false);
   const [connReason, setConnReason] = useState<string | undefined>();
   const [copiedLink, setCopiedLink] = useState(false);
-  // Ведущий — тот, кто создал комнату: только он запускает гонки
-  const [isHost, setIsHost] = useState(false);
+  // Ведущий запускает гонки: это создатель комнаты, а без него — кто вошёл раньше всех
+  const [isOwner, setIsOwner] = useState(false);
   const [hostInfo, setHostInfo] = useState<{ id: string; name: string } | null>(
     null,
   );
   const [spectating, setSpectating] = useState(false);
   const spectatingRef = useRef(false);
-  const isHostRef = useRef(false);
+  const isOwnerRef = useRef(false);
+  const leaderRef = useRef<{ id: string; name: string } | null>(null);
+  const leaderTimerRef = useRef<number | undefined>(undefined);
+  const joinedAtRef = useRef(0);
+  /** Кто был в комнате в прошлый раз: по разнице видно новичков. */
+  const presentRef = useRef<Set<string>>(new Set());
+  const isHost = hostInfo?.id === playerId;
 
   // Состояние гонки
   const [phase, setPhase] = useState<DuelPhase>("lobby");
@@ -163,8 +176,9 @@ export function WordRaceGame() {
   const presenceMeta = useCallback(
     (name: string): DuelPresenceMeta => ({
       name: cleanPlayerName(name) || "Игрок",
-      host: isHostRef.current,
+      host: isOwnerRef.current,
       spectator: spectatingRef.current,
+      joinedAt: joinedAtRef.current,
     }),
     [],
   );
@@ -180,6 +194,7 @@ export function WordRaceGame() {
   const toggleSpectating = (on: boolean) => {
     spectatingRef.current = on;
     setSpectating(on);
+    if (isOwnerRef.current) writeOwnedRoom({ code: roomCode, spectator: on });
     connRef.current?.updatePresence(presenceMeta(nickname));
     // Наблюдатель не участвует в гонке: убираем себя из списка бегущих
     setPlayers((prev) => {
@@ -208,8 +223,11 @@ export function WordRaceGame() {
     connRef.current = null;
     setInRoom(false);
     setConnected(false);
-    setIsHost(false);
-    isHostRef.current = false;
+    writeOwnedRoom(null);
+    setIsOwner(false);
+    isOwnerRef.current = false;
+    window.clearTimeout(leaderTimerRef.current);
+    leaderRef.current = null;
     setHostInfo(null);
     setSpectating(false);
     spectatingRef.current = false;
@@ -325,12 +343,21 @@ export function WordRaceGame() {
       setRoomCode(code);
       setSearchParams({ game: "race", room: code });
 
-      isHostRef.current = asHost;
-      setIsHost(asHost);
-      setHostInfo(null);
-      spectatingRef.current = false;
-      setSpectating(false);
+      const owned = readOwnedRoom();
+      const spectator = asHost && owned?.code === code && owned.spectator;
+      if (asHost) writeOwnedRoom({ code, spectator });
+      isOwnerRef.current = asHost;
+      setIsOwner(asHost);
+      window.clearTimeout(leaderTimerRef.current);
+      const myself = { id: playerId, name: cleanPlayerName(nickname) || "Игрок" };
+      leaderRef.current = asHost ? myself : null;
+      setHostInfo(leaderRef.current);
+      joinedAtRef.current = Date.now();
+      presentRef.current = new Set();
+      spectatingRef.current = spectator;
+      setSpectating(spectator);
 
+      let lastList: DuelPlayerState[] = [];
       const self: DuelPlayerState = {
         id: playerId,
         name: cleanPlayerName(nickname) || "Игрок",
@@ -341,12 +368,31 @@ export function WordRaceGame() {
         finishedMs: null,
       };
 
-      setPlayers({ [self.id]: self });
+      setPlayers(spectator ? {} : { [self.id]: self });
       setRacers([]);
       roundRef.current = null;
       progressRef.current = {};
       setInRoom(true);
       setPhase("lobby");
+
+      const setLeader = (next: DuelPlayerState | null) => {
+        window.clearTimeout(leaderTimerRef.current);
+        leaderTimerRef.current = undefined;
+        const prev = leaderRef.current;
+        leaderRef.current = next ? { id: next.id, name: next.name } : null;
+        setHostInfo((old) =>
+          old?.id === next?.id && old?.name === next?.name ? old : leaderRef.current,
+        );
+        if (prev && next && prev.id !== next.id) {
+          if (next.id === playerId) toast.info("Ведущий вышел. Теперь гонки начинаешь ты");
+          else if (prev.id === playerId && spectatingRef.current) {
+            // Роль вернулась создателю: временный ведущий снова печатает со всеми
+            spectatingRef.current = false;
+            setSpectating(false);
+            connRef.current?.updatePresence(presenceMeta(nickname));
+          }
+        }
+      };
 
       const conn = joinDuelRoom(code, self, presenceMeta(nickname), {
         onStatus: (ok, reason) => {
@@ -354,13 +400,29 @@ export function WordRaceGame() {
           setConnReason(ok ? undefined : reason);
         },
         onPresence: (list) => {
-          const host = list.find((p) => p.host);
-          setHostInfo(host ? { id: host.id, name: host.name } : null);
+          const leader = pickLeader(list);
+          const before = leaderRef.current;
+          const gone = before !== null && !list.some((p) => p.id === before.id);
+          if (gone && !leader?.host) {
+            // Может, у ведущего просто моргнула связь: немного ждём, потом передаём роль
+            leaderTimerRef.current ??= window.setTimeout(() => {
+              setLeader(pickLeader(lastList));
+            }, LEADER_GRACE_MS);
+          } else {
+            setLeader(leader);
+          }
+          lastList = list;
+          // Новичкам всё рассказывает старший из тех, кто уже был в комнате
+          const known0 = presentRef.current;
+          presentRef.current = new Set(list.map((p) => p.id));
+          const newcomers = known0.has(playerId)
+            ? list.filter((p) => !known0.has(p.id))
+            : [];
+          const iTell =
+            newcomers.length > 0 &&
+            pickLeader(list.filter((p) => known0.has(p.id)))?.id === playerId;
           // Кто-то зашёл позже: ведущий делится счётом комнаты (один раз на всех зашедших)
-          if (
-            isHostRef.current &&
-            list.some((p) => p.id !== playerId && !playersRef.current[p.id])
-          ) {
+          if (iTell) {
             window.clearTimeout(historyTimerRef.current);
             historyTimerRef.current = window.setTimeout(() => {
               const races = racesForStandings(
@@ -375,10 +437,10 @@ export function WordRaceGame() {
           const round = roundRef.current;
           const known = playersRef.current;
           if (
-            isHostRef.current &&
+            iTell &&
             round &&
             stillRacing(known, racersRef.current).length > 0 &&
-            list.some((p) => !p.spectator && !known[p.id])
+            newcomers.some((p) => !p.spectator)
           ) {
             connRef.current?.sendSync({
               config: { ...round, racers: racersRef.current },
@@ -409,11 +471,13 @@ export function WordRaceGame() {
             prev.includes(remote.id) ? prev : [...prev, remote.id],
           );
         },
-        onHistory: (races) => {
-          if (isHostRef.current) return;
-          const { save } = useRaceHistory.getState();
+        onHistory: (races, from) => {
+          if (from === playerId) return;
+          const { save, races: mine } = useRaceHistory.getState();
           for (const race of races) {
             if (!Array.isArray(race?.results) || race.room !== code) continue;
+            // Гонку, которую вёл этот компьютер, он знает лучше
+            if (mine.some((r) => r.id === race.id && r.hosted)) continue;
             save({
               ...race,
               hosted: false,
@@ -482,12 +546,17 @@ export function WordRaceGame() {
     )
       return;
     autoJoinedRef.current = true;
-    const id = window.setTimeout(() => void connectToRoom(linkRoom), 0);
+    const id = window.setTimeout(() => {
+      // Создатель обновил страницу: возвращаем его ведущим, даже если комната уже пуста
+      if (readOwnedRoom()?.code === linkRoom) openRoom(linkRoom, true);
+      else void connectToRoom(linkRoom);
+    }, 0);
     return () => window.clearTimeout(id);
-  }, [linkRoom, connectToRoom]);
+  }, [linkRoom, connectToRoom, openRoom]);
 
   useEffect(() => {
     return () => {
+      window.clearTimeout(leaderTimerRef.current);
       connRef.current?.leave();
       connRef.current = null;
     };
@@ -555,9 +624,8 @@ export function WordRaceGame() {
     return () => window.clearInterval(id);
   }, [phase, gameMode, botDiff, words]);
 
-  // Запускает гонки ведущий. Если ведущий вышел, запускать может любой — комната не зависнет.
-  const canControl =
-    gameMode !== "friend" || !inRoom || isHost || hostInfo === null;
+  // Запускает гонки один ведущий, чтобы их не начали двое сразу
+  const canControl = gameMode !== "friend" || !inRoom || isHost;
 
   const handleStartMatch = () => {
     if (gameMode === "friend" && inRoom && !canControl) return;
@@ -993,7 +1061,7 @@ export function WordRaceGame() {
               {!connected && (
                 <ConnectionHelp
                   reason={connReason}
-                  onRetry={() => openRoom(roomCode, isHost)}
+                  onRetry={() => openRoom(roomCode, isOwner)}
                 />
               )}
 
@@ -1026,7 +1094,7 @@ export function WordRaceGame() {
                     />
                   ))}
                 </ul>
-                {isHost && <RaceTopHint />}
+                {isHost && isOwner && <RaceTopHint />}
                 {isHost && spectating && (
                   <p className="text-xs text-text-muted">
                     Ты ведёшь урок и сам не печатаешь, поэтому тебя нет в

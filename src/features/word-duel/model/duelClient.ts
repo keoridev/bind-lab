@@ -13,8 +13,10 @@ export interface DuelPlayerState {
   wpm: number;
   accuracy: number;
   finishedMs: number | null;
-  /** Ведущий комнаты (создатель): только он запускает гонки. Приходит из presence. */
+  /** Создатель комнаты: пока он на связи, гонки запускает он. Приходит из presence. */
   host?: boolean;
+  /** Когда вошёл в комнату: без создателя ведёт тот, кто пришёл раньше. */
+  joinedAt?: number;
   /** Ведущий, который не печатает, а только смотрит. Такого игрока в гонке нет. */
   spectator?: boolean;
 }
@@ -24,6 +26,7 @@ export interface DuelPresenceMeta {
   name: string;
   host: boolean;
   spectator: boolean;
+  joinedAt: number;
 }
 
 export interface DuelRoundConfig {
@@ -52,7 +55,7 @@ export interface DuelRoomHandlers {
   onProgress: (player: DuelProgress) => void;
   onSync: (sync: DuelSync) => void;
   /** Прошлые гонки комнаты от ведущего — чтобы счёт у всех был одинаковый. */
-  onHistory: (races: RaceRecord[]) => void;
+  onHistory: (races: RaceRecord[], from: string) => void;
   onStatus: (connected: boolean, reason?: string) => void;
 }
 
@@ -95,6 +98,7 @@ export function joinDuelRoom(
       name: string;
       host?: boolean;
       spectator?: boolean;
+      joinedAt?: number;
     }>();
     const list: DuelPlayerState[] = [];
     for (const entries of Object.values(raw)) {
@@ -105,6 +109,7 @@ export function joinDuelRoom(
         name: first.name,
         host: Boolean(first.host),
         spectator: Boolean(first.spectator),
+        joinedAt: Number(first.joinedAt ?? 0),
         progress: 0,
         wordIndex: 0,
         wpm: 0,
@@ -155,8 +160,8 @@ export function joinDuelRoom(
       if (payload) handlers.onSync(payload as DuelSync);
     })
     .on("broadcast", { event: "history" }, ({ payload }) => {
-      const races = (payload as { races?: unknown } | undefined)?.races;
-      if (Array.isArray(races)) handlers.onHistory(races as RaceRecord[]);
+      const { races, from } = (payload ?? {}) as { races?: unknown; from?: unknown };
+      if (Array.isArray(races)) handlers.onHistory(races as RaceRecord[], String(from ?? ""));
     })
     .subscribe(async (status, err) => {
       if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты
@@ -194,7 +199,7 @@ export function joinDuelRoom(
       void channel.send({ type: "broadcast", event: "sync", payload: sync });
     },
     sendHistory: (races) => {
-      void channel.send({ type: "broadcast", event: "history", payload: { races } });
+      void channel.send({ type: "broadcast", event: "history", payload: { races, from: self.id } });
     },
     updatePresence: (next) => {
       meta = next;
