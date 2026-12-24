@@ -153,8 +153,10 @@ export function WordChainGame() {
   const [checking, setChecking] = useState(false);
   const [joinError, setJoinError] = useState("");
   const peerNames = useMemo(() => dedupePlayerNames(peers), [peers]);
-  // Если имя уже сохранено, по ссылке входим сразу; иначе ребёнок сначала пишет имя
-  const [autoJoinOk] = useState(() => readSharedNick() !== "");
+  // Входим сразу только по ссылке, с которой открыли игру, и если имя уже сохранено (иначе
+  // ребёнок сначала пишет имя). Код, который появился в адресе после «Создать» или «Войти»,
+  // не ссылка: повторное подключение к своей же комнате обрывало связь.
+  const [linkRoom] = useState(() => (readSharedNick() !== "" ? initialRoomParam : ""));
 
   // Состояние матча
   const [game, setGame] = useState<ChainGameState>(createLobbyChainState);
@@ -293,19 +295,18 @@ export function WordChainGame() {
   useEffect(() => {
     if (
       autoJoinedRef.current ||
-      !initialRoomParam ||
-      !isSupabaseConfigured ||
-      !autoJoinOk
+      !linkRoom ||
+      !isSupabaseConfigured
     ) {
       return;
     }
     autoJoinedRef.current = true;
     const id = window.setTimeout(
-      () => void connectOnlineRoom(initialRoomParam),
+      () => void connectOnlineRoom(linkRoom),
       0,
     );
     return () => window.clearTimeout(id);
-  }, [initialRoomParam, connectOnlineRoom, autoJoinOk]);
+  }, [linkRoom, connectOnlineRoom]);
 
   useEffect(() => {
     return () => {

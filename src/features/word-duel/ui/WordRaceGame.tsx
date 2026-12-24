@@ -102,8 +102,10 @@ export function WordRaceGame() {
   // Проверка кода: пока идёт, кнопка «Войти» занята; если комнаты нет — пишем причину под полем
   const [checking, setChecking] = useState(false);
   const [joinError, setJoinError] = useState("");
-  // Если имя уже сохранено, по ссылке входим сразу; иначе ребёнок сначала пишет имя
-  const [autoJoinOk] = useState(() => readNick() !== "");
+  // Входим сразу только по ссылке, с которой открыли игру, и если имя уже сохранено (иначе
+  // ребёнок сначала пишет имя). Код, который появился в адресе после «Создать» или «Войти»,
+  // не ссылка: повторное подключение к своей же комнате обрывало связь.
+  const [linkRoom] = useState(() => (readNick() !== "" ? initialRoom : ""));
   const [gameMode, setGameMode] = useState<GameMode>(
     initialRoom ? "friend" : isSupabaseConfigured ? "friend" : "bot",
   );
@@ -475,15 +477,14 @@ export function WordRaceGame() {
   useEffect(() => {
     if (
       autoJoinedRef.current ||
-      !initialRoom ||
-      !isSupabaseConfigured ||
-      !autoJoinOk
+      !linkRoom ||
+      !isSupabaseConfigured
     )
       return;
     autoJoinedRef.current = true;
-    const id = window.setTimeout(() => void connectToRoom(initialRoom), 0);
+    const id = window.setTimeout(() => void connectToRoom(linkRoom), 0);
     return () => window.clearTimeout(id);
-  }, [initialRoom, connectToRoom, autoJoinOk]);
+  }, [linkRoom, connectToRoom]);
 
   useEffect(() => {
     return () => {
