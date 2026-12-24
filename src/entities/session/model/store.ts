@@ -16,7 +16,7 @@ import {
   type TopicKey,
   type TopicLevel,
 } from "@/entities/level";
-import { soundSynth } from "@/shared/lib";
+import { profileKey, soundSynth } from "@/shared/lib";
 import { FIXCODE_DRAFTS_STORAGE_KEY } from "@/shared/config";
 import {
   mergeKeyStats,
@@ -152,7 +152,7 @@ const INITIAL_TOPIC_INDICES: Record<TopicKey, number> = {
 };
 
 /** Ключ localStorage, под которым хранится прогресс. */
-export const SESSION_STORAGE_KEY = "bindlab-progress-v3";
+export const SESSION_STORAGE_KEY = profileKey("bindlab-progress-v3");
 /** Версия формы сохранённого состояния; повышать при изменении структуры. */
 export const SESSION_STORAGE_VERSION = 6;
 

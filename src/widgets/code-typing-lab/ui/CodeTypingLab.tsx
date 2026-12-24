@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CodeTypingArea, type TypingMetrics } from "@/features/code-typing";
-import { cn } from "@/shared/lib";
+import { cn, profileKey } from "@/shared/lib";
 import { loadBests, saveBest, type CodeLabBests } from "../model/bests";
 import {
   LANGUAGE_LABELS,
@@ -9,7 +9,7 @@ import {
   type LabLanguage,
 } from "../model/snippets";
 
-const LAST_CHOICE_KEY = "bindlab-codelab-last";
+const LAST_CHOICE_KEY = profileKey("bindlab-codelab-last");
 
 function readLastChoice(): { language: LabLanguage; snippetIdx: number } {
   try {

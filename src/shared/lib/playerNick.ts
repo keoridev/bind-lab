@@ -1,7 +1,8 @@
 import { isRealPlayerName } from "./playerName";
+import { profileKey } from "./profile";
 
 /** Имя игрока общее для обеих игр: написал один раз — подставится и в «Цепочке», и в «Гонке». */
-const NICK_KEYS = ["bindlab-duel-nick", "bindlab-chain-nick-1"] as const;
+const NICK_KEYS = [profileKey("bindlab-duel-nick"), profileKey("bindlab-chain-nick-1")];
 
 /** Сохранённое настоящее имя (не «Игрок 1» и не пустое) или пустая строка. */
 export function readSharedNick(): string {

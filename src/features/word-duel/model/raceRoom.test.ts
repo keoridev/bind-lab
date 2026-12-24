@@ -37,5 +37,7 @@ describe("pickLeader", () => {
     expect(pickLeader([a, b])?.id).toBe("b");
     expect(pickLeader([{ id: "z", joinedAt: 1 }, { id: "y", joinedAt: 1 }])?.id).toBe("y");
     expect(pickLeader([])).toBeNull();
+    // Создатель вернулся после обрыва, а старое подключение сервер ещё не убрал
+    expect(pickLeader([{ id: "old", joinedAt: 1, host: true }, { id: "new", joinedAt: 8, host: true }])?.id).toBe("new");
   });
 });

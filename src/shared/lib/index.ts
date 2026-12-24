@@ -46,3 +46,15 @@ export {
   PLAYER_NAME_MAX,
 } from "./playerName";
 export { readSharedNick, writeSharedNick } from "./playerNick";
+export {
+  activeProfile,
+  chooseProfile,
+  hasUnnamedProgress,
+  listProfiles,
+  markProfileChosen,
+  type Profile,
+  profileKey,
+  removeProfile,
+  saveProfile,
+  shouldAskProfile,
+} from "./profile";

@@ -11,7 +11,7 @@ export interface AdminRace {
   hostId: string;
   raceId: number;
   playedAt: string;
-  results: { name: string; ms: number | null }[];
+  results: { id: string; name: string; ms: number | null }[];
 }
 
 export interface RaceAdminData {
@@ -49,6 +49,7 @@ export async function fetchRaceAdmin(): Promise<RaceAdminData> {
       raceId: Number(r.race_id),
       playedAt: String(r.played_at),
       results: rows(r.results).map((x) => ({
+        id: String(x.id ?? ""),
         name: String(x.name ?? ""),
         ms: x.ms === null || x.ms === undefined ? null : Number(x.ms),
       })),
@@ -58,6 +59,15 @@ export async function fetchRaceAdmin(): Promise<RaceAdminData> {
 
 export const renamePlayer = (from: string, to: string) =>
   call("race_admin_rename", { p_from: from, p_to: to });
+
+/** Меняет имя только в одной гонке: так разделяют тёзок. */
+export const renameInRace = (race: AdminRace, playerId: string, to: string) =>
+  call("race_admin_rename_one", {
+    p_host: race.hostId,
+    p_race: race.raceId,
+    p_player: playerId,
+    p_to: to,
+  });
 
 export const deletePlayer = (name: string) => call("race_admin_delete_player", { p_name: name });
 

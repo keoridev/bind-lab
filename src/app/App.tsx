@@ -4,6 +4,7 @@ import { refreshLevelContent } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
 import { useLeaderboardAutoSync } from "@/features/leaderboard";
+import { useStudentSync } from "@/features/profiles";
 import { useRaceTopSync } from "@/features/word-duel";
 import { BootLoader } from "@/shared/ui";
 import { FestiveLayer } from "@/widgets/festive-layer";
@@ -16,6 +17,7 @@ export function App() {
   const speedRecords = useSessionStore((s) => s.speedTestRecords);
   useLeaderboardAutoSync();
   useRaceTopSync();
+  useStudentSync();
 
   useEffect(() => {
     return initAuth();

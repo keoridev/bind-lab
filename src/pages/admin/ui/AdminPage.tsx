@@ -20,25 +20,27 @@ import { cn } from "@/shared/lib";
 import { TaskVerifier } from "@/widgets/fix-code-simulator";
 import { draftFromLevel, draftToData, hasBuiltInLogic, newDraft, parseChecks, type Draft } from "../model/draft";
 import { CHECK_HELP } from "../model/checkHelp";
+import { ClassAdmin } from "./ClassAdmin";
 import { RaceAdmin } from "./RaceAdmin";
 import { SetupGuide } from "./SetupGuide";
 import { btnPlain } from "./styles";
 
 const TOPIC_TITLES: Record<EditableTopic, string> = { notepad: "Блокнот", fixcode: "Почини код" };
 
-type Section = "races" | "levels";
+type Section = "classes" | "races" | "levels";
 const SECTIONS: { id: Section; title: string }[] = [
+  { id: "classes", title: "Классы" },
   { id: "races", title: "Гонки" },
   { id: "levels", title: "Уровни" },
 ];
 
-/** Админка учителя: общий топ гонок и уровни («Блокнот» и «Почини код»). */
+/** Админка учителя: классы, общий топ гонок и уровни («Блокнот» и «Почини код»). */
 export function AdminPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const initialized = useAuthStore((s) => s.initialized);
   const [adminCheck, setAdminCheck] = useState<{ userId: string; access: AdminAccess } | null>(null);
-  const [section, setSection] = useState<Section>("races");
+  const [section, setSection] = useState<Section>("classes");
   const userId = user?.id;
 
   useEffect(() => {
@@ -107,7 +109,14 @@ export function AdminPage() {
       />
     );
   } else {
-    body = section === "races" ? <RaceAdmin userId={user.id} /> : <AdminEditor />;
+    body =
+      section === "classes" ? (
+        <ClassAdmin userId={user.id} />
+      ) : section === "races" ? (
+        <RaceAdmin userId={user.id} />
+      ) : (
+        <AdminEditor />
+      );
   }
 
   return (

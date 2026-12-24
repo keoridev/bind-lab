@@ -26,7 +26,7 @@ import { computeStreakStats, useSessionStore } from "@/entities/session";
 import { useAuthStore } from "@/features/auth";
 import { LeaderboardDialog } from "@/features/leaderboard";
 import { ROUTES } from "@/shared/config";
-import { cn, useKidsMode } from "@/shared/lib";
+import { activeProfile, cn, useKidsMode } from "@/shared/lib";
 import { SettingsDrawer } from "./SettingsDrawer";
 
 interface TrainerHeaderProps {
@@ -92,7 +92,8 @@ export function TrainerHeader({
     ? Boolean(controlledSettingsOpen)
     : internalSettingsOpen;
 
-  const userInitial = user?.email?.[0]?.toUpperCase() ?? null;
+  const profileName = activeProfile()?.name;
+  const userInitial = (profileName ?? user?.email)?.[0]?.toUpperCase() ?? null;
 
   return (
     <>
@@ -352,7 +353,7 @@ export function TrainerHeader({
             ) : (
               <User className="h-3.5 w-3.5 text-text-secondary" />
             )}
-            <span className="hidden min-[1400px]:inline">Профиль</span>
+            <span className="hidden max-w-28 truncate min-[1400px]:inline">{profileName ?? "Профиль"}</span>
           </button>
         </div>
       </header>

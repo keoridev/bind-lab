@@ -8,6 +8,7 @@ import {
   type TopicKey,
 } from "@/entities/level";
 import { getNextLesson, useSessionStore } from "@/entities/session";
+import { WhoButton } from "@/features/profiles";
 import { RaceTop } from "@/features/word-duel";
 import { ROUTES } from "@/shared/config";
 import { cn, isNewYearSeason } from "@/shared/lib";
@@ -63,6 +64,8 @@ export function StartPage() {
               ? "Продолжим с того же места."
               : "Можно повторить любой раздел или поиграть."}
         </p>
+
+        <WhoButton />
 
         <button
           type="button"

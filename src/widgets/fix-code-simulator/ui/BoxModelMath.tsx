@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Check, Lightbulb, X } from "lucide-react";
-import { cn } from "@/shared/lib";
+import { cn, profileKey } from "@/shared/lib";
 import {
   BOX_TASKS,
   isCorrect,
@@ -10,7 +10,7 @@ import {
   taskSolution,
 } from "../model/boxMath";
 
-const SOLVED_KEY = "bindlab-boxmath-solved";
+const SOLVED_KEY = profileKey("bindlab-boxmath-solved");
 
 const COLORS = {
   margin: "#f59e0b",

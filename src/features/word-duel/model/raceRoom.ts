@@ -45,7 +45,8 @@ export function pickLeader<T extends { id: string; host?: boolean; joinedAt?: nu
   const sorted = [...present].sort(
     (a, b) =>
       Number(Boolean(b.host)) - Number(Boolean(a.host)) ||
-      (a.joinedAt ?? 0) - (b.joinedAt ?? 0) ||
+      // Два создателя — это он сам до и после обрыва: верим последнему входу
+      ((a.joinedAt ?? 0) - (b.joinedAt ?? 0)) * (a.host ? -1 : 1) ||
       (a.id < b.id ? -1 : 1)
   );
   return sorted[0] ?? null;

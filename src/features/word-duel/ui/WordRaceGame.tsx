@@ -25,6 +25,7 @@ import {
   dedupePlayerNames,
   isRealPlayerName,
   PLAYER_NAME_MAX,
+  activeProfile,
   readSharedNick,
   soundSynth,
   writeSharedNick,
@@ -799,6 +800,8 @@ export function WordRaceGame() {
         onChange={(e) => updateNick(e.target.value)}
         maxLength={PLAYER_NAME_MAX}
         aria-invalid={nameError}
+        readOnly={Boolean(activeProfile()?.studentId)}
+        title={activeProfile()?.studentId ? "Имя из списка класса" : undefined}
         autoComplete="off"
         placeholder="Напиши своё имя"
         className={cn(

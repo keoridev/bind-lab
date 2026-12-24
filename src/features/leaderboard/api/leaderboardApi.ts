@@ -1,6 +1,7 @@
 import { TopicKeySchema, type TopicKey } from "@/entities/level";
 import { useSessionStore } from "@/entities/session";
 import { supabase } from "@/shared/api";
+import { activeProfile } from "@/shared/lib";
 import { computeOwnScores, type LeaderboardEntry } from "../model/leaderboard";
 
 const TABLE = "leaderboard";
@@ -24,7 +25,7 @@ export function saveName(name: string): void {
 
 /** Отправляет свой счёт по всем вкладкам. Без имени ничего не отправляет: в рейтинг попадают только по желанию. */
 export async function pushOwnScores(userId: string, name = readSavedName()): Promise<void> {
-  if (!supabase || !name) return;
+  if (!supabase || !name || activeProfile()) return;
   const { completedLevelIds, topicElapsedMs, levelRecords } = useSessionStore.getState();
   const now = new Date().toISOString();
   const rows = computeOwnScores(completedLevelIds, topicElapsedMs, levelRecords).map((s) => ({

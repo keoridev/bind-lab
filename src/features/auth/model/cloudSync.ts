@@ -5,6 +5,7 @@ import {
 } from "@/entities/session";
 import { supabase } from "@/shared/api";
 import {
+  activeProfile,
   applyFont,
   applyPalette,
   applyRadius,
@@ -64,7 +65,8 @@ function readLocalAppearance(): {
 
 /** Сохраняет текущий прогресс и настройки оформления в Supabase. */
 export async function pushToCloud(userId: string): Promise<void> {
-  if (!supabase) return;
+  // Уроки ученика с именем не должны попасть в чужой аккаунт
+  if (!supabase || activeProfile()) return;
   const state = useSessionStore.getState();
   const appearance = readLocalAppearance();
   const now = new Date().toISOString();
@@ -96,7 +98,8 @@ export async function pushToCloud(userId: string): Promise<void> {
 
 /** Загружает данные из облака, объединяет с локальным прогрессом и сохраняет итог. */
 export async function pullAndMergeFromCloud(userId: string): Promise<void> {
-  if (!supabase) return;
+  // Уроки ученика с именем не должны попасть в чужой аккаунт
+  if (!supabase || activeProfile()) return;
 
   const [{ data: profile }, { data: progress }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),

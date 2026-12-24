@@ -34,3 +34,8 @@ export {
 } from "./model/streak";
 export { getNextLesson, type NextLesson } from "./model/nextLesson";
 export { formatRecordTime, type LevelRecords, type RecordResult } from "./model/levelRecords";
+export {
+  mergeStudentProgress,
+  toStudentProgress,
+  type StudentProgress,
+} from "./model/mergeProgress";

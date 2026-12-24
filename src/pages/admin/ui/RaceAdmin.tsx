@@ -1,8 +1,8 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pointsLabel } from "@/features/word-duel";
-import { cn, PLAYER_NAME_MAX } from "@/shared/lib";
+import { cn } from "@/shared/lib";
 import {
   type AdminPlayer,
   type AdminRace,
@@ -10,11 +10,13 @@ import {
   deleteRace,
   fetchRaceAdmin,
   type RaceAdminData,
+  renameInRace,
   renamePlayer,
   SetupNeededError,
 } from "../api/raceAdminApi";
+import { RenameForm } from "./RenameForm";
 import { SetupGuide } from "./SetupGuide";
-import { btnIcon, btnMain, btnPlain, panel } from "./styles";
+import { btnIcon, btnPlain, panel } from "./styles";
 
 type LoadState =
   | { kind: "loading" }
@@ -66,7 +68,11 @@ export function RaceAdmin({ userId }: { userId: string }) {
       toast.success(done);
       setEditing(null);
       await load();
-    } catch {
+    } catch (e) {
+      if (e instanceof SetupNeededError) {
+        setState({ kind: "setup" });
+        return;
+      }
       toast.error("Не получилось. Проверь интернет и попробуй ещё раз.");
     } finally {
       setBusy(false);
@@ -113,6 +119,15 @@ export function RaceAdmin({ userId }: { userId: string }) {
       return;
     }
     void run(() => renamePlayer(player.name, next), `Теперь это «${next}»`);
+  };
+
+  const renameOne = (race: AdminRace, playerId: string, from: string, to: string) => {
+    const next = to.trim();
+    if (!next || next === from) {
+      setEditing(null);
+      return;
+    }
+    void run(() => renameInRace(race, playerId, next), `В этой гонке теперь «${next}»`);
   };
 
   const removePlayer = (player: AdminPlayer) => {
@@ -204,6 +219,11 @@ export function RaceAdmin({ userId }: { userId: string }) {
         <h2 id="admin-races" className="text-lg font-bold text-text-primary">
           Последние гонки
         </h2>
+        {races.length > 0 && (
+          <p className="mt-1 text-base text-text-secondary">
+            Два ребёнка с одним именем? Нажми на имя в гонке и добавь букву фамилии: очки разделятся.
+          </p>
+        )}
         {races.length === 0 ? (
           <p className="mt-3 text-base text-text-secondary">Гонок ещё не было.</p>
         ) : (
@@ -214,13 +234,41 @@ export function RaceAdmin({ userId }: { userId: string }) {
                   <div className="text-base font-semibold text-text-primary">
                     {dateFormat.format(new Date(r.playedAt))}
                   </div>
-                  <p className="text-sm break-words text-text-secondary">
-                    {r.results
-                      .map((x, i) =>
-                        x.ms === null ? `${x.name} (без финиша)` : `${i + 1}. ${x.name}, ${seconds(x.ms)}`,
-                      )
-                      .join("; ")}
-                  </p>
+                  <ol className="mt-1 text-base">
+                    {r.results.map((x, i) => {
+                      const key = `${r.hostId}-${r.raceId}-${x.id}`;
+                      return (
+                        <li key={x.id || i} className="flex min-h-9 items-center gap-2">
+                          <span className="w-5 shrink-0 text-right text-text-muted tabular-nums">
+                            {x.ms === null ? "" : i + 1}
+                          </span>
+                          {editing === key ? (
+                            <RenameForm
+                              name={x.name}
+                              busy={busy}
+                              onSave={(to) => renameOne(r, x.id, x.name, to)}
+                              onCancel={() => setEditing(null)}
+                            />
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setEditing(key)}
+                                title="Исправить имя только в этой гонке"
+                                className="min-h-9 min-w-0 cursor-pointer truncate text-left text-text-primary underline decoration-border-strong underline-offset-4 hover:decoration-text-primary"
+                              >
+                                {x.name}
+                              </button>
+                              <span className="shrink-0 text-text-secondary">
+                                {x.ms === null ? "без финиша" : seconds(x.ms)}
+                              </span>
+                            </>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
                 </div>
                 <button
                   type="button"
@@ -238,41 +286,5 @@ export function RaceAdmin({ userId }: { userId: string }) {
         )}
       </section>
     </div>
-  );
-}
-
-interface RenameFormProps {
-  name: string;
-  busy: boolean;
-  onSave: (to: string) => void;
-  onCancel: () => void;
-}
-
-function RenameForm({ name, busy, onSave, onCancel }: RenameFormProps) {
-  const [value, setValue] = useState(name);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    onSave(value);
-  };
-  return (
-    <form onSubmit={submit} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-      <input
-        autoFocus
-        value={value}
-        maxLength={PLAYER_NAME_MAX}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") onCancel();
-        }}
-        aria-label="Новое имя"
-        className="h-10 min-w-32 flex-1 rounded-lg border border-border-strong bg-bg-primary px-3 text-base text-text-primary"
-      />
-      <button type="submit" disabled={busy || !value.trim()} className={btnMain}>
-        Сохранить
-      </button>
-      <button type="button" onClick={onCancel} className={btnPlain}>
-        Отмена
-      </button>
-    </form>
   );
 }

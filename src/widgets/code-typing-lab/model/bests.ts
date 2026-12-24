@@ -1,7 +1,8 @@
+import { profileKey } from "@/shared/lib";
 import { z } from "zod";
 
 /** Ключ без смены версии: старые записи `{ cpm, accuracy }` читаются как раньше. */
-const STORAGE_KEY = "bindlab-codelab-bests-v1";
+const STORAGE_KEY = profileKey("bindlab-codelab-bests-v1");
 
 const BestSchema = z.object({
   cpm: z.number().finite().nonnegative().nullable(),
