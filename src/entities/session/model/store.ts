@@ -76,6 +76,8 @@ export interface SessionState {
   topicElapsedMs: Partial<Record<TopicKey, number>>;
   /** Лучшее время каждого уровня, мс. */
   levelRecords: LevelRecords;
+  /** Сколько ученик уже занимался непройденным уроком, мс: по этому видно, где он застрял. */
+  levelTimeMs: Record<string, number>;
   timerRunning: boolean;
   combo: number;
   maxCombo: number;
@@ -106,7 +108,8 @@ export interface SessionState {
   openLesson: (topic: TopicKey, index: number) => void;
   ensureTimer: () => void;
   stopTimer: () => void;
-  addElapsedMs: (deltaMs: number) => void;
+  /** onLesson = false — открыт тест скорости или справочник, а не сам урок. */
+  addElapsedMs: (deltaMs: number, onLesson?: boolean) => void;
   completeLevel: (level: TopicLevel) => {
     allCompleted: boolean;
     nextTopic?: TopicKey;
@@ -171,6 +174,7 @@ export type PersistedSession = Partial<
     | "elapsedMs"
     | "topicElapsedMs"
     | "levelRecords"
+    | "levelTimeMs"
     | "combo"
     | "maxCombo"
     | "totalErrors"
@@ -296,6 +300,12 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
     (id) => KNOWN_LEVEL_IDS.has(id) || isCustomLevelId(id)
   );
 
+  state.levelTimeMs = Object.fromEntries(
+    Object.entries(
+      state.levelTimeMs && typeof state.levelTimeMs === "object" ? state.levelTimeMs : {}
+    ).filter(([id, ms]) => KNOWN_LEVEL_IDS.has(id) && Number.isFinite(ms) && ms > 0)
+  );
+
   state.activityDates = Array.isArray(state.activityDates)
     ? [
         ...new Set(
@@ -317,6 +327,13 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
   return state;
 }
 
+/** Время текущего урока. У пройденного не считаем: повтор — это не «застрял». */
+function addLevelTime(s: SessionState, deltaMs: number): Record<string, number> {
+  const id = LEVELS_BY_TOPIC[s.activeTopic][s.topicIndices[s.activeTopic]]?.id;
+  if (!id || s.completedLevelIds.includes(id)) return s.levelTimeMs;
+  return { ...s.levelTimeMs, [id]: (s.levelTimeMs[id] ?? 0) + deltaMs };
+}
+
 export const useSessionStore = create<SessionState>()(
   persist(
     (set, get) => ({
@@ -330,6 +347,7 @@ export const useSessionStore = create<SessionState>()(
       elapsedMs: 0,
       topicElapsedMs: {},
       levelRecords: {},
+      levelTimeMs: {},
       timerRunning: false,
       combo: 0,
       maxCombo: 0,
@@ -445,9 +463,10 @@ export const useSessionStore = create<SessionState>()(
 
       stopTimer: () => set({ timerRunning: false }),
 
-      addElapsedMs: (deltaMs) => {
+      addElapsedMs: (deltaMs, onLesson = true) => {
         if (!get().timerRunning || get().summaryVisible) return;
         set((s) => ({
+          levelTimeMs: onLesson ? addLevelTime(s, deltaMs) : s.levelTimeMs,
           elapsedMs: s.elapsedMs + deltaMs,
           topicElapsedMs: {
             ...s.topicElapsedMs,
@@ -695,6 +714,7 @@ export const useSessionStore = create<SessionState>()(
           elapsedMs: 0,
           topicElapsedMs: {},
           levelRecords: {},
+          levelTimeMs: {},
           timerRunning: false,
           combo: 0,
           maxCombo: 0,
@@ -730,6 +750,7 @@ export const useSessionStore = create<SessionState>()(
         elapsedMs: state.elapsedMs,
         topicElapsedMs: state.topicElapsedMs,
         levelRecords: state.levelRecords,
+        levelTimeMs: state.levelTimeMs,
         combo: state.combo,
         maxCombo: state.maxCombo,
         totalErrors: state.totalErrors,

@@ -1,10 +1,19 @@
 import { useEffect } from "react";
-import { mergeStudentProgress, toStudentProgress, useSessionStore } from "@/entities/session";
+import {
+  mergeStudentProgress,
+  type SessionState,
+  toStudentProgress,
+  useSessionStore,
+} from "@/entities/session";
 import { activeProfile, saveProfile } from "@/shared/lib";
 import { loadStudent, saveStudent } from "../api/classApi";
 
 const DEBOUNCE_MS = 4000;
+/** Пройденный урок отправляем почти сразу: ребёнок может тут же закрыть вкладку. */
+const LESSON_DELAY_MS = 300;
 const RETRY_MS = 30_000;
+
+const currentLevelMs = (s: SessionState) => toStudentProgress(s).current.ms;
 
 let flush: (() => Promise<void>) | null = null;
 
@@ -25,6 +34,8 @@ export function useStudentSync(): void {
     let loaded = false;
     let dirty = false;
     let reset = false;
+    let urgent = false;
+    let lastMinutes = 0;
     let timer: number | undefined;
 
     const schedule = (ms: number) => {
@@ -46,6 +57,7 @@ export function useStudentSync(): void {
         }
         if (!dirty) return;
         dirty = false;
+        urgent = false;
         const wasReset = reset;
         reset = false;
         try {
@@ -64,6 +76,9 @@ export function useStudentSync(): void {
     flush = run;
     void run();
     const unsubscribe = useSessionStore.subscribe((s, prev) => {
+      const minutes = Math.floor(currentLevelMs(s) / 60_000);
+      const minutePassed = minutes !== lastMinutes;
+      lastMinutes = minutes;
       if (s.progressEpoch !== prev.progressEpoch) reset = true;
       if (
         s.completedLevelIds !== prev.completedLevelIds ||
@@ -71,10 +86,12 @@ export function useStudentSync(): void {
         s.speedTestRecords !== prev.speedTestRecords ||
         s.topicIndices !== prev.topicIndices ||
         s.activeTopic !== prev.activeTopic ||
-        s.mistakesMap !== prev.mistakesMap
+        s.mistakesMap !== prev.mistakesMap ||
+        minutePassed
       ) {
         dirty = true;
-        schedule(DEBOUNCE_MS);
+        if (s.completedLevelIds !== prev.completedLevelIds) urgent = true;
+        schedule(urgent ? LESSON_DELAY_MS : DEBOUNCE_MS);
       }
     });
     const onHide = () => {

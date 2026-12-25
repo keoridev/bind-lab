@@ -307,6 +307,8 @@ export function SandboxPage() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [stopTimer]);
 
+  const onLesson = activeTopic !== "typing" || !(speedTestOpen || typingMode === "inspector");
+
   // Секундомер 100ms; пауза, если ничего не нажимали IDLE_PAUSE_MS
   useEffect(() => {
     if (!timerRunning) return;
@@ -318,11 +320,11 @@ export function SandboxPage() {
         stopTimer();
         return;
       }
-      addElapsedMs(now - last);
+      addElapsedMs(now - last, onLesson);
       last = now;
     }, 100);
     return () => window.clearInterval(id);
-  }, [timerRunning, addElapsedMs, stopTimer]);
+  }, [timerRunning, addElapsedMs, stopTimer, onLesson]);
 
   useEffect(() => {
     return () => {

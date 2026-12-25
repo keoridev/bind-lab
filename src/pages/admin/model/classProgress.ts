@@ -8,8 +8,9 @@ import {
 import { getLocalDateKey, sanitizePersistedSession } from "@/entities/session";
 import { cleanPlayerName, isRealPlayerName } from "@/shared/lib";
 
-/** Столько ошибок на одном уроке — повод подойти к ребёнку. */
+/** Столько ошибок или минут на одном уроке — повод подойти к ребёнку. Уроки рассчитаны на 1–2 минуты. */
 export const STUCK_MISTAKES = 5;
+export const STUCK_MINUTES = 5;
 
 export interface StudentView {
   /** Пройдено в каждом разделе курса. */
@@ -17,8 +18,8 @@ export interface StudentView {
   total: number;
   /** Урок, на котором ученик сейчас: «Печать: Средний ряд». */
   current: string | null;
-  mistakes: number;
-  stuck: boolean;
+  /** Почему стоит подойти: «Не получается, уже 7 мин». null — всё в порядке. */
+  stuck: string | null;
 }
 
 const LEVELS = new Map(
@@ -31,16 +32,22 @@ export function readStudent(progress: unknown): StudentView {
   for (const topic of COURSE_TOPICS) {
     counts[topic] = LEVELS_BY_TOPIC[topic].filter((l) => done.has(l.id)).length;
   }
-  const raw = (progress as { current?: { levelId?: unknown; mistakes?: unknown } } | null)?.current;
+  const raw = (progress as { current?: { levelId?: unknown; mistakes?: unknown; ms?: unknown } } | null)?.current;
   const id = String(raw?.levelId ?? "");
   const level = LEVELS.get(id);
   const mistakes = typeof raw?.mistakes === "number" ? raw.mistakes : 0;
+  const minutes = typeof raw?.ms === "number" ? Math.floor(raw.ms / 60_000) : 0;
+  const reason =
+    minutes >= STUCK_MINUTES
+      ? `уже ${minutes} мин`
+      : mistakes >= STUCK_MISTAKES
+        ? `ошибок: ${mistakes}`
+        : null;
   return {
     done: counts,
     total: COURSE_TOPICS.reduce((n, t) => n + (counts[t] ?? 0), 0),
     current: level ? `${TOPIC_META[level.topic].title}: ${level.title}` : null,
-    mistakes,
-    stuck: level !== undefined && !done.has(id) && mistakes >= STUCK_MISTAKES,
+    stuck: level && !done.has(id) && reason ? `Не получается, ${reason}` : null,
   };
 }
 

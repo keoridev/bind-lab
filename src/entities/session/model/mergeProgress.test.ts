@@ -38,3 +38,20 @@ describe("прогресс ученика из класса", () => {
     expect(merged.maxCombo).toBe(4);
   });
 });
+
+describe("время на уроке", () => {
+  it("копится на непройденном уроке, а на пройденном не растёт", () => {
+    const { resetAllProgress } = useSessionStore.getState();
+    resetAllProgress();
+    useSessionStore.setState({ activeTopic: "typing", timerRunning: true });
+    useSessionStore.getState().addElapsedMs(1000);
+    useSessionStore.getState().addElapsedMs(500);
+    useSessionStore.getState().addElapsedMs(9000, false);
+    expect(toStudentProgress(useSessionStore.getState()).current).toEqual({ levelId: a, mistakes: 0, ms: 1500 });
+    useSessionStore.setState({ completedLevelIds: [a] });
+    useSessionStore.getState().addElapsedMs(1000);
+    expect(useSessionStore.getState().levelTimeMs[a]).toBe(1500);
+    resetAllProgress();
+    expect(useSessionStore.getState().levelTimeMs).toEqual({});
+  });
+});

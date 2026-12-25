@@ -10,15 +10,18 @@ describe("прогресс ученика для учителя", () => {
     expect(view.done.typing).toBe(1);
     expect(view.total).toBe(1);
     expect(view.current).toBe(`Печать: ${b.title}`);
-    expect(view.stuck).toBe(true);
+    expect(view.stuck).toBe("Не получается, ошибок: 6");
+    expect(readStudent({ current: { levelId: b.id, mistakes: 0, ms: 7.5 * 60_000 } }).stuck).toBe(
+      "Не получается, уже 7 мин"
+    );
   });
   it("пройденный урок и пара ошибок — ещё не «застрял»", () => {
-    expect(readStudent({ completedLevelIds: [a.id], current: { levelId: a.id, mistakes: 9 } }).stuck).toBe(false);
-    expect(readStudent({ current: { levelId: a.id, mistakes: 2 } }).stuck).toBe(false);
+    expect(readStudent({ completedLevelIds: [a.id], current: { levelId: a.id, mistakes: 9, ms: 9e6 } }).stuck).toBeNull();
+    expect(readStudent({ current: { levelId: a.id, mistakes: 2, ms: 120_000 } }).stuck).toBeNull();
   });
   it("пустой прогресс и мусор не ломают таблицу", () => {
     for (const raw of [{}, null, { completedLevelIds: 5, current: "x" }]) {
-      expect(readStudent(raw)).toMatchObject({ total: 0, current: null, stuck: false });
+      expect(readStudent(raw)).toMatchObject({ total: 0, current: null, stuck: null });
     }
   });
 });

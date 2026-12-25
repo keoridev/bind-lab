@@ -72,3 +72,20 @@ it("если ученика убрали из класса, занятия ид�
   expect(api.saveStudent).not.toHaveBeenCalled();
   expect(useSessionStore.getState().completedLevelIds).toEqual([a.id]);
 });
+
+it("пройденный урок уходит сразу, минута на уроке — тоже видна учителю", async () => {
+  await start();
+  await wait(6000);
+  api.saveStudent.mockClear();
+  act(() => useSessionStore.setState({ completedLevelIds: [a.id, b.id, "typ_enter"] }));
+  await wait(400);
+  expect(api.saveStudent).toHaveBeenCalledTimes(1);
+  api.saveStudent.mockClear();
+  const current = LEVELS_BY_TOPIC.typing[useSessionStore.getState().topicIndices.typing].id;
+  act(() => useSessionStore.setState({ levelTimeMs: { [current]: 30_000 } }));
+  await wait(5000);
+  expect(api.saveStudent).not.toHaveBeenCalled();
+  act(() => useSessionStore.setState({ levelTimeMs: { [current]: 61_000 } }));
+  await wait(5000);
+  expect(api.saveStudent).toHaveBeenCalledTimes(1);
+});

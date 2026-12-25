@@ -344,7 +344,7 @@ function ClassView({ info, busy, run, onRefresh }: ClassViewProps) {
                         {s.updatedAt && s.view.current}
                         {s.view.stuck && (
                           <strong className="block text-sm text-error">
-                            Не получается, ошибок: {s.view.mistakes}
+                            {s.view.stuck}
                           </strong>
                         )}
                       </td>

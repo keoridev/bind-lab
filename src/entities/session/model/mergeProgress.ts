@@ -15,8 +15,8 @@ export type StudentProgress = Pick<
   | "typingStats"
   | "speedTestRecords"
 > & {
-  /** Уровень, на котором ученик сейчас, и сколько на нём ошибок. */
-  current: { levelId: string; mistakes: number };
+  /** Уровень, на котором ученик сейчас, сколько на нём ошибок и времени. */
+  current: { levelId: string; mistakes: number; ms: number };
 };
 
 export function toStudentProgress(s: SessionState): StudentProgress {
@@ -31,7 +31,11 @@ export function toStudentProgress(s: SessionState): StudentProgress {
     maxCombo: s.maxCombo,
     typingStats: s.typingStats,
     speedTestRecords: s.speedTestRecords,
-    current: { levelId, mistakes: s.mistakesMap[levelId]?.count ?? 0 },
+    current: {
+      levelId,
+      mistakes: s.mistakesMap[levelId]?.count ?? 0,
+      ms: Math.round(s.levelTimeMs[levelId] ?? 0),
+    },
   };
 }
 
