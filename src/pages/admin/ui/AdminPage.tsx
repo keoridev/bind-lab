@@ -28,10 +28,14 @@ import { btnPlain } from "./styles";
 const TOPIC_TITLES: Record<EditableTopic, string> = { notepad: "Блокнот", fixcode: "Почини код" };
 
 type Section = "classes" | "races" | "levels";
-const SECTIONS: { id: Section; title: string }[] = [
-  { id: "classes", title: "Классы" },
-  { id: "races", title: "Гонки" },
-  { id: "levels", title: "Уровни" },
+const SECTIONS: { id: Section; title: string; hint: string }[] = [
+  { id: "classes", title: "Классы", hint: "Список детей и кто что прошёл." },
+  { id: "races", title: "Гонки", hint: "Кто побеждал в гонке печати. Здесь можно исправить имя." },
+  {
+    id: "levels",
+    title: "Уровни",
+    hint: "Свои задания для «Блокнота» и «Почини код». Можно не трогать: уроки уже готовы.",
+  },
 ];
 
 /** Админка учителя: классы, общий топ гонок и уровни («Блокнот» и «Почини код»). */
@@ -145,7 +149,14 @@ export function AdminPage() {
           </nav>
         )}
       </header>
-      <div className="mx-auto max-w-[1400px] p-4">{body}</div>
+      <div className="mx-auto max-w-[1400px] p-4">
+        {access === "yes" && (
+          <p className="mb-4 text-base text-text-secondary">
+            {SECTIONS.find((x) => x.id === section)?.hint} Эту страницу видишь только ты, не дети.
+          </p>
+        )}
+        {body}
+      </div>
     </div>
   );
 }

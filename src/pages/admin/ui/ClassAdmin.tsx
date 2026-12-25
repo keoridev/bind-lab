@@ -18,6 +18,7 @@ import {
 } from "../api/classAdminApi";
 import { SetupNeededError } from "../api/raceAdminApi";
 import { lastSeen, parseNames, readStudent } from "../model/classProgress";
+import { ClassSteps } from "./ClassSteps";
 import { RenameForm } from "./RenameForm";
 import { SetupGuide } from "./SetupGuide";
 import { btnIcon, btnMain, btnPlain, panel } from "./styles";
@@ -46,6 +47,7 @@ export function ClassAdmin({ userId }: { userId: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
+  const [nameMissing, setNameMissing] = useState(false);
 
   const load = async () => setState(await loadState());
   useEffect(() => {
@@ -101,7 +103,11 @@ export function ClassAdmin({ userId }: { userId: string }) {
   const submitClass = (e: FormEvent) => {
     e.preventDefault();
     const name = newName.trim();
-    if (!name) return;
+    if (!name) {
+      setNameMissing(true);
+      document.getElementById("class-name")?.focus();
+      return;
+    }
     void run(() => createClass(name), `Класс «${name}» создан`).then((ok) => {
       if (!ok) return;
       setNewName("");
@@ -112,8 +118,19 @@ export function ClassAdmin({ userId }: { userId: string }) {
     });
   };
 
+  // Подсказки нужны, пока никто из детей ещё не занимался
+  const step = !current
+    ? 0
+    : current.students.length === 0
+      ? 1
+      : current.students.every((s) => !s.updatedAt)
+        ? 2
+        : null;
+
   return (
     <div className="flex flex-col gap-4">
+      {step !== null && <ClassSteps current={creating ? 0 : step} />}
+
       {classes.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {classes.map((c) => (
@@ -138,22 +155,30 @@ export function ClassAdmin({ userId }: { userId: string }) {
           <label htmlFor="class-name" className="text-lg font-bold text-text-primary">
             Как называется класс?
           </label>
-          <p className="mt-1 text-base text-text-secondary">
-            Потом добавишь имена, и дети войдут по коду. Почта и пароль им не нужны.
-          </p>
+          <p className="mt-1 text-base text-text-secondary">Почта и пароль детям не нужны.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <input
               id="class-name"
               value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+              onChange={(e) => {
+                setNewName(e.target.value);
+                setNameMissing(false);
+              }}
+              aria-invalid={nameMissing}
+              autoComplete="off"
               maxLength={40}
-              placeholder="5 А"
+              placeholder="Название класса"
               className={cn(FIELD, "h-10 min-w-40 flex-1")}
             />
-            <button type="submit" disabled={busy || !newName.trim()} className={btnMain}>
+            <button type="submit" disabled={busy} className={btnMain}>
               Создать класс
             </button>
           </div>
+          {nameMissing && (
+            <p role="alert" className="mt-2 text-base font-semibold text-error">
+              Сначала напиши название класса.
+            </p>
+          )}
         </form>
       )}
 
@@ -222,7 +247,10 @@ function ClassView({ info, busy, run, onRefresh }: ClassViewProps) {
 
   return (
     <>
-      <section className={panel} aria-label={`Код класса ${info.name}`}>
+      <section
+        className={cn(panel, rows.length === 0 && "order-1")}
+        aria-label={`Код класса ${info.name}`}
+      >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold text-text-primary">Код класса {info.name}</h2>
@@ -385,7 +413,7 @@ function ClassView({ info, busy, run, onRefresh }: ClassViewProps) {
         </form>
       </section>
 
-      <div>
+      <div className={rows.length === 0 ? "order-2" : undefined}>
         <button
           type="button"
           disabled={busy}

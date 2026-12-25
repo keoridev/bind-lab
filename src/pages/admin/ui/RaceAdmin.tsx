@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { pointsLabel } from "@/features/word-duel";
+import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import {
   type AdminPlayer,
@@ -16,7 +18,7 @@ import {
 } from "../api/raceAdminApi";
 import { RenameForm } from "./RenameForm";
 import { SetupGuide } from "./SetupGuide";
-import { btnIcon, btnPlain, panel } from "./styles";
+import { btnIcon, btnMain, btnPlain, panel } from "./styles";
 
 type LoadState =
   | { kind: "loading" }
@@ -45,6 +47,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} с`
 
 /** Общий топ гонок: исправить имя, убрать игрока или целую гонку. */
 export function RaceAdmin({ userId }: { userId: string }) {
+  const navigate = useNavigate();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -163,10 +166,21 @@ export function RaceAdmin({ userId }: { userId: string }) {
           </button>
         </div>
         {players.length === 0 ? (
-          <p className="mt-3 text-base text-text-secondary">
-            Пока пусто. Войди в аккаунт, создай комнату в «Гонке печати» и проведи гонку: игроки
-            появятся здесь.
-          </p>
+          <div className="mt-3 text-base text-text-secondary">
+            <p>Пока пусто. Игроки появятся после первой гонки:</p>
+            <ol className="mt-2 list-decimal pl-6">
+              <li>Открой гонку на этом компьютере и нажми «Я веду урок».</li>
+              <li>Назови детям 4 цифры с экрана.</li>
+              <li>Когда все зайдут, начни гонку.</li>
+            </ol>
+            <button
+              type="button"
+              onClick={() => navigate(`${ROUTES.GAMES}?game=race`)}
+              className={cn(btnMain, "mt-3")}
+            >
+              Открыть гонку
+            </button>
+          </div>
         ) : (
           <ol className="mt-3 divide-y divide-border-subtle" data-testid="admin-players">
             {players.map((p, i) => (
