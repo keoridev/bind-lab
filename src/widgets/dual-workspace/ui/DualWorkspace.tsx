@@ -177,6 +177,8 @@ export function DualWorkspace({
     np16SavedText: null as string | null,
   });
   const [savedText, setSavedText] = useState("");
+  /** Нажали Ctrl + S, а номер ещё не дописан: объясняем, почему уровень не засчитан. */
+  const [savedEarly, setSavedEarly] = useState(false);
   const [dynamicExpected, setDynamicExpected] = useState("");
   const editorTextRef = useRef("");
 
@@ -376,6 +378,7 @@ export function DualWorkspace({
     setSourceText(src);
     setSourceSelLen(0);
     setSavedText(ed);
+    setSavedEarly(false);
     setStartText(ed);
     setDynamicExpected(dynExp);
     setUndoStack(
@@ -574,13 +577,14 @@ export function DualWorkspace({
       const text = editorTextRef.current;
       flagsRef.current.np16SavedText = text;
       setSavedText(text);
+      setSavedEarly(level.id === "np16" && !/\b245\b/.test(text));
       addLog("Файл сохранён (Ctrl+S)");
       const el = editorRef.current;
       checkLevelCompletion(text, el?.selectionStart ?? 0, el?.selectionEnd ?? 0);
     };
     window.addEventListener("keydown", handleSave);
     return () => window.removeEventListener("keydown", handleSave);
-  }, [addLog, checkLevelCompletion, onStartTimer]);
+  }, [addLog, checkLevelCompletion, level.id, onStartTimer]);
 
   const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (isSolved) return;
@@ -596,6 +600,7 @@ export function DualWorkspace({
       );
     }
 
+    setSavedEarly(false);
     setEditorText(nextVal);
     setCursorPos(start);
     setEditorSelLen(Math.abs(end - start));
@@ -759,7 +764,12 @@ export function DualWorkspace({
 
   const feedback = useMemo(
     () =>
-      diagnoseNotepadIssue(
+      savedEarly
+        ? {
+            kind: "warning" as const,
+            message: "Файл сохранён, но номера 245 в нём ещё нет. Допиши его и снова нажми Ctrl + S.",
+          }
+        : diagnoseNotepadIssue(
         level.id,
         expectedText,
         editorText,
@@ -767,7 +777,7 @@ export function DualWorkspace({
         isSolved,
         startText
       ),
-    [level.id, expectedText, editorText, layout, isSolved, startText]
+    [savedEarly, level.id, expectedText, editorText, layout, isSolved, startText]
   );
 
   const editLevel = isEditLevel(startText, expectedText);
@@ -791,9 +801,11 @@ export function DualWorkspace({
         editorText,
         layout,
         isSolved,
-        sampleDiff
+        sampleDiff,
+        startText,
+        expectedText
       ),
-    [level.id, level.steps, editorText, layout, isSolved, sampleDiff]
+    [level.id, level.steps, editorText, layout, isSolved, sampleDiff, startText, expectedText]
   );
 
   // Для np3 (копирование из источника) оставляем выделяемый textarea, для остальных — живая сверка с образцом

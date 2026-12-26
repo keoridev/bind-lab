@@ -1,5 +1,5 @@
 import type { KeyboardLayout } from "@/shared/lib";
-import { getTextDrill } from "./drills";
+import { getTextDrill, TEXT_DRILLS } from "./drills";
 
 export interface ExpectedDiff {
   matched: string;
@@ -193,6 +193,16 @@ export function diagnoseNotepadIssue(
         message: "Текст пока не менялся. Сравни «Было» и «Должно стать» слева и выполни шаги по порядку.",
       };
     }
+    if (levelId === "np16" && /\b245\b/.test(normAct)) {
+      return { kind: "hint", message: "Номер на месте. Теперь сохрани файл: зажми Ctrl и нажми S." };
+    }
+    // Текст верный, а уровень не засчитан: нужное сочетание так и не нажали
+    if (normAct.trim() === normExp.trim() && (levelId === "np4" || levelId === "np9")) {
+      return {
+        kind: "warning",
+        message: `Текст верный, но здесь учимся ${levelId === "np4" ? "вырезать: Ctrl + X" : "стирать слова: Ctrl + Backspace"}. Нажми «Сбросить» и попробуй ещё раз.`,
+      };
+    }
     if (normAct.trim() === normExp.trim() && normAct !== normExp) {
       return {
         kind: "warning",
@@ -356,6 +366,39 @@ export function splitStep(step: string): { label: string; note?: string } {
   return note ? { label: label.trim(), note } : { label: label.trim() };
 }
 
+/** «Курсор стоит…», «Сейчас в Блокноте…» — описание, а не действие: выполнять нечего. */
+const DESCRIPTION_STEP = /^(Курсор|Сейчас в Блокноте|Текст в Блокноте)/;
+
+const count = (text: string, part: string) => text.split(part).length - 1;
+
+/** Где по одной похожести текста не понять, какой шаг сделан: вырезать, скопировать, сохранить. */
+const STEPS_DONE: Record<string, (text: string, start: string) => number> = {
+  np4: (t) => (t.includes("Строка 1") ? 0 : 2),
+  np16: (t) => (/\b245\b/.test(t) ? 1 : 0),
+  np28: (t) => (t.includes("Шаг 1") ? 0 : 2),
+  np29: (t) => (t.includes("мир") ? 0 : 2),
+  np30: (t, start) => (t === start ? 0 : 2),
+  np31: (t) => (t.includes("музэй") ? 0 : 2),
+  np32: (t) => (!t.startsWith("Список покупок:") ? 0 : t.includes("хлеб") ? 2 : 1),
+  np33: (t) => (!/^Привет! +Завтра/.test(t) ? 0 : count(t.toLowerCase(), "завтра") < 2 || !t.includes("по по") ? 2 : 1),
+};
+
+/** Сколько шагов правки уже сделано. Считаем от исходного текста: он и сам похож на образец. */
+function editStepsDone(levelId: string, steps: string[], text: string, start: string, expected: string): number {
+  const special = STEPS_DONE[levelId];
+  // Уровень могли переписать в админке: тогда приметы встроенного текста не подходят
+  const builtIn = TEXT_DRILLS[levelId];
+  if (special && (!builtIn || builtIn.expected === expected)) return special(text, start);
+
+  const described = DESCRIPTION_STEP.test(steps[0] ?? "") ? 1 : 0;
+  const left = (from: string) => {
+    const d = diffEdit(from, expected);
+    return Math.max(d.removed.length, d.added.length);
+  };
+  const progress = Math.max(0, 1 - left(text) / Math.max(1, left(start)));
+  return described + Math.floor(progress * (steps.length - described));
+}
+
 /** Живой чек-лист шагов текущего уровня Блокнота. */
 export function getNotepadChecklist(
   levelId: string,
@@ -363,7 +406,9 @@ export function getNotepadChecklist(
   editorText: string,
   layout: KeyboardLayout | null,
   isSolved: boolean,
-  diff: ExpectedDiff | null
+  diff: ExpectedDiff | null,
+  startText?: string | null,
+  expected: string | null = null
 ): ChecklistItem[] {
   if (levelId === "np1") {
     const hasPrivet = editorText.startsWith("Привет");
@@ -401,6 +446,8 @@ export function getNotepadChecklist(
   const total = levelSteps.length;
   const doneCount = isSolved
     ? total
+    : startText && expected && isEditLevel(startText, expected)
+      ? Math.min(total - 1, editStepsDone(levelId, levelSteps, editorText, startText, expected))
     : diff && diff.percent >= 50 && total >= 2
       ? Math.min(total - 1, Math.floor((diff.percent / 100) * total))
       : 0;
