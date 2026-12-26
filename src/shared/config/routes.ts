@@ -3,6 +3,7 @@ export const ROUTES = {
   SANDBOX: "/sandbox",
   GAMES: "/games",
   PROFILE: "/profile",
+  ALBUM: "/album",
   RESULTS: "/results",
   ADMIN: "/admin",
 } as const;

@@ -2,7 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
 import { SESSION_STORAGE_KEY, useSessionStore } from "@/entities/session";
-import { StickerParty } from "@/features/stickers";
+import { SecretHunter, StickerParty } from "@/features/stickers";
 import { SystemKeyboardBridge } from "@/features/system-keyboard";
 import { NotFoundPage } from "@/pages/not-found";
 import { SandboxPage } from "@/pages/sandbox";
@@ -16,6 +16,9 @@ const ResultsPage = lazy(() =>
 );
 const ProfilePage = lazy(() =>
   import("@/pages/profile").then((m) => ({ default: m.ProfilePage }))
+);
+const AlbumPage = lazy(() =>
+  import("@/pages/album").then((m) => ({ default: m.AlbumPage }))
 );
 const GamesPage = lazy(() =>
   import("@/pages/games").then((m) => ({ default: m.GamesPage }))
@@ -91,6 +94,11 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorFallback />,
   },
   {
+    path: ROUTES.ALBUM,
+    element: withSuspense(<AlbumPage />),
+    errorElement: <RouteErrorFallback />,
+  },
+  {
     path: ROUTES.RESULTS,
     element: withSuspense(<ResultsPage />),
     errorElement: <RouteErrorFallback />,
@@ -115,7 +123,8 @@ export function AppProviders() {
       <RouterProvider router={router} />
       {/* Настольная версия: системный перехват клавиш (в браузере ничего не делает) */}
       <SystemKeyboardBridge />
-      <StickerParty onOpenAlbum={() => void router.navigate(`${ROUTES.PROFILE}#stickers`)} />
+      <StickerParty onOpenAlbum={(id) => void router.navigate(`${ROUTES.ALBUM}?sticker=${id}`)} />
+      <SecretHunter />
       <Toaster
         theme={theme}
         position="bottom-right"

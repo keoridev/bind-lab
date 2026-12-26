@@ -1,4 +1,5 @@
-Рисунки наклеек: Fluent Emoji (https://github.com/microsoft/fluentui-emoji)
+Рисунки наклеек и раскрасок: Fluent Emoji (https://github.com/microsoft/fluentui-emoji).
+Часть рисунков изменена и собрана из нескольких, лягухи, капибара и уточка нарисованы для BindLab.
 
 MIT License
 

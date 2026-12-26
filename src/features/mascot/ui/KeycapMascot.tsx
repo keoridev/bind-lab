@@ -1,5 +1,10 @@
-import { cn, isNewYearSeason } from "@/shared/lib";
+import { useRef } from "react";
+import { useSessionStore } from "@/entities/session";
+import { cn, isNewYearSeason, soundSynth } from "@/shared/lib";
 import type { MascotMood } from "../model/mascotMood";
+
+/** Столько щелчков, и ему щекотно. */
+const TICKLES = 7;
 
 interface KeycapMascotProps {
   mood: MascotMood;
@@ -40,6 +45,13 @@ const MOOD_ACCENT: Record<
 export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
   const palette = MOOD_ACCENT[mood];
   const festive = isNewYearSeason();
+  const findSecret = useSessionStore((s) => s.findSecret);
+  const tickles = useRef(0);
+  const tickle = () => {
+    tickles.current += 1;
+    soundSynth.playPop(tickles.current * 2);
+    if (tickles.current >= TICKLES) findSecret("secret_tickle");
+  };
 
   return (
     <div
@@ -52,6 +64,15 @@ export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
         className
       )}
     >
+      {/* Щелчок не забирает курсор из поля, где печатают */}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Клавиша-помощник"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={tickle}
+        className="shrink-0 cursor-pointer rounded-lg active:scale-90"
+      >
       {/* Компактный SVG-маскот «живой кейкап» */}
       <svg
         viewBox={festive ? "0 -10 48 58" : "0 0 48 48"}
@@ -193,6 +214,7 @@ export function KeycapMascot({ mood, phrase, className }: KeycapMascotProps) {
           opacity="0.55"
         />
       </svg>
+      </button>
 
       {/* Компактная реплика */}
       <div

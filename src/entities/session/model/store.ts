@@ -38,6 +38,7 @@ import {
   type GameStats,
   sanitizeGameStats,
 } from "./gameStats";
+import { type ArtPage, type Artbook, sanitizeArtbook } from "./artbook";
 import { getLocalDateKey } from "./streak";
 
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
@@ -98,6 +99,10 @@ export interface SessionState {
   gameStats: GameStats;
   /** Наклейки, которые ребёнок уже видел: второй раз не празднуем. */
   seenStickers: string[];
+  /** Найденные пасхалки. */
+  secrets: string[];
+  /** Раскраски. */
+  artbook: Artbook;
   examMode: boolean;
   soundEnabled: boolean;
   mascotEnabled: boolean;
@@ -112,6 +117,8 @@ export interface SessionState {
   recordKeyStats: (layout: KeyLayout, batch: Record<string, KeyStat>) => void;
   recordGame: (result: Partial<GameStats>) => void;
   markStickersSeen: (ids: readonly string[]) => void;
+  findSecret: (id: string) => void;
+  saveArt: (pageId: string, page: Omit<ArtPage, "at">) => void;
   setLabSection: (section: LabSection) => void;
   setTypingMode: (mode: TypingHubMode) => void;
   goToLevel: (index: number) => void;
@@ -196,6 +203,8 @@ export type PersistedSession = Partial<
     | "keyStats"
     | "gameStats"
     | "seenStickers"
+    | "secrets"
+    | "artbook"
     | "examMode"
     | "soundEnabled"
     | "mascotEnabled"
@@ -271,6 +280,11 @@ function markLessonOpened(): void {
   }
 }
 
+function sanitizeStickerIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((id): id is string => typeof id === "string" && /^[a-z0-9_]{1,40}$/.test(id)))];
+}
+
 export function sanitizePersistedSession(raw: unknown): PersistedSession {
   if (!raw || typeof raw !== "object") return {};
   const state = {
@@ -308,9 +322,9 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
   state.keyStats = sanitizeKeyStats(state.keyStats);
 
   state.gameStats = sanitizeGameStats(state.gameStats);
-  state.seenStickers = Array.isArray(state.seenStickers)
-    ? [...new Set(state.seenStickers.filter((id) => typeof id === "string" && /^[a-z0-9_]{1,40}$/.test(id)))]
-    : [];
+  state.seenStickers = sanitizeStickerIds(state.seenStickers);
+  state.secrets = sanitizeStickerIds(state.secrets);
+  state.artbook = sanitizeArtbook(state.artbook);
 
   state.topicElapsedMs = sanitizeTopicElapsed(state.topicElapsedMs);
 
@@ -378,6 +392,8 @@ export const useSessionStore = create<SessionState>()(
       keyStats: {},
       gameStats: { ...EMPTY_GAME_STATS },
       seenStickers: [],
+      secrets: [],
+      artbook: {},
       examMode: false,
       soundEnabled: true,
       mascotEnabled: true,
@@ -396,6 +412,12 @@ export const useSessionStore = create<SessionState>()(
 
       markStickersSeen: (ids) =>
         set((state) => ({ seenStickers: [...new Set([...state.seenStickers, ...ids])] })),
+
+      findSecret: (id) =>
+        set((state) => (state.secrets.includes(id) ? state : { secrets: [...state.secrets, id] })),
+
+      saveArt: (pageId, page) =>
+        set((state) => ({ artbook: { ...state.artbook, [pageId]: { ...page, at: Date.now() } } })),
 
       openHome: () => set({ homeOpen: true, timerRunning: false }),
 
@@ -753,7 +775,9 @@ export const useSessionStore = create<SessionState>()(
           keyStats: {},
           gameStats: { ...EMPTY_GAME_STATS },
           // Дни занятий сброс не трогает, поэтому и наклейки за них второй раз не выдаём
-          seenStickers: state.seenStickers.filter((id) => id.startsWith("streak") || id === "new_year"),
+          seenStickers: state.seenStickers.filter((id) => /^(streak|day|new_year)/.test(id)),
+          secrets: [],
+          artbook: {},
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
@@ -790,6 +814,8 @@ export const useSessionStore = create<SessionState>()(
         keyStats: state.keyStats,
         gameStats: state.gameStats,
         seenStickers: state.seenStickers,
+        secrets: state.secrets,
+        artbook: state.artbook,
         examMode: state.examMode,
         soundEnabled: state.soundEnabled,
         mascotEnabled: state.mascotEnabled,

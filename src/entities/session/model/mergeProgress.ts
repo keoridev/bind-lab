@@ -1,5 +1,6 @@
 import { LEVELS_BY_TOPIC } from "@/entities/level";
 import { mergeGameStats, sanitizeGameStats } from "./gameStats";
+import { mergeArtbook } from "./artbook";
 import type { LevelRecords } from "./levelRecords";
 import { sanitizePersistedSession, type SessionState, type SpeedTestRecord } from "./store";
 
@@ -17,6 +18,8 @@ export type StudentProgress = Pick<
   | "speedTestRecords"
   | "gameStats"
   | "seenStickers"
+  | "secrets"
+  | "artbook"
 > & {
   /** Уровень, на котором ученик сейчас, сколько на нём ошибок и времени. */
   current: { levelId: string; mistakes: number; ms: number };
@@ -36,6 +39,8 @@ export function toStudentProgress(s: SessionState): StudentProgress {
     speedTestRecords: s.speedTestRecords,
     gameStats: s.gameStats,
     seenStickers: s.seenStickers,
+    secrets: s.secrets,
+    artbook: s.artbook,
     current: {
       levelId,
       mistakes: s.mistakesMap[levelId]?.count ?? 0,
@@ -78,6 +83,8 @@ export function mergeStudentProgress(local: SessionState, raw: unknown): Partial
     topicElapsedMs,
     gameStats: mergeGameStats(local.gameStats, sanitizeGameStats(remote.gameStats)),
     seenStickers: [...new Set([...local.seenStickers, ...(remote.seenStickers ?? [])])],
+    secrets: [...new Set([...local.secrets, ...(remote.secrets ?? [])])],
+    artbook: mergeArtbook(local.artbook, remote.artbook ?? {}),
     maxCombo: Math.max(local.maxCombo, num(remote.maxCombo)),
     typingStats: {
       totalChars: Math.max(local.typingStats.totalChars, num(stats?.totalChars)),

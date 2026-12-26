@@ -29,6 +29,16 @@ export {
   type CalendarDay,
   type StreakStats,
 } from "./model/streak";
+export {
+  artCounts,
+  EMPTY_ART_PAGE,
+  MAX_PLACED,
+  mergeArtbook,
+  sanitizeArtbook,
+  type ArtPage,
+  type Artbook,
+  type PlacedSticker,
+} from "./model/artbook";
 export { mergeGameStats, sanitizeGameStats, type GameStats } from "./model/gameStats";
 export {
   computeStickers,

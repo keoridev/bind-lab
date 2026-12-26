@@ -1,5 +1,7 @@
 import {
+  mergeArtbook,
   mergeGameStats,
+  sanitizeArtbook,
   sanitizeGameStats,
   useSessionStore,
   type SpeedTestRecord,
@@ -65,6 +67,10 @@ function readLocalAppearance(): {
   }
 }
 
+const joinIds = (local: string[], remote: unknown): string[] => [
+  ...new Set([...local, ...(Array.isArray(remote) ? remote : []).filter((id): id is string => typeof id === "string")]),
+];
+
 /** Сохраняет текущий прогресс и настройки оформления в Supabase. */
 export async function pushToCloud(userId: string): Promise<void> {
   // Уроки ученика с именем не должны попасть в чужой аккаунт
@@ -92,7 +98,13 @@ export async function pushToCloud(userId: string): Promise<void> {
       elapsed_ms: Math.round(state.elapsedMs),
       total_errors: state.totalErrors,
       // Игры и наклейки лежат в том же поле: новых столбцов в базе не нужно
-      typing_stats: { ...state.typingStats, games: state.gameStats, stickers: state.seenStickers },
+      typing_stats: {
+        ...state.typingStats,
+        games: state.gameStats,
+        stickers: state.seenStickers,
+        secrets: state.secrets,
+        art: state.artbook,
+      },
       speed_test_records: state.speedTestRecords,
       updated_at: now,
     }),
@@ -140,17 +152,18 @@ export async function pullAndMergeFromCloud(userId: string): Promise<void> {
       new Set([...local.activityDates, ...remoteDates])
     ).sort();
 
-    const extra = progress.typing_stats as { games?: unknown; stickers?: unknown } | null;
-    const remoteStickers = Array.isArray(extra?.stickers) ? extra.stickers : [];
+    const extra = progress.typing_stats as {
+      games?: unknown;
+      stickers?: unknown;
+      secrets?: unknown;
+      art?: unknown;
+    } | null;
 
     useSessionStore.setState({
       gameStats: mergeGameStats(local.gameStats, sanitizeGameStats(extra?.games)),
-      seenStickers: [
-        ...new Set([
-          ...local.seenStickers,
-          ...remoteStickers.filter((id): id is string => typeof id === "string"),
-        ]),
-      ],
+      seenStickers: joinIds(local.seenStickers, extra?.stickers),
+      secrets: joinIds(local.secrets, extra?.secrets),
+      artbook: mergeArtbook(local.artbook, sanitizeArtbook(extra?.art)),
       completedLevelIds: mergedCompleted,
       activityDates: mergedDates,
       maxCombo: Math.max(local.maxCombo, Number(progress.max_combo ?? 0)),

@@ -122,6 +122,30 @@ class SoundSynth {
     this.playNotes([[base, 0, 0.09], [base * 1.5, 0.045, 0.1]], 0.08, "sine");
   }
 
+  /** Шелест страницы */
+  playPage(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const length = 0.28;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / data.length) ** 2;
+    }
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1400, ctx.currentTime);
+    filter.frequency.linearRampToValueAtTime(3200, ctx.currentTime + length);
+    gain.gain.value = 0.12;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+  }
+
   /** Тиканье последних секунд хода */
   playTick(): void {
     this.playNotes([[880, 0, 0.05]], 0.05, "square");

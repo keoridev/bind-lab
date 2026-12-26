@@ -16,6 +16,7 @@ export function App() {
   const completedCount = useSessionStore((s) => s.completedLevelIds.length);
   const speedRecords = useSessionStore((s) => s.speedTestRecords);
   const gameStats = useSessionStore((s) => s.gameStats);
+  const artbook = useSessionStore((s) => s.artbook);
   useLeaderboardAutoSync();
   useRaceTopSync();
   useStudentSync();
@@ -36,7 +37,7 @@ export function App() {
       void syncNow();
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [user, completedCount, speedRecords, gameStats, syncNow]);
+  }, [user, completedCount, speedRecords, gameStats, artbook, syncNow]);
 
   return (
     <>

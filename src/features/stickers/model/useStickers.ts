@@ -11,6 +11,9 @@ export function useStickers(): Sticker[] {
   const speedTestRecords = useSessionStore((s) => s.speedTestRecords);
   const gameStats = useSessionStore((s) => s.gameStats);
   const seenStickers = useSessionStore((s) => s.seenStickers);
+  const levelRecords = useSessionStore((s) => s.levelRecords);
+  const secrets = useSessionStore((s) => s.secrets);
+  const artbook = useSessionStore((s) => s.artbook);
   return useMemo(
     () =>
       computeStickers({
@@ -22,7 +25,10 @@ export function useStickers(): Sticker[] {
         speedTestRecords,
         gameStats,
         seenStickers,
+        levelRecords,
+        secrets,
+        artbook,
       }),
-    [completedLevelIds, activityDates, maxCombo, mistakesMap, typingStats, speedTestRecords, gameStats, seenStickers]
+    [completedLevelIds, activityDates, maxCombo, mistakesMap, typingStats, speedTestRecords, gameStats, seenStickers, levelRecords, secrets, artbook]
   );
 }

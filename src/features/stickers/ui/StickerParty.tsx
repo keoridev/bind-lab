@@ -9,7 +9,7 @@ import { StickerArt } from "./StickerArt";
 /** За один урок может открыться сразу несколько: ждём и показываем вместе. */
 const COLLECT_MS = 700;
 const SHOW_MS = 6000;
-/** Больше на карточке не помещается, остальное видно в альбоме. */
+/** Больше на карточке не помещается, остальное видно в книге. */
 const FAN = 3;
 
 function countLabel(n: number): string {
@@ -21,7 +21,7 @@ function countLabel(n: number): string {
 }
 
 /** Праздник новой наклейки. Фокус не забирает: ребёнок может печатать дальше. */
-export function StickerParty({ onOpenAlbum }: { onOpenAlbum: () => void }) {
+export function StickerParty({ onOpenAlbum }: { onOpenAlbum: (stickerId: string) => void }) {
   const stickers = useStickers();
   const seen = useSessionStore((s) => s.seenStickers);
   const markSeen = useSessionStore((s) => s.markStickersSeen);
@@ -68,7 +68,7 @@ export function StickerParty({ onOpenAlbum }: { onOpenAlbum: () => void }) {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               setShown([]);
-              onOpenAlbum();
+              onOpenAlbum(best[0].id);
             }}
             className="flex min-w-0 cursor-pointer items-center gap-4 text-left"
           >
@@ -84,9 +84,9 @@ export function StickerParty({ onOpenAlbum }: { onOpenAlbum: () => void }) {
                 {one ? one.title : countLabel(shown.length)}
               </span>
               <span className="block text-base text-text-secondary">
-                {one ? "Новая наклейка в альбоме!" : best.map((s) => s.title).join(", ") + (shown.length > FAN ? ` и ещё ${shown.length - FAN}` : "")}
+                {one ? "Новая наклейка в книге!" : best.map((s) => s.title).join(", ") + (shown.length > FAN ? ` и ещё ${shown.length - FAN}` : "")}
               </span>
-              <span className="mt-0.5 block text-base font-bold text-accent-soft">Открыть альбом</span>
+              <span className="mt-0.5 block text-base font-bold text-accent-soft">Открыть книгу</span>
             </span>
           </button>
           <button

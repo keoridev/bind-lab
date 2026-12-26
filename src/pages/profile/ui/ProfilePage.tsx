@@ -18,7 +18,7 @@ import {
   useSessionStore,
 } from "@/entities/session";
 import { AdminLink, AuthSection } from "@/features/auth";
-import { StickerAlbum } from "@/features/stickers";
+import { StickerTeaser } from "@/features/stickers";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import { TrainerHeader } from "@/widgets/trainer-header";
@@ -232,7 +232,7 @@ export function ProfilePage() {
           </div>
         </section>
 
-        <StickerAlbum />
+        <StickerTeaser onOpen={() => navigate(ROUTES.ALBUM)} />
       </main>
     </div>
   );

@@ -4,6 +4,7 @@ import { addGameResult, EMPTY_GAME_STATS, mergeGameStats, sanitizeGameStats } fr
 import { mergeStudentProgress, toStudentProgress } from "./mergeProgress";
 import { computeStickers, freshStickers, type StickerSource } from "./stickers";
 import { useSessionStore } from "./store";
+import coloringPages from "../../../features/stickers/data/coloringPages.json";
 
 const base: StickerSource = {
   completedLevelIds: [],
@@ -14,6 +15,9 @@ const base: StickerSource = {
   speedTestRecords: {},
   gameStats: EMPTY_GAME_STATS,
   seenStickers: [],
+  levelRecords: {},
+  secrets: [],
+  artbook: {},
 };
 const ids = (s: Partial<StickerSource>) => freshStickers({ ...base, ...s }).map((x) => x.id);
 
@@ -28,13 +32,46 @@ describe("наклейки", () => {
 
   it("даются за урок, серию дней, скорость и игры", () => {
     expect(ids({ completedLevelIds: ["typ_space"], maxCombo: 1 })).toEqual(["first_step", "clean_1"]);
-    expect(ids({ activityDates: ["2026-03-01", "2026-03-02", "2026-03-03"] })).toEqual(["streak_3"]);
+    // 1–3 марта 2026: воскресенье, понедельник, вторник
+    expect(ids({ activityDates: ["2026-03-01", "2026-03-02", "2026-03-03"] })).toEqual(["streak_3", "day_weekend", "days_2"]);
     expect(ids({ activityDates: ["2026-12-31"] })).toEqual(["new_year"]);
     // Быстрый урок из одного слова не в счёт, только проверка скорости
     expect(ids({ typingStats: { ...base.typingStats, bestCpm: 400 } })).toEqual([]);
     const record = { wpm: 32, cpm: 160, cps: 2.7, accuracy: 98 };
-    expect(ids({ speedTestRecords: { words: record } })).toEqual(["speed_100", "speed_150"]);
+    expect(ids({ speedTestRecords: { words: record } })).toEqual(["speed_50", "speed_100", "speed_150", "meme_stonks"]);
     expect(ids({ gameStats: { ...EMPTY_GAME_STATS, raceFinishes: 1, raceWins: 1 } })).toEqual(["race_finish", "race_win"]);
+  });
+
+  it("за особенные дни", () => {
+    const day = (d: string) => ids({ activityDates: [d] }).filter((id) => id.startsWith("day_") || id === "meme_clown");
+    expect(day("2026-09-01")).toEqual(["day_school"]);
+    expect(day("2026-10-31")).toEqual(["day_weekend", "day_pumpkin"]);
+    expect(day("2026-11-13")).toEqual(["day_friday13"]);
+    expect(day("2026-11-12")).toEqual([]);
+    expect(day("2027-01-01")).toEqual(["day_jan1"]);
+    expect(day("2027-04-01")).toEqual(["meme_clown"]);
+    expect(day("2027-04-12")).toEqual(["day_space"]);
+    expect(day("2027-08-31")).toEqual(["day_summer"]);
+  });
+
+  it("мемы, тайник и раскраски", () => {
+    expect(ids({ typingStats: { ...base.typingStats, totalErrors: 25 } })).toEqual(["meme_frog_sad"]);
+    expect(ids({ levelRecords: { typ_space: 2500 } })).toEqual(["meme_blink"]);
+    expect(ids({ levelRecords: { typ_space: 130_000 } })).toEqual(["meme_sloth"]);
+    expect(ids({ secrets: ["secret_goose"] })).toEqual(["secret_goose"]);
+    const page = { fills: { 0: 1 }, stickers: [], done: false, at: 1 };
+    expect(ids({ artbook: { frog: page } })).toEqual(["art_first"]);
+    expect(ids({ artbook: { frog: { ...page, done: true } } })).toEqual(["art_first", "art_page"]);
+  });
+
+  it("наклейки за коллекцию не открывают друг друга, а 14 раскрасок хватает на «Павлина»", () => {
+    const plain = computeStickers(base).filter((s) => !/^collector|frog_gold/.test(s.id)).map((s) => s.id);
+    const got = (n: number) => ids({ seenStickers: plain.slice(0, n) });
+    expect(got(19)).toEqual([]);
+    expect(got(20)).toEqual(["collector"]);
+    expect(got(59)).toEqual(["collector", "collector_50"]);
+    expect(got(100).sort()).toEqual(["collector", "collector_100", "collector_50", "meme_frog_gold"]);
+    expect(computeStickers(base).find((s) => s.id === "art_all")?.goal).toBe(coloringPages.length);
   });
 
   it("упорство: много ошибок, но урок пройден", () => {
@@ -60,13 +97,19 @@ describe("наклейки", () => {
   it("едут за учеником на другой компьютер и стираются при сбросе", () => {
     const store = useSessionStore;
     store.getState().recordGame({ classWins: 1 });
-    store.getState().markStickersSeen(["class_win", "streak_3"]);
+    store.getState().markStickersSeen(["class_win", "streak_3", "day_space"]);
+    store.getState().findSecret("secret_goose");
+    store.getState().saveArt("frog", { fills: { 3: 5 }, stickers: [], done: true });
     const saved = JSON.parse(JSON.stringify(toStudentProgress(store.getState())));
     store.getState().resetAllProgress();
     expect(store.getState().gameStats).toEqual(EMPTY_GAME_STATS);
-    expect(store.getState().seenStickers).toEqual(["streak_3"]);
+    expect(store.getState().seenStickers).toEqual(["streak_3", "day_space"]);
+    expect(store.getState().secrets).toEqual([]);
+    expect(store.getState().artbook).toEqual({});
     store.setState(mergeStudentProgress(store.getState(), saved));
     expect(store.getState().gameStats.classWins).toBe(1);
-    expect(store.getState().seenStickers.sort()).toEqual(["class_win", "streak_3"]);
+    expect(store.getState().seenStickers.sort()).toEqual(["class_win", "day_space", "streak_3"]);
+    expect(store.getState().secrets).toEqual(["secret_goose"]);
+    expect(store.getState().artbook.frog).toMatchObject({ fills: { 3: 5 }, done: true });
   });
 });

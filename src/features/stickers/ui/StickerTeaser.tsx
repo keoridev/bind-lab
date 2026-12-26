@@ -3,7 +3,7 @@ import { cn } from "@/shared/lib";
 import { useStickers } from "../model/useStickers";
 import { StickerArt } from "./StickerArt";
 
-/** Дорожка в альбом: последние наклейки и та, до которой осталось меньше всего. */
+/** Дорожка в книгу: последние наклейки и та, до которой осталось меньше всего. */
 export function StickerTeaser({ onOpen }: { onOpen: () => void }) {
   const stickers = useStickers();
   const seen = useSessionStore((s) => s.seenStickers);
@@ -29,7 +29,7 @@ export function StickerTeaser({ onOpen }: { onOpen: () => void }) {
       </span>
       <span className="min-w-0">
         <span className="block text-lg font-bold text-text-primary">
-          Альбом наклеек: {got.length} из {stickers.length}
+          Книга наклеек: {got.length} из {stickers.length}
         </span>
         {next && (
           <span className="block text-base text-text-secondary">

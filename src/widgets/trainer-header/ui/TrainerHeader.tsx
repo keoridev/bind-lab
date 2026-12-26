@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  BookHeart,
   Code2,
   FileText,
   Flame,
@@ -62,10 +63,12 @@ export function TrainerHeader({
   const location = useLocation();
   const isProfilePage = location.pathname === ROUTES.PROFILE;
   const isGamesPage = location.pathname === ROUTES.GAMES;
+  const isAlbumPage = location.pathname === ROUTES.ALBUM;
+  const onOtherPage = isProfilePage || isGamesPage || isAlbumPage;
   const homeOpen = useSessionStore((s) => s.homeOpen);
   const openHome = useSessionStore((s) => s.openHome);
   /** Открыт урок: только тогда подсвечиваем раздел в меню. */
-  const inLesson = !isProfilePage && !isGamesPage && !homeOpen;
+  const inLesson = !onOtherPage && !homeOpen;
 
   const { kidsMode, toggleKidsMode } = useKidsMode();
   const activeTopic = useSessionStore((s) => s.activeTopic);
@@ -148,7 +151,7 @@ export function TrainerHeader({
                   type="button"
                   onClick={() => {
                     switchTopic(topicKey);
-                    if (isProfilePage || isGamesPage) navigate(ROUTES.HOME);
+                    if (onOtherPage) navigate(ROUTES.HOME);
                   }}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
@@ -180,7 +183,7 @@ export function TrainerHeader({
                   type="button"
                   onClick={() => {
                     switchTopic(LAB_TOPICS[0]);
-                    if (isProfilePage || isGamesPage) navigate(ROUTES.HOME);
+                    if (onOtherPage) navigate(ROUTES.HOME);
                   }}
                   aria-current={isLabActive ? "page" : undefined}
                   title="Почини код и печать кода"
@@ -273,6 +276,20 @@ export function TrainerHeader({
             <span className="font-semibold tabular-nums">
               {formatTimeMs(topicElapsedMs)}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate(ROUTES.ALBUM)}
+            aria-current={isAlbumPage ? "page" : undefined}
+            title="Книга наклеек и раскраски"
+            aria-label="Книга наклеек"
+            className={cn(
+              "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-accent-soft transition-colors hover:bg-accent/12",
+              isAlbumPage && "bg-accent/12",
+            )}
+          >
+            <BookHeart className="h-4 w-4" />
           </button>
 
           <button

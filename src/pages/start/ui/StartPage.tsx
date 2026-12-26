@@ -89,7 +89,7 @@ export function StartPage() {
           <ArrowRight className="h-7 w-7 shrink-0" aria-hidden="true" />
         </button>
 
-        <StickerTeaser onOpen={() => navigate(`${ROUTES.PROFILE}#stickers`)} />
+        <StickerTeaser onOpen={() => navigate(ROUTES.ALBUM)} />
 
         <div className="mt-8 rounded-xl bg-bg-card px-4 pt-5 pb-4">
           <RaceTop showEmpty />
