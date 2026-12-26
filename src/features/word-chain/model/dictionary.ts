@@ -27,7 +27,7 @@ export const CHAIN_CATEGORIES: readonly ChainCategoryMeta[] = [
   {
     id: "countries",
     title: "Страны",
-    desc: "Только страны (Япония → Италия → Израиль)",
+    desc: "Только страны (Англия → Ирак → Куба)",
   },
   {
     id: "geo",

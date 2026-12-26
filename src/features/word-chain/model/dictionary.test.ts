@@ -8,6 +8,7 @@ const next = (word: string, category: ChainCategory) => getNextChainLetters(word
 
 describe("следующая буква", () => {
   it.each([
+    ["Англия", "И"],
     ["Япония", "И"],
     ["Россия", "И"],
     ["Южная Корея", "Е"],
