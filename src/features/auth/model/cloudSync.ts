@@ -1,4 +1,6 @@
 import {
+  mergeGameStats,
+  sanitizeGameStats,
   useSessionStore,
   type SpeedTestRecord,
   type TypingStats,
@@ -89,7 +91,8 @@ export async function pushToCloud(userId: string): Promise<void> {
       max_combo: state.maxCombo,
       elapsed_ms: Math.round(state.elapsedMs),
       total_errors: state.totalErrors,
-      typing_stats: state.typingStats,
+      // Игры и наклейки лежат в том же поле: новых столбцов в базе не нужно
+      typing_stats: { ...state.typingStats, games: state.gameStats, stickers: state.seenStickers },
       speed_test_records: state.speedTestRecords,
       updated_at: now,
     }),
@@ -137,7 +140,17 @@ export async function pullAndMergeFromCloud(userId: string): Promise<void> {
       new Set([...local.activityDates, ...remoteDates])
     ).sort();
 
+    const extra = progress.typing_stats as { games?: unknown; stickers?: unknown } | null;
+    const remoteStickers = Array.isArray(extra?.stickers) ? extra.stickers : [];
+
     useSessionStore.setState({
+      gameStats: mergeGameStats(local.gameStats, sanitizeGameStats(extra?.games)),
+      seenStickers: [
+        ...new Set([
+          ...local.seenStickers,
+          ...remoteStickers.filter((id): id is string => typeof id === "string"),
+        ]),
+      ],
       completedLevelIds: mergedCompleted,
       activityDates: mergedDates,
       maxCombo: Math.max(local.maxCombo, Number(progress.max_combo ?? 0)),

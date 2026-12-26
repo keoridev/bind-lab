@@ -41,8 +41,10 @@ import {
   findRoom,
   isSupabaseConfigured,
 } from "@/shared/api";
+import { useSessionStore } from "@/entities/session";
 import { ConnectionHelp } from "@/shared/ui";
 import {
+  bigParty,
   cn,
   dedupePlayerNames,
   isRealPlayerName,
@@ -300,6 +302,11 @@ export function WordChainGame() {
         setSearchParams({ game: "race", room: code });
         return;
       }
+      if (lookup.kind === "party") {
+        toast.info("Это цепочка всем классом — открываю её");
+        setSearchParams({ game: "party", room: code });
+        return;
+      }
       openRoom(code);
     },
     [validateJoin, openRoom, setSearchParams],
@@ -350,6 +357,18 @@ export function WordChainGame() {
       turnRef.current?.scrollIntoView({ block: "center" });
     }
   }, [game.phase]);
+
+  // Партия кончилась на глазах: засчитываем в наклейки. Вдвоём за одним ПК непонятно, чья победа
+  const recordGame = useSessionStore((s) => s.recordGame);
+  const wasPlayingRef = useRef(false);
+  useEffect(() => {
+    if (game.phase === "finished" && wasPlayingRef.current && mode !== "local") {
+      const me = game.players.find((p) => p.id === playerId);
+      if (me) recordGame({ chainWords: me.wordsCount, chainWins: game.winnerId === playerId ? 1 : 0 });
+      if (me && game.winnerId === playerId) bigParty();
+    }
+    wasPlayingRef.current = game.phase === "playing";
+  }, [game, mode, playerId, recordGame]);
 
   // Фокус в поле ввода при смене хода
   useEffect(() => {

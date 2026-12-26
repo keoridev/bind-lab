@@ -24,14 +24,21 @@ export {
   type WeakKey,
 } from "./model/keyStats";
 export {
-  computeAchievements,
   computeStreakStats,
   getLocalDateKey,
-  type AchievementIconKey,
-  type AchievementItem,
   type CalendarDay,
   type StreakStats,
 } from "./model/streak";
+export { mergeGameStats, sanitizeGameStats, type GameStats } from "./model/gameStats";
+export {
+  computeStickers,
+  freshStickers,
+  STICKER_PAGES,
+  type Sticker,
+  type StickerPage,
+  type StickerRank,
+  type StickerSource,
+} from "./model/stickers";
 export { getNextLesson, type NextLesson } from "./model/nextLesson";
 export { formatRecordTime, type LevelRecords, type RecordResult } from "./model/levelRecords";
 export {

@@ -9,6 +9,7 @@ import {
 } from "@/entities/level";
 import { getNextLesson, useSessionStore } from "@/entities/session";
 import { WhoButton } from "@/features/profiles";
+import { StickerTeaser } from "@/features/stickers";
 import { RaceTop } from "@/features/word-duel";
 import { ROUTES } from "@/shared/config";
 import { cn, isNewYearSeason } from "@/shared/lib";
@@ -82,11 +83,13 @@ export function StartPage() {
             <span className="mt-0.5 block text-base">
               {next
                 ? `${TOPIC_META[next.topic].title}: ${next.level.title}`
-                : "Цепочка слов и гонка печати"}
+                : "Цепочка слов, гонка и падающие слова"}
             </span>
           </span>
           <ArrowRight className="h-7 w-7 shrink-0" aria-hidden="true" />
         </button>
+
+        <StickerTeaser onOpen={() => navigate(`${ROUTES.PROFILE}#stickers`)} />
 
         <div className="mt-8 rounded-xl bg-bg-card px-4 pt-5 pb-4">
           <RaceTop showEmpty />
@@ -126,7 +129,7 @@ export function StartPage() {
               <span className="min-w-0 flex-1">
                 <span className="block text-lg font-bold">Игры</span>
                 <span className="block text-base text-text-secondary">
-                  Цепочка слов и гонка: с другом или с ботом
+                  Гонка, цепочка и падающие слова: одному, вдвоём или всем классом
                 </span>
               </span>
             </button>

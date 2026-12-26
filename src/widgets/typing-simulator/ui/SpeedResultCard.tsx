@@ -1,6 +1,5 @@
 import { useMemo, type ReactNode } from "react";
 import { Award, CheckCircle2, RotateCcw, Sparkles, ThumbsUp, Trophy } from "lucide-react";
-import type { AchievementItem } from "@/entities/session";
 import { cn } from "@/shared/lib";
 import type {
   CharBottleneck,
@@ -23,7 +22,6 @@ interface SpeedResultCardProps {
   worstDip: SpeedDipSummary | null;
   bottlenecks: CharBottleneck[];
   badges: SpeedRunBadge[];
-  unlockedProfileAchievements: AchievementItem[];
   onRetry: () => void;
 }
 
@@ -37,7 +35,6 @@ export function SpeedResultCard({
   consistency,
   bottlenecks,
   badges,
-  unlockedProfileAchievements,
   onRetry,
 }: SpeedResultCardProps) {
   const speed = unit === "chars" ? result.charsPerMin : result.wordsPerMin;
@@ -56,10 +53,7 @@ export function SpeedResultCard({
             ? CheckCircle2
             : null;
   const weakKeys = bottlenecks.filter((b) => b.mistakes > 0).slice(0, 4);
-  const chips = [
-    ...unlockedProfileAchievements.map((a) => ({ id: `p-${a.id}`, title: a.title, desc: a.desc })),
-    ...badges.filter((b) => b.id !== "new_record").map((b) => ({ id: b.id, title: b.title, desc: b.desc })),
-  ].slice(0, 3);
+  const chips = badges.filter((b) => b.id !== "new_record").slice(0, 3);
 
   return (
     <div className="flex flex-col gap-8 py-4" data-testid="speed-result">

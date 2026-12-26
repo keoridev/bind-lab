@@ -32,6 +32,12 @@ import {
   type LevelRecords,
   type RecordResult,
 } from "./levelRecords";
+import {
+  addGameResult,
+  EMPTY_GAME_STATS,
+  type GameStats,
+  sanitizeGameStats,
+} from "./gameStats";
 import { getLocalDateKey } from "./streak";
 
 export type VirtualModifierKey = "ctrl" | "shift" | "alt" | "meta";
@@ -88,6 +94,10 @@ export interface SessionState {
   speedTestRecords: Record<string, SpeedTestRecord>;
   /** Попадания и промахи по символам (RU/EN) — основа режима «Повтор слабых». */
   keyStats: KeyStats;
+  /** Победы и рекорды в играх. */
+  gameStats: GameStats;
+  /** Наклейки, которые ребёнок уже видел: второй раз не празднуем. */
+  seenStickers: string[];
   examMode: boolean;
   soundEnabled: boolean;
   mascotEnabled: boolean;
@@ -100,6 +110,8 @@ export interface SessionState {
 
   switchTopic: (topic: TopicKey) => void;
   recordKeyStats: (layout: KeyLayout, batch: Record<string, KeyStat>) => void;
+  recordGame: (result: Partial<GameStats>) => void;
+  markStickersSeen: (ids: readonly string[]) => void;
   setLabSection: (section: LabSection) => void;
   setTypingMode: (mode: TypingHubMode) => void;
   goToLevel: (index: number) => void;
@@ -182,6 +194,8 @@ export type PersistedSession = Partial<
     | "typingStats"
     | "speedTestRecords"
     | "keyStats"
+    | "gameStats"
+    | "seenStickers"
     | "examMode"
     | "soundEnabled"
     | "mascotEnabled"
@@ -293,6 +307,11 @@ export function sanitizePersistedSession(raw: unknown): PersistedSession {
 
   state.keyStats = sanitizeKeyStats(state.keyStats);
 
+  state.gameStats = sanitizeGameStats(state.gameStats);
+  state.seenStickers = Array.isArray(state.seenStickers)
+    ? [...new Set(state.seenStickers.filter((id) => typeof id === "string" && /^[a-z0-9_]{1,40}$/.test(id)))]
+    : [];
+
   state.topicElapsedMs = sanitizeTopicElapsed(state.topicElapsedMs);
 
   state.levelRecords = sanitizeLevelRecords(
@@ -357,6 +376,8 @@ export const useSessionStore = create<SessionState>()(
       typingStats: { ...INITIAL_TYPING_STATS },
       speedTestRecords: {},
       keyStats: {},
+      gameStats: { ...EMPTY_GAME_STATS },
+      seenStickers: [],
       examMode: false,
       soundEnabled: true,
       mascotEnabled: true,
@@ -369,6 +390,12 @@ export const useSessionStore = create<SessionState>()(
       recordKeyStats: (layout, batch) => {
         set((state) => ({ keyStats: mergeKeyStats(state.keyStats, layout, batch) }));
       },
+
+      recordGame: (result) =>
+        set((state) => ({ gameStats: addGameResult(state.gameStats, result) })),
+
+      markStickersSeen: (ids) =>
+        set((state) => ({ seenStickers: [...new Set([...state.seenStickers, ...ids])] })),
 
       openHome: () => set({ homeOpen: true, timerRunning: false }),
 
@@ -724,6 +751,9 @@ export const useSessionStore = create<SessionState>()(
           typingStats: { ...INITIAL_TYPING_STATS },
           speedTestRecords: {},
           keyStats: {},
+          gameStats: { ...EMPTY_GAME_STATS },
+          // Дни занятий сброс не трогает, поэтому и наклейки за них второй раз не выдаём
+          seenStickers: state.seenStickers.filter((id) => id.startsWith("streak") || id === "new_year"),
           winStickyActive: false,
           virtualModifiers: { ...INITIAL_VIRTUAL_MODIFIERS },
           summaryVisible: false,
@@ -758,6 +788,8 @@ export const useSessionStore = create<SessionState>()(
         typingStats: state.typingStats,
         speedTestRecords: state.speedTestRecords,
         keyStats: state.keyStats,
+        gameStats: state.gameStats,
+        seenStickers: state.seenStickers,
         examMode: state.examMode,
         soundEnabled: state.soundEnabled,
         mascotEnabled: state.mascotEnabled,

@@ -111,6 +111,23 @@ function ensurePlayableLetter(
   return { letter: base, replaced: false };
 }
 
+/** На какую букву ходить после слова. */
+export function letterAfter(
+  word: string,
+  category: ChainCategory,
+  usedWords: Iterable<string>
+): { letter: string; rawLetter: string; skippedEnding: string | null } {
+  const used = [...usedWords];
+  const { letters, skippedEnding } = getNextChainLetters(word, category);
+  // Все слова на букву названы — берём предыдущую букву этого же слова
+  const { letter } = ensurePlayableLetter(
+    letters.find((l) => hasAvailableWordsForLetter(l, category, used)) ?? letters[0],
+    category,
+    used
+  );
+  return { letter, rawLetter: letters[0], skippedEnding };
+}
+
 export function pickRandomStartingLetter(
   category: ChainCategory = "all"
 ): string {
@@ -432,14 +449,11 @@ export function submitChainWord(
   const updatedPlayers = setPlayerPair(activeIdx, updatedActive, opponent);
 
   const nextUsedWords = [...state.usedWords, clean];
-  const { letters, skippedEnding } = getNextChainLetters(clean, state.category);
-  const rawNextLetter = letters[0];
-  // Все слова на букву названы — берём предыдущую букву этого же слова
-  const { letter: nextLetter } = ensurePlayableLetter(
-    letters.find((l) => hasAvailableWordsForLetter(l, state.category, nextUsedWords)) ?? rawNextLetter,
-    state.category,
-    nextUsedWords
-  );
+  const {
+    letter: nextLetter,
+    rawLetter: rawNextLetter,
+    skippedEnding,
+  } = letterAfter(clean, state.category, nextUsedWords);
   const replaced = nextLetter !== rawNextLetter;
 
   const entry: ChainHistoryEntry = {

@@ -47,7 +47,17 @@ describe("findRoom", () => {
     });
   });
 
-  it("говорит, что комнаты нет, если оба канала пусты", async () => {
+  it("находит цепочку всем классом по коду", async () => {
+    const client = fakeClient({
+      occupied: { [roomChannelName("party", "5678")]: true },
+    });
+    expect(await findRoom("5678", { client })).toEqual({
+      checked: true,
+      kind: "party",
+    });
+  });
+
+  it("говорит, что комнаты нет, если все каналы пусты", async () => {
     const client = fakeClient({ occupied: {} });
     expect(await findRoom("9999", { client })).toEqual({
       checked: true,

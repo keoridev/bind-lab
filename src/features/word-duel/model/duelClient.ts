@@ -2,6 +2,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { roomChannelName, supabase } from "@/shared/api";
 import { progressIntervalMs } from "./raceRoom";
 import type { RaceRecord } from "./raceHistory";
+import type { TeamMap } from "./teams";
 import type { WordPackId } from "./wordPacks";
 
 export interface DuelPlayerState {
@@ -36,6 +37,8 @@ export interface DuelRoundConfig {
   startedAt: number;
   /** Кто участвует: зашедшие позже ждут следующую гонку. */
   racers: string[];
+  /** Кто в какой команде; нет поля — каждый за себя. */
+  teams?: TeamMap;
 }
 
 /** Прогресс с номером гонки, чтобы опоздавшее сообщение не попало в новую. */

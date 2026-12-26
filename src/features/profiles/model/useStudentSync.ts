@@ -87,6 +87,8 @@ export function useStudentSync(): void {
         s.topicIndices !== prev.topicIndices ||
         s.activeTopic !== prev.activeTopic ||
         s.mistakesMap !== prev.mistakesMap ||
+        s.gameStats !== prev.gameStats ||
+        s.seenStickers !== prev.seenStickers ||
         minutePassed
       ) {
         dirty = true;

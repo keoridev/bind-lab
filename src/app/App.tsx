@@ -15,6 +15,7 @@ export function App() {
   const syncNow = useAuthStore((s) => s.syncNow);
   const completedCount = useSessionStore((s) => s.completedLevelIds.length);
   const speedRecords = useSessionStore((s) => s.speedTestRecords);
+  const gameStats = useSessionStore((s) => s.gameStats);
   useLeaderboardAutoSync();
   useRaceTopSync();
   useStudentSync();
@@ -35,7 +36,7 @@ export function App() {
       void syncNow();
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [user, completedCount, speedRecords, syncNow]);
+  }, [user, completedCount, speedRecords, gameStats, syncNow]);
 
   return (
     <>

@@ -18,8 +18,10 @@ import {
   findRoom,
   isSupabaseConfigured,
 } from "@/shared/api";
+import { useSessionStore } from "@/entities/session";
 import { ConnectionHelp } from "@/shared/ui";
 import {
+  bigParty,
   cleanPlayerName,
   cn,
   dedupePlayerNames,
@@ -49,6 +51,15 @@ import {
   writeOwnedRoom,
 } from "../model/raceRoom";
 import {
+  assignTeams,
+  leadingTeam,
+  shuffleTeams,
+  TEAM_BG,
+  TEAM_NAMES,
+  type TeamMap,
+  teamScores,
+} from "../model/teams";
+import {
   generateRoomCode,
   generateRoundWords,
   isValidRoomCode,
@@ -67,8 +78,11 @@ import {
 import { Podium } from "./Podium";
 import { RaceHistory } from "./RaceHistory";
 import { RaceScore, RaceTop, RaceTopHint } from "./RaceStandings";
+import { TeamPicker, TeamRope } from "./TeamParts";
 
 const WORD_COUNTS = [10, 15, 25] as const;
+/** Сколько ждём чужого финиша, прежде чем засчитать первое место. */
+const JUDGE_MS = 2500;
 
 type GameMode = "friend" | "bot";
 type BotDifficulty = "calm" | "fast" | "pro";
@@ -152,6 +166,13 @@ export function WordRaceGame() {
   const [racers, setRacers] = useState<string[]>([]);
   const roundRef = useRef<DuelRoundConfig | null>(null);
   const [roundId, setRoundId] = useState<number>();
+  // Команды: что выбирает ведущий и какие они в текущей гонке
+  const [teamMode, setTeamMode] = useState(false);
+  const [fixedTeams, setFixedTeams] = useState<TeamMap>({});
+  const [roundTeams, setRoundTeams] = useState<TeamMap | null>(null);
+  const recordGame = useSessionStore((s) => s.recordGame);
+  /** Победа засчитывается не сразу: чужой финиш может ещё идти по сети. */
+  const judgeRef = useRef<(() => void) | null>(null);
   const playersRef = useRef(players);
   const racersRef = useRef(racers);
   useEffect(() => {
@@ -248,8 +269,10 @@ export function WordRaceGame() {
         config.wordCount,
         config.seed,
       );
+      judgeRef.current?.();
       roundRef.current = config;
       setRoundId(config.seed);
+      setRoundTeams(config.teams ?? null);
       progressRef.current = {};
       setRacers([
         ...new Set([
@@ -491,6 +514,7 @@ export function WordRaceGame() {
           if (roundRef.current?.seed === config.seed) return;
           roundRef.current = config;
           setRoundId(config.seed);
+          setRoundTeams(config.teams ?? null);
           progressRef.current = Object.fromEntries(racing.map((p) => [p.id, p]));
           setRacers(config.racers.filter((id) => id !== playerId));
           setPlayers((prev) => ({ ...prev, ...progressRef.current }));
@@ -521,6 +545,11 @@ export function WordRaceGame() {
       if (lookup.kind === "chain") {
         toast.info("Это комната «Цепочки слов» — открываю её");
         setSearchParams({ game: "chain", room: code });
+        return;
+      }
+      if (lookup.kind === "party") {
+        toast.info("Это цепочка всем классом — открываю её");
+        setSearchParams({ game: "party", room: code });
         return;
       }
       openRoom(code);
@@ -557,6 +586,7 @@ export function WordRaceGame() {
 
   useEffect(() => {
     return () => {
+      judgeRef.current?.();
       window.clearTimeout(leaderTimerRef.current);
       connRef.current?.leave();
       connRef.current = null;
@@ -636,6 +666,9 @@ export function WordRaceGame() {
       seed: Math.floor(Math.random() * 1_000_000_000),
       startedAt: Date.now(),
       racers: Object.keys(players).filter((id) => !players[id].isBot),
+      ...(gameMode === "friend" && inRoom && teamMode
+        ? { teams: assignTeams(Object.keys(players).sort(), fixedTeams) }
+        : {}),
     };
     if (gameMode === "friend" && connRef.current) {
       connRef.current.sendStart(config);
@@ -699,6 +732,20 @@ export function WordRaceGame() {
       if (finishedMs !== null) {
         soundSynth.playSuccess();
         setPhase("finished");
+        recordGame({ raceFinishes: 1 });
+        const judge = () => {
+          window.clearTimeout(timer);
+          judgeRef.current = null;
+          const field = racersRef.current.flatMap((id) => playersRef.current[id] ?? []);
+          const beaten = field.some(
+            (p) => p.id !== playerId && p.finishedMs !== null && p.finishedMs < finishedMs,
+          );
+          if (field.length < 2 || beaten) return;
+          recordGame({ raceWins: 1 });
+          bigParty();
+        };
+        const timer = window.setTimeout(judge, JUDGE_MS);
+        judgeRef.current = judge;
       }
       return;
     }
@@ -748,6 +795,26 @@ export function WordRaceGame() {
   const nameOf = (p: DuelPlayerState) => shownNames[p.id] ?? p.name;
   const racingNames = shortNameList(racing.map(nameOf));
   const newcomers = sortedPlayers.filter((p) => !racers.includes(p.id));
+  const lobbyTeams = assignTeams(
+    sortedPlayers.map((p) => p.id).sort(),
+    fixedTeams,
+  );
+  const scores = roundTeams ? teamScores(board, roundTeams) : null;
+  const ahead = scores ? leadingTeam(scores) : null;
+  const myTeam = roundTeams?.[playerId];
+  const teamsDone = roundTeams !== null && racing.length === 0 && board.length > 1;
+
+  // Все допечатали: победившей команде — праздник и наклейка
+  const teamAwardRef = useRef(0);
+  useEffect(() => {
+    const seed = roundRef.current?.seed ?? 0;
+    if (!teamsDone || phase !== "finished" || teamAwardRef.current === seed) return;
+    teamAwardRef.current = seed;
+    if (ahead !== null && ahead === myTeam) {
+      recordGame({ teamWins: 1 });
+      bigParty();
+    }
+  }, [teamsDone, phase, ahead, myTeam, recordGame]);
   const myPlace = board.findIndex((p) => p.id === playerId) + 1;
   const online = gameMode === "friend" && inRoom;
   const myName = shownNames[playerId] ?? cleanPlayerName(nickname);
@@ -1079,6 +1146,27 @@ export function WordRaceGame() {
                     </span>
                   )}
                 </div>
+                {canControl && (
+                  <Segmented
+                    label="Как соревнуемся"
+                    value={teamMode ? "teams" : "solo"}
+                    onChange={(v) => setTeamMode(v === "teams")}
+                    options={[
+                      { value: "solo", label: "Каждый за себя" },
+                      { value: "teams", label: "Две команды" },
+                    ]}
+                  />
+                )}
+                {canControl && teamMode ? (
+                  <TeamPicker
+                    players={sortedPlayers.map((p) => ({ id: p.id, name: shownNames[p.id] ?? p.name }))}
+                    teams={lobbyTeams}
+                    onMove={(id) =>
+                      setFixedTeams({ ...lobbyTeams, [id]: lobbyTeams[id] === 0 ? 1 : 0 })
+                    }
+                    onShuffle={() => setFixedTeams(shuffleTeams(sortedPlayers.map((p) => p.id)))}
+                  />
+                ) : (
                 <ul
                   className="grid gap-2 sm:grid-cols-2"
                   data-testid="lobby-players"
@@ -1097,6 +1185,7 @@ export function WordRaceGame() {
                     />
                   ))}
                 </ul>
+                )}
                 {isHost && isOwner && <RaceTopHint />}
                 {isHost && spectating && (
                   <p className="text-xs text-text-muted">
@@ -1180,6 +1269,11 @@ export function WordRaceGame() {
               <span className="font-mono text-8xl font-bold text-text-primary">
                 {countdown > 0 ? countdown : "СТАРТ!"}
               </span>
+              {myTeam !== undefined && (
+                <span className={cn("mt-3 rounded-lg px-4 py-1.5 text-xl font-bold text-white", TEAM_BG[myTeam])}>
+                  Твоя команда: {TEAM_NAMES[myTeam]}
+                </span>
+              )}
               <span className="mt-3 text-base text-text-secondary">
                 Набор: {activePack.title} · раскладка {activePack.lang}
               </span>
@@ -1321,13 +1415,22 @@ export function WordRaceGame() {
           {(phase === "finished" || spectatorDone) && (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-success/40 bg-success/[0.06] p-6 text-center">
               <h2 className="text-2xl font-bold text-text-primary">
-                {spectating
+                {roundTeams
+                  ? teamsDone
+                    ? ahead === null
+                      ? "Ничья! Команды печатают одинаково"
+                      : `Побеждают ${TEAM_NAMES[ahead]}!`
+                    : ahead === null
+                      ? "Финиш! Команды идут вровень"
+                      : `Финиш! Пока впереди ${TEAM_NAMES[ahead]}`
+                  : spectating
                   ? "Гонка закончена!"
                   : myPlace === 1
                     ? "Победа! У тебя первое место"
                     : `Финиш! Твоё место: ${myPlace} из ${board.length}`}
               </h2>
-              <div className="w-full pt-1">
+              {scores && <TeamRope scores={scores} mine={myTeam} />}
+              {!scores && <div className="w-full pt-1">
                 <Podium
                   steps={Math.min(3, board.length)}
                   places={board.slice(0, 3).flatMap((p) =>
@@ -1336,7 +1439,7 @@ export function WordRaceGame() {
                       : [{ name: nameOf(p), note: formatFinishMs(p.finishedMs), me: p.id === playerId }],
                   )}
                 />
-              </div>
+              </div>}
               {online && (
                 <p className="max-w-lg text-base text-text-secondary" role="status">
                   {racing.length > 0
@@ -1382,6 +1485,8 @@ export function WordRaceGame() {
             </div>
           )}
 
+          {scores && phase === "playing" && !spectatorDone && <TeamRope scores={scores} mine={myTeam} />}
+
           {online && (phase === "finished" || spectatorDone) && (
             <RaceScore room={roomCode} myName={myName} runningId={runningId} />
           )}
@@ -1396,10 +1501,18 @@ export function WordRaceGame() {
               const finished = p.finishedMs !== null;
               return (
                 <div key={p.id} className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-3 text-base">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 text-base">
                     <span className="inline-flex min-w-0 items-center gap-1.5 text-lg font-bold text-text-primary">
                       {finished && idx === 0 && (
                         <Trophy className="h-5 w-5 text-warning" />
+                      )}
+                      {roundTeams?.[p.id] !== undefined && (
+                        <span
+                          title={TEAM_NAMES[roundTeams[p.id]]}
+                          className={cn("h-4 w-4 shrink-0 rounded-full", TEAM_BG[roundTeams[p.id]])}
+                        >
+                          <span className="sr-only">{TEAM_NAMES[roundTeams[p.id]]}</span>
+                        </span>
                       )}
                       {shownNames[p.id] ?? p.name}
                       {isSelf && (
@@ -1421,11 +1534,13 @@ export function WordRaceGame() {
                       style={{ width: `${p.progress}%` }}
                       className={cn(
                         "h-full rounded-full transition-all duration-150",
-                        finished
-                          ? "bg-success"
-                          : isSelf
-                            ? "bg-accent"
-                            : "bg-text-muted",
+                        roundTeams?.[p.id] !== undefined
+                          ? TEAM_BG[roundTeams[p.id]]
+                          : finished
+                            ? "bg-success"
+                            : isSelf
+                              ? "bg-accent"
+                              : "bg-text-muted",
                       )}
                     />
                   </div>

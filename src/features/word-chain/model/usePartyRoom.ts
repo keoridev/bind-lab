@@ -1,0 +1,297 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPlayerId, LEADER_GRACE_MS, pickLeader } from "@/features/word-duel";
+import { pickRandomStartingLetter } from "./chainEngine";
+import { type ChainVersion, compareVersions, NO_VERSION, readSeat, writeSeat } from "./chainSync";
+import type { ChainCategory } from "./dictionary";
+import {
+  activeParty,
+  answerParty,
+  createPartyLobby,
+  dropGone,
+  missParty,
+  type PartyState,
+  startParty,
+  turnLimitMs,
+} from "./partyEngine";
+import { joinPartyRoom, type PartyPeer, type PartyRoomConnection } from "./partyRoom";
+
+/** Слово могло уйти в последний миг: ведущий ждёт его чуть дольше, чем показывают часы. */
+const LATE_WORD_MS = 1_200;
+/** Ведущий завис: через столько ход закрывает следующий по старшинству. */
+const BACKUP_MS = 6_000;
+/** Слово потерялось в пути — отправляем ещё раз. */
+const RESEND_MS = 1_500;
+
+export interface PartyOptions {
+  category: ChainCategory;
+  turnMs: number;
+  lives: number;
+}
+
+function shuffled<T>(list: readonly T[]): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Комната цепочки всем классом: связь, роль ведущего и ход партии. */
+export function usePartyRoom(linkRoom: string) {
+  const [seat] = useState(() => readSeat(linkRoom));
+  const [myId] = useState(() => seat?.id ?? createPlayerId());
+  const [code, setCode] = useState("");
+  const [connected, setConnected] = useState(false);
+  const [reason, setReason] = useState<string>();
+  const [peers, setPeers] = useState<PartyPeer[]>([]);
+  const [leader, setLeader] = useState<PartyPeer | null>(null);
+  const [state, setState] = useState<PartyState>(createPartyLobby);
+
+  const connRef = useRef<PartyRoomConnection | null>(null);
+  const meRef = useRef<PartyPeer | null>(null);
+  const peersRef = useRef<PartyPeer[]>([]);
+  const leaderRef = useRef<PartyPeer | null>(null);
+  const leaderTimerRef = useRef<number | undefined>(undefined);
+  const welcomeTimerRef = useRef<number | undefined>(undefined);
+  const stateRef = useRef(state);
+  const versionRef = useRef<ChainVersion>(NO_VERSION);
+  /** С какого времени игрока нет на связи. */
+  const goneSinceRef = useRef(new Map<string, number>());
+  const pendingRef = useRef<{ word: string; count: number; sentAt: number } | null>(null);
+
+  const show = useCallback((next: PartyState, version: ChainVersion) => {
+    stateRef.current = next;
+    versionRef.current = version;
+    setState(next);
+  }, []);
+
+  const sendCurrent = useCallback(() => {
+    const s = stateRef.current;
+    connRef.current?.sendState({
+      ...s,
+      version: versionRef.current,
+      elapsedMs: Math.max(0, Date.now() - s.turnStartedAtMs),
+    });
+  }, []);
+
+  const commit = useCallback(
+    (next: PartyState, forced = false) => {
+      if (next === stateRef.current) return;
+      show(next, { rev: versionRef.current.rev + 1, by: myId, forced });
+      sendCurrent();
+    },
+    [myId, show, sendCurrent],
+  );
+
+  const isLeader = useCallback(() => leaderRef.current?.id === myId, [myId]);
+
+  const receiveWord = useCallback(
+    (playerId: string, word: string) => {
+      if (isLeader()) commit(answerParty(stateRef.current, playerId, word, Date.now()));
+    },
+    [commit, isLeader],
+  );
+
+  const open = useCallback(
+    (room: string, name: string, asHost: boolean) => {
+      connRef.current?.leave();
+      window.clearTimeout(leaderTimerRef.current);
+      const back = seat?.room === room ? seat : null;
+      const me: PartyPeer = {
+        id: myId,
+        name,
+        joinedAt: back?.joinedAt ?? Date.now(),
+        host: back?.host ?? asHost,
+        spectator: back?.spectator ?? false,
+      };
+      meRef.current = me;
+      writeSeat({ room, id: myId, joinedAt: me.joinedAt, host: me.host, spectator: me.spectator });
+      setCode(room);
+      setPeers([me]);
+      peersRef.current = [me];
+      goneSinceRef.current.clear();
+      pendingRef.current = null;
+      const setLead = (next: PartyPeer | null) => {
+        window.clearTimeout(leaderTimerRef.current);
+        leaderTimerRef.current = undefined;
+        leaderRef.current = next;
+        setLeader(next);
+      };
+      setLead(me.host ? me : null);
+      show(createPartyLobby(), NO_VERSION);
+
+      connRef.current = joinPartyRoom(room, me, {
+        onStatus: (ok, why) => {
+          setConnected(ok);
+          setReason(ok ? undefined : why);
+        },
+        onPresence: (list) => {
+          const before = peersRef.current;
+          peersRef.current = list;
+          setPeers(list);
+          const now = Date.now();
+          const present = new Set(list.map((p) => p.id));
+          for (const p of stateRef.current.players) {
+            if (present.has(p.id)) goneSinceRef.current.delete(p.id);
+            else if (!goneSinceRef.current.has(p.id)) goneSinceRef.current.set(p.id, now);
+          }
+          const best = pickLeader(list);
+          const current = leaderRef.current;
+          if (current && !present.has(current.id) && !best?.host) {
+            // Может, у ведущего просто моргнула связь: немного ждём, потом передаём роль
+            leaderTimerRef.current ??= window.setTimeout(
+              () => setLead(pickLeader(peersRef.current)),
+              LEADER_GRACE_MS,
+            );
+          } else {
+            setLead(best);
+          }
+          // Кто-то вошёл: старший из тех, кто уже был, рассказывает, что происходит (раз на всех вошедших)
+          const known = new Set(before.map((p) => p.id));
+          const teller = pickLeader(list.filter((p) => known.has(p.id)));
+          if (teller?.id === myId && versionRef.current.rev > 0 && list.some((p) => !known.has(p.id))) {
+            window.clearTimeout(welcomeTimerRef.current);
+            welcomeTimerRef.current = window.setTimeout(sendCurrent, 400);
+          }
+        },
+        onWord: receiveWord,
+        onState: ({ version, elapsedMs, ...rest }) => {
+          const order = compareVersions(version, versionRef.current);
+          if (order < 0) {
+            // Отставшему (например, ведущему после F5) верное состояние присылает кто-то один
+            const others = peersRef.current.filter((p) => p.id !== version.by);
+            if (pickLeader(others)?.id === myId) sendCurrent();
+          }
+          if (order <= 0) return;
+          show({ ...rest, turnStartedAtMs: Date.now() - elapsedMs }, version);
+        },
+      });
+    },
+    [myId, seat, show, sendCurrent, receiveWord],
+  );
+
+  const leave = useCallback(() => {
+    connRef.current?.leave();
+    connRef.current = null;
+    window.clearTimeout(leaderTimerRef.current);
+    writeSeat(null);
+    setCode("");
+    setConnected(false);
+    setPeers([]);
+    peersRef.current = [];
+    leaderRef.current = null;
+    setLeader(null);
+    show(createPartyLobby(), NO_VERSION);
+  }, [show]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(leaderTimerRef.current);
+      window.clearTimeout(welcomeTimerRef.current);
+      connRef.current?.leave();
+      connRef.current = null;
+    },
+    [],
+  );
+
+  // Часы хода: решает ведущий, остальные только страхуют
+  useEffect(() => {
+    if (state.phase !== "playing") return;
+    const id = window.setInterval(() => {
+      const s = stateRef.current;
+      const player = activeParty(s);
+      if (!player) return;
+      const now = Date.now();
+      const over = now - s.turnStartedAtMs - turnLimitMs(s);
+
+      const pending = pendingRef.current;
+      if (pending && (player.id !== myId || s.words.length !== pending.count)) pendingRef.current = null;
+      else if (pending && now - pending.sentAt >= RESEND_MS) {
+        pending.sentAt = now;
+        connRef.current?.sendWord(myId, pending.word);
+      }
+
+      if (isLeader()) {
+        const gone = new Set(
+          [...goneSinceRef.current].filter(([, since]) => now - since >= LEADER_GRACE_MS).map(([id]) => id),
+        );
+        const late = over >= (player.id === myId ? 0 : LATE_WORD_MS);
+        // Ушедшего ждём до его хода: вдруг у него только моргнула связь
+        if (gone.has(player.id) || late) {
+          const rest = dropGone(s, gone, now);
+          commit(late && rest.phase === "playing" && activeParty(rest)?.id === player.id ? missParty(rest, now) : rest);
+        }
+      } else if (over >= BACKUP_MS) {
+        const rest = peersRef.current.filter((p) => p.id !== leaderRef.current?.id);
+        if (pickLeader(rest)?.id === myId) commit(missParty(s, now), true);
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [state.phase, myId, commit, isLeader]);
+
+  const start = useCallback(
+    (options: PartyOptions, names: Record<string, string>) => {
+      const players = shuffled(peersRef.current.filter((p) => !p.spectator)).map((p) => ({
+        id: p.id,
+        name: names[p.id] ?? p.name,
+      }));
+      goneSinceRef.current.clear();
+      commit(
+        startParty({
+          ...options,
+          players,
+          letter: pickRandomStartingLetter(options.category),
+          gameId: Math.floor(Math.random() * 1_000_000_000) + 1,
+          nowMs: Date.now(),
+        }),
+      );
+    },
+    [commit],
+  );
+
+  /** Вернуть всех к настройкам. */
+  const toLobby = useCallback(() => commit(createPartyLobby()), [commit]);
+
+  const submit = useCallback(
+    (word: string) => {
+      if (isLeader()) {
+        receiveWord(myId, word);
+        return;
+      }
+      pendingRef.current = { word, count: stateRef.current.words.length, sentAt: Date.now() };
+      connRef.current?.sendWord(myId, word);
+    },
+    [isLeader, receiveWord, myId],
+  );
+
+  const update = useCallback(
+    (patch: Partial<Pick<PartyPeer, "name" | "spectator">>) => {
+      if (!meRef.current) return;
+      const me = { ...meRef.current, ...patch };
+      meRef.current = me;
+      writeSeat({ room: code, id: myId, joinedAt: me.joinedAt, host: me.host, spectator: me.spectator });
+      connRef.current?.update(me);
+    },
+    [code, myId],
+  );
+
+  return {
+    myId,
+    /** После F5 возвращаемся в свою комнату, даже если в ней больше никого нет. */
+    returning: seat !== null,
+    code,
+    connected,
+    reason,
+    peers,
+    leader,
+    leading: leader?.id === myId,
+    state,
+    open,
+    leave,
+    start,
+    toLobby,
+    submit,
+    update,
+  };
+}

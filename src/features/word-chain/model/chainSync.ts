@@ -47,6 +47,9 @@ export interface ChainSeat {
   room: string;
   id: string;
   joinedAt: number;
+  /** Создал комнату цепочки всем классом. */
+  host?: boolean;
+  spectator?: boolean;
 }
 
 /** Копия вкладки уносит с собой и sessionStorage, но это уже другой игрок. */
@@ -60,7 +63,13 @@ export function readSeat(room: string): ChainSeat | null {
     if (!isReload()) return null;
     const raw = JSON.parse(sessionStorage.getItem(SEAT_KEY) ?? "null") as Partial<ChainSeat> | null;
     return raw && room !== "" && raw.room === room && typeof raw.id === "string" && typeof raw.joinedAt === "number"
-      ? { room, id: raw.id, joinedAt: raw.joinedAt }
+      ? {
+          room,
+          id: raw.id,
+          joinedAt: raw.joinedAt,
+          host: raw.host === true,
+          spectator: raw.spectator === true,
+        }
       : null;
   } catch {
     return null;

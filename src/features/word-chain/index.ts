@@ -32,4 +32,5 @@ export {
   pickBotChainWord,
   PLAYABLE_LETTERS,
 } from "./model/dictionary";
+export { ClassChainGame } from "./ui/ClassChainGame";
 export { WordChainGame } from "./ui/WordChainGame";

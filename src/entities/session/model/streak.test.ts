@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  computeAchievements,
   computeStreakStats,
   getLocalDateKey,
 } from "./streak";
@@ -36,21 +35,5 @@ describe("стрики и календарь активности", () => {
     );
     expect(stats.currentStreak).toBe(0);
     expect(stats.bestStreak).toBe(3);
-  });
-
-  it("открывает достижения при достижении порогов", () => {
-    const list = computeAchievements({
-      completedLevelIds: ["typ_space"],
-      bestStreak: 3,
-      maxCombo: 5,
-      typingStats: { totalChars: 100, totalErrors: 0, totalTimeMs: 30000, bestCpm: 160 },
-      speedTestRecords: {},
-    });
-    const byId = Object.fromEntries(list.map((a) => [a.id, a]));
-    expect(byId.first_step.unlocked).toBe(true);
-    expect(byId.streak_3.unlocked).toBe(true);
-    expect(byId.combo_5.unlocked).toBe(true);
-    expect(byId.speed_150.unlocked).toBe(true);
-    expect(byId.streak_7.unlocked).toBe(false);
   });
 });

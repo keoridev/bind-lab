@@ -17,6 +17,9 @@ export {
   type WordPack,
   type WordPackId,
 } from "./model/wordPacks";
+export { LEADER_GRACE_MS, pickLeader } from "./model/raceRoom";
+export { Avatar, PlayerChip, Segmented } from "./ui/LobbyParts";
+export { Podium } from "./ui/Podium";
 export { WordRaceGame } from "./ui/WordRaceGame";
 export { RaceTop } from "./ui/RaceStandings";
 export { useRaceTopSync } from "./model/useRaceTopSync";

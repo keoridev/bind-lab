@@ -2,11 +2,13 @@ import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
 /** Игры с комнатами по коду. */
-export type RoomKind = "chain" | "race";
+export type RoomKind = "chain" | "race" | "party";
 
-/** Имя Realtime-канала комнаты. Одно место для обеих игр, чтобы код не «разъезжался». */
+const CHANNEL_PREFIX: Record<RoomKind, string> = { chain: "chain", race: "duel", party: "party" };
+
+/** Имя Realtime-канала комнаты. Одно место для всех игр, чтобы код не «разъезжался». */
 export function roomChannelName(kind: RoomKind, code: string): string {
-  return `bindlab-${kind === "chain" ? "chain" : "duel"}-${code.toUpperCase()}`;
+  return `bindlab-${CHANNEL_PREFIX[kind]}-${code.toUpperCase()}`;
 }
 
 export interface RoomLookup {
@@ -16,7 +18,7 @@ export interface RoomLookup {
   kind: RoomKind | null;
 }
 
-const KINDS: RoomKind[] = ["chain", "race"];
+const KINDS: RoomKind[] = ["chain", "race", "party"];
 
 /**
  * Узнаёт, существует ли комната с таким кодом и в какой она игре.

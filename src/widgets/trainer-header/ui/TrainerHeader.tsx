@@ -209,7 +209,7 @@ export function TrainerHeader({
                 navigate(isGamesPage ? ROUTES.HOME : ROUTES.GAMES)
               }
               aria-current={isGamesPage ? "page" : undefined}
-              title="Цепочка слов и гонка печати"
+              title="Гонка, цепочка слов и падающие слова"
               className={cn(
                 "inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg text-[13px] font-bold sm:gap-1.5 sm:px-1.5 sm:text-sm transition-colors min-[1400px]:px-2.5",
                 isGamesPage

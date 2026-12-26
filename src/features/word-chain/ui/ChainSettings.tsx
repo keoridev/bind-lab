@@ -74,31 +74,44 @@ export function ChainSettings({ timeSec, onTime, category, onCategory }: ChainSe
         </div>
       </div>
 
-      <div className="flex flex-col gap-2" role="group" aria-label="Какие слова называем">
-        <span className="text-base font-semibold text-text-primary">Какие слова называем</span>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {CHAIN_CATEGORIES.map((cat) => {
-            const active = category === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onCategory(cat.id)}
-                className={cn(
-                  "flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors first:sm:col-span-2",
-                  active
-                    ? "border-accent bg-accent/10 text-text-primary"
-                    : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
-                )}
-              >
-                <span className="text-base font-bold">{cat.title}</span>
-                <span className="text-sm leading-snug text-text-muted">{cat.desc}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <CategoryPicker value={category} onChange={onCategory} />
     </>
+  );
+}
+
+/** Какие слова можно называть. */
+export function CategoryPicker({
+  value,
+  onChange,
+}: {
+  value: ChainCategory;
+  onChange: (category: ChainCategory) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2" role="group" aria-label="Какие слова называем">
+      <span className="text-base font-semibold text-text-primary">Какие слова называем</span>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {CHAIN_CATEGORIES.map((cat) => {
+          const active = value === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(cat.id)}
+              className={cn(
+                "flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors first:sm:col-span-2",
+                active
+                  ? "border-accent bg-accent/10 text-text-primary"
+                  : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
+              )}
+            >
+              <span className="text-base font-bold">{cat.title}</span>
+              <span className="text-sm leading-snug text-text-muted">{cat.desc}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

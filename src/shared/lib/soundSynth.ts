@@ -81,6 +81,52 @@ class SoundSynth {
     });
   }
 
+  private playNotes(notes: readonly [freq: number, at: number, length: number][], volume: number, type: OscillatorType): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    for (const [freq, at, length] of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + at;
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(volume, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + length);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + length + 0.02);
+    }
+  }
+
+  /** Фанфары: новая наклейка или победа в игре */
+  playFanfare(): void {
+    this.playNotes(
+      [
+        [523.25, 0, 0.14],
+        [659.25, 0.1, 0.14],
+        [783.99, 0.2, 0.14],
+        [1046.5, 0.3, 0.5],
+        [783.99, 0.3, 0.5],
+      ],
+      0.09,
+      "triangle"
+    );
+  }
+
+  /** Хлопок: слово поймано. Чем длиннее серия, тем выше звук */
+  playPop(combo = 0): void {
+    const base = 420 + Math.min(combo, 20) * 22;
+    this.playNotes([[base, 0, 0.09], [base * 1.5, 0.045, 0.1]], 0.08, "sine");
+  }
+
+  /** Тиканье последних секунд хода */
+  playTick(): void {
+    this.playNotes([[880, 0, 0.05]], 0.05, "square");
+  }
+
   /** Мягкий сигнал ошибки (например, при попытке открыть контекстное меню мышью) */
   playError(): void {
     const ctx = this.getContext();

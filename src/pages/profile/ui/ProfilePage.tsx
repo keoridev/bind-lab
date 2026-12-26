@@ -2,15 +2,7 @@ import { useMemo } from "react";
 import {
   ArrowLeft,
   Calendar,
-  Check,
-  FileText,
   Flame,
-  Gauge,
-  Keyboard,
-  LayoutGrid,
-  Sparkles,
-  Target,
-  Trophy,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -22,26 +14,14 @@ import {
   countMainCompleted,
 } from "@/entities/level";
 import {
-  computeAchievements,
   computeStreakStats,
   useSessionStore,
-  type AchievementIconKey,
 } from "@/entities/session";
 import { AdminLink, AuthSection } from "@/features/auth";
+import { StickerAlbum } from "@/features/stickers";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import { TrainerHeader } from "@/widgets/trainer-header";
-
-const ACHIEVEMENT_ICONS: Record<AchievementIconKey, typeof Trophy> = {
-  spark: Sparkles,
-  flame: Flame,
-  target: Target,
-  gauge: Gauge,
-  keyboard: Keyboard,
-  file: FileText,
-  windows: LayoutGrid,
-  trophy: Trophy,
-};
 
 export function ProfilePage() {
   const navigate = useNavigate();
@@ -57,25 +37,6 @@ export function ProfilePage() {
     [activityDates]
   );
 
-  const achievements = useMemo(
-    () =>
-      computeAchievements({
-        completedLevelIds,
-        bestStreak: streak.bestStreak,
-        maxCombo,
-        typingStats,
-        speedTestRecords,
-      }),
-    [
-      completedLevelIds,
-      streak.bestStreak,
-      maxCombo,
-      typingStats,
-      speedTestRecords,
-    ]
-  );
-
-  const unlockedCount = achievements.filter((a) => a.unlocked).length;
   const bestSpeedTestCpm = Object.values(speedTestRecords).reduce(
     (max, r) => Math.max(max, r.cpm),
     0
@@ -110,7 +71,7 @@ export function ProfilePage() {
               Профиль ученика
             </h1>
             <p className="mt-0.5 text-sm text-text-secondary">
-              Твоя серия занятий, прогресс по модулям, рекорды и достижения.
+              Твоя серия занятий, прогресс по модулям, рекорды и наклейки.
             </p>
           </div>
 
@@ -271,65 +232,7 @@ export function ProfilePage() {
           </div>
         </section>
 
-        {/* Достижения */}
-        <section className="rounded-xl border border-border-subtle bg-bg-card p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-text-muted">
-              Достижения
-            </span>
-            <span className="tabular-nums text-xs text-text-secondary">
-              Открыто {unlockedCount} из {achievements.length}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {achievements.map((item) => {
-              const Icon = ACHIEVEMENT_ICONS[item.icon];
-              return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    "flex items-start gap-3 rounded-lg border p-3 transition-colors",
-                    item.unlocked
-                      ? "border-success/40 bg-success/[0.06]"
-                      : "border-border-subtle bg-bg-elevated/70"
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
-                      item.unlocked
-                        ? "border-success/40 bg-success/15 text-success"
-                        : "border-border-subtle bg-bg-card text-text-muted"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-semibold text-text-primary">
-                        {item.title}
-                      </span>
-                      {item.unlocked ? (
-                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-success/15 px-1.5 py-0.5 text-[10px] font-semibold text-success">
-                          <Check className="h-2.5 w-2.5 stroke-[3]" />
-                          Получено
-                        </span>
-                      ) : (
-                        <span className="shrink-0 tabular-nums text-[10.5px] text-text-muted">
-                          {item.progressText}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-[11.5px] leading-snug text-text-secondary">
-                      {item.desc}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        <StickerAlbum />
       </main>
     </div>
   );

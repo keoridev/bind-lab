@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Clock, MessageSquareText, RefreshCw, Type } from "lucide-react";
 import {
-  type AchievementItem,
-  computeAchievements,
-  computeStreakStats,
   useSessionStore,
 } from "@/entities/session";
 import { cn, soundSynth } from "@/shared/lib";
@@ -105,7 +102,6 @@ interface RunSummaryData {
   worstDip: SpeedDipSummary | null;
   bottlenecks: CharBottleneck[];
   badges: SpeedRunBadge[];
-  unlockedProfileAchievements: AchievementItem[];
 }
 
 export function SpeedTestView() {
@@ -219,20 +215,8 @@ export function SpeedTestView() {
         elapsedMs: finalElapsedMs,
       });
 
-      // Снимок профиля ДО записи результата, чтобы поймать новые достижения профиля
-      const beforeState = useSessionStore.getState();
-      const prevBestCpm = beforeState.speedTestRecords[modeKey]?.cpm ?? null;
-      const beforeUnlockedIds = new Set(
-        computeAchievements({
-          completedLevelIds: beforeState.completedLevelIds,
-          bestStreak: computeStreakStats(beforeState.activityDates).bestStreak,
-          maxCombo: beforeState.maxCombo,
-          typingStats: beforeState.typingStats,
-          speedTestRecords: beforeState.speedTestRecords,
-        })
-          .filter((a) => a.unlocked)
-          .map((a) => a.id)
-      );
+      // Прошлый рекорд берём до записи результата
+      const prevBestCpm = useSessionStore.getState().speedTestRecords[modeKey]?.cpm ?? null;
 
       // Рекорд по-прежнему хранится в «букв/мин» и «слов/мин» (5 знаков = слово)
       const safeSec = Math.max(0.5, finalElapsedMs / 1000);
@@ -250,16 +234,6 @@ export function SpeedTestView() {
         recordTypingResult(stats.chars, mk, finalElapsedMs);
         soundSynth.playSuccess();
       }
-
-      // Проверяем, какие глобальные достижения профиля открылись прямо сейчас
-      const afterState = useSessionStore.getState();
-      const unlockedProfileAchievements = computeAchievements({
-        completedLevelIds: afterState.completedLevelIds,
-        bestStreak: computeStreakStats(afterState.activityDates).bestStreak,
-        maxCombo: afterState.maxCombo,
-        typingStats: afterState.typingStats,
-        speedTestRecords: afterState.speedTestRecords,
-      }).filter((a) => a.unlocked && !beforeUnlockedIds.has(a.id));
 
       // Аналитика графика темпа, просадок и проблемных клавиш
       const timeline = buildSpeedTimeline(keyEventsRef.current, finalElapsedMs);
@@ -285,7 +259,6 @@ export function SpeedTestView() {
         worstDip,
         bottlenecks,
         badges,
-        unlockedProfileAchievements,
       });
     },
     [modeKey, saveSpeedTestRecord, recordTypingResult]
@@ -632,7 +605,6 @@ export function SpeedTestView() {
             worstDip={summary.worstDip}
             bottlenecks={summary.bottlenecks}
             badges={summary.badges}
-            unlockedProfileAchievements={summary.unlockedProfileAchievements}
             onRetry={() => resetRun(lang, format, true)}
           />
         )

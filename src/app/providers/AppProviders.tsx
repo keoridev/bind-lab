@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
 import { SESSION_STORAGE_KEY, useSessionStore } from "@/entities/session";
+import { StickerParty } from "@/features/stickers";
 import { SystemKeyboardBridge } from "@/features/system-keyboard";
 import { NotFoundPage } from "@/pages/not-found";
 import { SandboxPage } from "@/pages/sandbox";
@@ -114,6 +115,7 @@ export function AppProviders() {
       <RouterProvider router={router} />
       {/* Настольная версия: системный перехват клавиш (в браузере ничего не делает) */}
       <SystemKeyboardBridge />
+      <StickerParty onOpenAlbum={() => void router.navigate(`${ROUTES.PROFILE}#stickers`)} />
       <Toaster
         theme={theme}
         position="bottom-right"

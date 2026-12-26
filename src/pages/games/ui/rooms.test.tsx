@@ -71,7 +71,7 @@ async function open(name: string, url: string): Promise<Computer> {
   };
 }
 
-const CREATE = { race: /Я веду урок/, chain: /Создать/ };
+const CREATE = { race: /Я веду урок/, chain: /Создать/, party: /Создать комнату/ };
 const START = "Начать гонку для всех";
 
 beforeEach(() => {
@@ -80,7 +80,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async () => new Response("[]", { headers: { "content-type": "application/json" } }));
   vi.stubEnv("VITE_SUPABASE_URL", "http://localhost:54321");
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "test");
-  Element.prototype.scrollIntoView = () => {};
+  // Как в новом Chrome: возвращает Promise, и эффект не должен отдать его React
+  Element.prototype.scrollIntoView = (() => Promise.resolve()) as never;
   sessionStorage.clear();
   // Клиенты Supabase всех «компьютеров» живут в одной вкладке: предупреждение об этом не нужно
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -98,7 +99,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe.each(["race", "chain"] as const)("комната игры %s", (game) => {
+describe.each(["race", "chain", "party"] as const)("комната игры %s", (game) => {
   it.each(["по коду", "по ссылке"])("вход %s: связь держится, если имя уже сохранено", async (how) => {
     const host = await open("Сова", `/games?game=${game}`);
     await host.click(CREATE[game]);
@@ -217,5 +218,79 @@ describe("итог цепочки", () => {
     await wait(1500);
     await skipAll([owl, back]);
     expectOneWinner([owl, back]);
+  });
+});
+
+describe("цепочка всем классом", () => {
+  const WORDS: Record<string, string[]> = JSON.parse(
+    '{"А":["арбуз","аист","ананас"],"К":["кот","книга","карта"]}'
+  );
+  async function classroom(names: string[]) {
+    const all: Computer[] = [];
+    for (const name of names) {
+      const url = all.length === 0 ? "/games?game=party" : `/games?game=party&room=${all[0].room()}`;
+      const c = await open(name, url);
+      if (all.length === 0) await c.click(CREATE.party);
+      all.push(c);
+      // У каждого компьютера своё место в комнате
+      if (all.length === 1) sessionStorage.clear();
+    }
+    await wait(1500);
+    return all;
+  }
+  const turnOf = (all: Computer[]) => all.findIndex((c) => c.text().includes("Твой ход!"));
+
+  it("слово игрока видят все, а время выбивает остальных до одного победителя", async () => {
+    const all = await classroom(["Сова", "Лиса", "Ёжик"]);
+    expect(all[1].text()).not.toContain("Начать игру");
+    await all[0].click("Начать игру (3)");
+    await wait(500);
+    const i = turnOf(all);
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(all.filter((c) => c.text().includes("Твой ход!"))).toHaveLength(1);
+
+    const { getDictionarySet } = await import("@/features/word-chain/model/dictionary");
+    const letter = all[i].text().match(/Слово на([А-Я])/)![1].toLowerCase();
+    const word = (WORDS[letter.toUpperCase()] ?? [...getDictionarySet("all")].filter((w) => w.startsWith(letter)))[0];
+    await all[i].fill(word, 'input[aria-label="Твоё слово"]');
+    await all[i].click("Ответить");
+    for (const c of all) expect(c.text().toLowerCase()).toContain(`уже назвали: 1${word}`);
+    expect(turnOf(all)).not.toBe(i);
+
+    await wait(40_000);
+    const won = all.filter((c) => c.text().includes("Победа! Ты последний герой"));
+    expect(won).toHaveLength(1);
+    const winner = ["Сова", "Лиса", "Ёжик"][all.indexOf(won[0])];
+    for (const c of all) if (c !== won[0]) expect(c.text()).toContain(`Побеждает ${winner}`);
+  });
+
+  it("ведущий ушёл посреди игры: игру ведёт следующий, и она доходит до конца", async () => {
+    const all = await classroom(["Сова", "Лиса", "Ёжик"]);
+    await all[0].click("Начать игру (3)");
+    await wait(500);
+    await all[0].close();
+    await wait(60_000);
+    const rest = all.slice(1);
+    expect(rest.filter((c) => c.text().includes("Победа!"))).toHaveLength(1);
+    expect(rest.filter((c) => c.text().includes("Побеждает"))).toHaveLength(1);
+    expect(rest.filter((c) => c.text().includes("Сыграть ещё раз"))).toHaveLength(1);
+  });
+});
+
+describe("гонка команд", () => {
+  it("все видят одни и те же команды", async () => {
+    const host = await open("Сова", "/games?game=race");
+    await host.click(CREATE.race);
+    sessionStorage.clear();
+    const guest = await open("Лиса", `/games?game=race&room=${host.room()}`);
+    await wait(1500);
+    await host.click("Две команды");
+    expect(host.text()).toContain("Снегири: 1");
+    expect(host.text()).toContain("Синицы: 1");
+    await host.click(new RegExp(START));
+    const teams = [host, guest].map((c) => c.text().match(/Твоя команда: (Снегири|Синицы)/)?.[1]);
+    expect(new Set(teams)).toEqual(new Set(["Снегири", "Синицы"]));
+    await wait(3000);
+    for (const c of [host, guest]) expect(c.text()).toContain("Скорость команды");
   });
 });

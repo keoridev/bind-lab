@@ -3,11 +3,14 @@ import { cn } from "@/shared/lib";
 import { avatarHue, avatarInitial } from "../model/avatar";
 import { WORD_PACKS, type WordPackId } from "../model/wordPacks";
 
-export function Avatar({ name, size = "md" }: { name: string; size?: "md" | "lg" }) {
+export function Avatar({ name, size = "md", px }: { name: string; size?: "md" | "lg"; /** Точный размер вместо обычного. */ px?: number }) {
   return (
     <span
       aria-hidden="true"
-      style={{ backgroundColor: `hsl(${avatarHue(name)} 60% 42%)` }}
+      style={{
+        backgroundColor: `hsl(${avatarHue(name)} 60% 42%)`,
+        ...(px ? { width: px, height: px, fontSize: px * 0.45 } : {}),
+      }}
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white",
         size === "lg" ? "h-10 w-10 text-base" : "h-8 w-8 text-sm",

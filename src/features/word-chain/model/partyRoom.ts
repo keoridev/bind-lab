@@ -1,0 +1,92 @@
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { roomChannelName, supabase } from "@/shared/api";
+import { type ChainVersion } from "./chainSync";
+import type { PartyState } from "./partyEngine";
+
+export interface PartyPeer {
+  id: string;
+  name: string;
+  joinedAt: number;
+  /** Создал комнату: пока на связи, ведёт игру. */
+  host: boolean;
+  /** Учитель, который только смотрит. */
+  spectator: boolean;
+}
+
+/** Состояние партии в пути: вместо времени начала хода — сколько он уже длится. */
+export type PartyWire = PartyState & { version: ChainVersion; elapsedMs: number };
+
+export interface PartyRoomHandlers {
+  onPresence: (peers: PartyPeer[]) => void;
+  onState: (wire: PartyWire) => void;
+  /** Слово от игрока ведущему. */
+  onWord: (playerId: string, word: string) => void;
+  onStatus: (connected: boolean, reason?: string) => void;
+}
+
+export interface PartyRoomConnection {
+  sendState: (wire: PartyWire) => void;
+  sendWord: (playerId: string, word: string) => void;
+  update: (self: PartyPeer) => void;
+  leave: () => void;
+}
+
+/** Комната цепочки всем классом. Слова проверяет и ходы считает один компьютер — ведущего. */
+export function joinPartyRoom(
+  code: string,
+  self: PartyPeer,
+  handlers: PartyRoomHandlers,
+): PartyRoomConnection | null {
+  if (!supabase) return null;
+  const client = supabase;
+  let me = self;
+  let left = false;
+  const channel: RealtimeChannel = client.channel(roomChannelName("party", code), {
+    config: { broadcast: { self: false }, presence: { key: self.id } },
+  });
+
+  const emitPresence = () => {
+    const peers = Object.values(channel.presenceState<PartyPeer>()).flatMap((entries) => {
+      const p = entries[0];
+      return p
+        ? [{ id: p.id, name: p.name, joinedAt: p.joinedAt ?? 0, host: Boolean(p.host), spectator: Boolean(p.spectator) }]
+        : [];
+    });
+    peers.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+    handlers.onPresence(peers);
+  };
+
+  channel
+    .on("presence", { event: "sync" }, emitPresence)
+    .on("broadcast", { event: "state" }, ({ payload }) => {
+      const wire = payload as Partial<PartyWire> | undefined;
+      if (wire?.version && Array.isArray(wire.players)) handlers.onState(wire as PartyWire);
+    })
+    .on("broadcast", { event: "word" }, ({ payload }) => {
+      const { id, word } = (payload ?? {}) as { id?: unknown; word?: unknown };
+      if (typeof id === "string" && typeof word === "string") handlers.onWord(id, word.slice(0, 60));
+    })
+    .subscribe(async (status, err) => {
+      if (left) return;
+      if (status === "SUBSCRIBED") {
+        handlers.onStatus(true);
+        await channel.track(me);
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        handlers.onStatus(false, err?.message ?? status);
+      }
+    });
+
+  const send = (event: string, payload: object) => void channel.send({ type: "broadcast", event, payload });
+  return {
+    sendState: (wire) => send("state", wire),
+    sendWord: (id, word) => send("word", { id, word }),
+    update: (next) => {
+      me = next;
+      void channel.track(me);
+    },
+    leave: () => {
+      left = true;
+      void client.removeChannel(channel);
+    },
+  };
+}
