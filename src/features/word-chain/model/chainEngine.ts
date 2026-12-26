@@ -2,7 +2,7 @@ import {
   type ChainCategory,
   findClosestSuggestion,
   getDictionarySet,
-  getNextChainLetter,
+  getNextChainLetters,
   isKnownWord,
   normalizeChainWord,
   PLAYABLE_LETTERS,
@@ -114,8 +114,10 @@ function ensurePlayableLetter(
 export function pickRandomStartingLetter(
   category: ChainCategory = "all"
 ): string {
-  const available = PLAYABLE_LETTERS.filter((l) =>
-    hasAvailableWordsForLetter(l, category, [])
+  const words = [...getDictionarySet(category)];
+  // С редкой буквы («Я» в странах) начинать неинтересно
+  const available = PLAYABLE_LETTERS.filter(
+    (l) => words.filter((w) => w.startsWith(l.toLowerCase())).length >= 3
   );
   const pool = available.length > 0 ? available : PLAYABLE_LETTERS;
   return pool[Math.floor(Math.random() * pool.length)];
@@ -240,15 +242,15 @@ export function expireChainTime(state: ChainGameState): ChainGameState {
   if (flaggedPlayer.wordsCount > otherPlayer.wordsCount) {
     winner = flaggedPlayer;
     loser = otherPlayer;
-    reason = `Время вышло! По количеству слов победил ${winner.name} (${winner.wordsCount} против ${loser.wordsCount}).`;
+    reason = `Время кончилось у игрока ${winner.name}, но слов больше: ${winner.wordsCount} против ${loser.wordsCount}.`;
   } else if (otherPlayer.wordsCount > flaggedPlayer.wordsCount) {
     winner = otherPlayer;
     loser = flaggedPlayer;
-    reason = `Время вышло! Больше слов написал ${winner.name} (${winner.wordsCount} против ${loser.wordsCount}).`;
+    reason = `Время кончилось у игрока ${loser.name}. Счёт по словам ${winner.wordsCount} : ${loser.wordsCount}.`;
   } else {
     winner = otherPlayer;
     loser = flaggedPlayer;
-    reason = `У игрока ${loser.name} закончилось время при равном счёте слов (${winner.wordsCount} : ${loser.wordsCount}).`;
+    reason = `Слов поровну, ${winner.wordsCount} : ${loser.wordsCount}, но время кончилось у игрока ${loser.name}.`;
   }
 
   return {
@@ -361,10 +363,10 @@ export function submitChainWord(
   const clean = normalizeChainWord(trimmed);
 
   // 1. Проверка раскладки и символов
-  if (!/^[а-я]+$/.test(clean)) {
+  if (!/^[а-я]+( [а-я]+)*$/.test(clean)) {
     return consumeAttemptOnError(
       state,
-      "Используй только русские буквы без пробелов и цифр (проверь раскладку RU).",
+      "Пиши только русскими буквами (проверь раскладку RU).",
       nowMs
     );
   }
@@ -430,12 +432,15 @@ export function submitChainWord(
   const updatedPlayers = setPlayerPair(activeIdx, updatedActive, opponent);
 
   const nextUsedWords = [...state.usedWords, clean];
-  const { letter: rawNextLetter, skippedEnding } = getNextChainLetter(clean);
-  const { letter: nextLetter, replaced } = ensurePlayableLetter(
-    rawNextLetter,
+  const { letters, skippedEnding } = getNextChainLetters(clean, state.category);
+  const rawNextLetter = letters[0];
+  // Все слова на букву названы — берём предыдущую букву этого же слова
+  const { letter: nextLetter } = ensurePlayableLetter(
+    letters.find((l) => hasAvailableWordsForLetter(l, state.category, nextUsedWords)) ?? rawNextLetter,
     state.category,
     nextUsedWords
   );
+  const replaced = nextLetter !== rawNextLetter;
 
   const entry: ChainHistoryEntry = {
     word: clean,
@@ -447,7 +452,7 @@ export function submitChainWord(
 
   let feedbackText = `Отлично, «${clean}»! Таймер остановлен — теперь ходит ${opponent.name} на букву «${nextLetter}».`;
   if (skippedEnding && !replaced) {
-    feedbackText = `Отлично, «${clean}»! На «${skippedEnding.toUpperCase()}» слов нет, поэтому ${opponent.name} ходит на «${nextLetter}».`;
+    feedbackText = `Отлично, «${clean}»! «${skippedEnding.toUpperCase()}» пропускаем, ${opponent.name} ходит на «${nextLetter}».`;
   } else if (replaced) {
     feedbackText = `Отлично, «${clean}»! Все слова на «${rawNextLetter}» уже названы — продолжаем на «${nextLetter}».`;
   }
@@ -506,7 +511,7 @@ export function skipChainTurn(
       finishReason: `У игрока ${activePlayer.name} закончились все ${MAX_HEARTS} сердечка на пропуск.`,
       lastFeedback: {
         kind: "skip",
-        text: `${activePlayer.name} пропустил слово и потратил последнее сердечко.`,
+        text: `${activePlayer.name}: пропуск хода, сердечек больше нет.`,
       },
     };
   }
@@ -526,7 +531,7 @@ export function skipChainTurn(
     turnStartedAtMs: nowMs,
     lastFeedback: {
       kind: "skip",
-      text: `${activePlayer.name} пропустил ход (−1 сердечко, осталось ${nextHearts}). Ходит ${opponent.name} на букву «${safeLetter}».`,
+      text: `${activePlayer.name}: пропуск хода (−1 сердечко, осталось ${nextHearts}). Ходит ${opponent.name} на букву «${safeLetter}».`,
     },
   };
 }

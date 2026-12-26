@@ -68,14 +68,25 @@ import {
   joinChainRoom,
 } from "../model/chainRealtime";
 import {
-  CHAIN_CATEGORIES,
   type ChainCategory,
   loadExtendedRussianDictionary,
   pickBotChainWord,
 } from "../model/dictionary";
+import {
+  type ChainVersion,
+  compareVersions,
+  NO_VERSION,
+  packChain,
+  readSeat,
+  unpackChain,
+  writeSeat,
+} from "../model/chainSync";
+import { readTimeChoice, saveTimeChoice } from "../model/chainTime";
+import { ChainSettings } from "./ChainSettings";
 
 const NICK_KEY_2 = "bindlab-chain-nick-2";
-const TIME_OPTIONS_SEC = [60, 90, 120] as const;
+/** Сколько ждём соперника, у которого вышло время, прежде чем закончить партию за него. */
+const TIMEOUT_GRACE_MS = 4000;
 
 function formatChessClock(ms: number): string {
   const clamped = Math.max(0, ms);
@@ -114,8 +125,10 @@ export function WordChainGame() {
       ? normalizeRoomCode(searchParams.get("room") ?? "")
       : "";
 
-  const [playerId] = useState<string>(() => createPlayerId());
-  const [joinedAt] = useState<number>(() => Date.now());
+  // Обновили страницу посреди партии — возвращаемся тем же игроком
+  const [seat] = useState(() => readSeat(initialRoomParam));
+  const [playerId] = useState<string>(() => seat?.id ?? createPlayerId());
+  const [joinedAt] = useState<number>(() => seat?.joinedAt ?? Date.now());
   const connRef = useRef<ChainRoomConnection | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const turnRef = useRef<HTMLDivElement>(null);
@@ -132,7 +145,7 @@ export function WordChainGame() {
     readStoredName(NICK_KEY_2, "Игрок 2"),
   );
   const [category, setCategory] = useState<ChainCategory>("all");
-  const [initialTimeSec, setInitialTimeSec] = useState<number>(90);
+  const [initialTimeSec, setInitialTimeSec] = useState<number>(readTimeChoice);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
   // Фоновая подгрузка полного словаря 137 000+ русских слов («оливье» и др.)
@@ -162,9 +175,12 @@ export function WordChainGame() {
   const [game, setGame] = useState<ChainGameState>(createLobbyChainState);
   const [draft, setDraft] = useState("");
   const gameRef = useRef(game);
-  useEffect(() => {
-    gameRef.current = game;
-  }, [game]);
+  const versionRef = useRef<ChainVersion>(NO_VERSION);
+  const showState = useCallback((next: ChainGameState, version: ChainVersion) => {
+    gameRef.current = next;
+    versionRef.current = version;
+    setGame(next);
+  }, []);
 
   const handleNameOneChange = (val: string) => {
     const clean = val.slice(0, 18);
@@ -188,9 +204,10 @@ export function WordChainGame() {
     setConnected(false);
     setRoomCode("");
     setPeers([]);
-    setGame(createLobbyChainState());
+    writeSeat(null);
+    showState(createLobbyChainState(), NO_VERSION);
     setSearchParams({ game: "chain" });
-  }, [setSearchParams]);
+  }, [setSearchParams, showState]);
 
   /** Проверяет имя, код и связь. Возвращает чистый код или null (с подсказкой ребёнку). */
   const validateJoin = useCallback(
@@ -222,7 +239,8 @@ export function WordChainGame() {
       connRef.current?.leave();
       setRoomCode(code);
       setInRoom(true);
-      setGame(createLobbyChainState());
+      writeSeat({ room: code, id: playerId, joinedAt });
+      showState(createLobbyChainState(), NO_VERSION);
       setSearchParams({ game: "chain", room: code });
 
       const selfPeer: ChainPresencePeer = {
@@ -239,20 +257,26 @@ export function WordChainGame() {
         },
         onPresence: (list) => {
           setPeers(list.length > 0 ? list : [selfPeer]);
-          // Друг переподключился во время партии — первый в комнате досылает ему текущую игру
-          const current = gameRef.current;
-          if (list[0]?.id === playerId && current.phase !== "lobby") {
-            connRef.current?.broadcastState(current);
+          // Друг переподключился во время партии — досылаем ему текущую игру
+          if (list.length > 1 && versionRef.current.rev > 0) {
+            connRef.current?.broadcastState(packChain(gameRef.current, versionRef.current));
           }
         },
-        onStateSync: (remoteState) => {
-          setGame(remoteState);
+        onStateSync: (wire) => {
+          const remote = unpackChain(wire);
+          const order = compareVersions(remote.version, versionRef.current);
+          if (order < 0) {
+            // У друга старое состояние: показываем ему верное
+            connRef.current?.broadcastState(packChain(gameRef.current, versionRef.current));
+          }
+          if (order <= 0) return;
+          showState(remote.state, remote.version);
           setDraft("");
         },
       });
       connRef.current = conn;
     },
-    [playerId, playerOneName, joinedAt, setSearchParams],
+    [playerId, playerOneName, joinedAt, setSearchParams, showState],
   );
 
   /**
@@ -302,11 +326,12 @@ export function WordChainGame() {
     }
     autoJoinedRef.current = true;
     const id = window.setTimeout(
-      () => void connectOnlineRoom(linkRoom),
+      // Своя комната после F5 может оказаться пустой, поэтому её не ищем
+      () => (seat ? openRoom(linkRoom) : void connectOnlineRoom(linkRoom)),
       0,
     );
     return () => window.clearTimeout(id);
-  }, [linkRoom, connectOnlineRoom]);
+  }, [linkRoom, seat, openRoom, connectOnlineRoom]);
 
   useEffect(() => {
     return () => {
@@ -336,13 +361,14 @@ export function WordChainGame() {
   }, [game.phase, game.activePlayerIndex]);
 
   const applyAndSyncState = useCallback(
-    (nextState: ChainGameState) => {
-      setGame(nextState);
-      if (mode === "online" && connRef.current) {
-        connRef.current.broadcastState(nextState);
+    (nextState: ChainGameState, forced = false) => {
+      const version = { rev: versionRef.current.rev + 1, by: playerId, forced };
+      showState(nextState, version);
+      if (mode === "online") {
+        connRef.current?.broadcastState(packChain(nextState, version));
       }
     },
-    [mode],
+    [mode, playerId, showState],
   );
 
   // Ход бота в режиме «Против бота»
@@ -359,16 +385,14 @@ export function WordChainGame() {
       );
       if (botWord) {
         soundSynth.playKeyClick();
-        const next = submitChainWord(game, botWord);
-        setGame(next);
+        applyAndSyncState(submitChainWord(game, botWord));
       } else {
-        const next = skipChainTurn(game);
-        setGame(next);
+        applyAndSyncState(skipChainTurn(game));
       }
     }, 850);
 
     return () => window.clearTimeout(timerId);
-  }, [game, mode]);
+  }, [game, mode, applyAndSyncState]);
 
   // Шахматные часы: тикают каждые 100 мс только у активного игрока
   useEffect(() => {
@@ -382,25 +406,24 @@ export function WordChainGame() {
       const active = cur.players[cur.activePlayerIndex];
       const remaining = active.timeLeftMs - (now - cur.turnStartedAtMs);
 
-      // В онлайне истечение фиксирует сам активный игрок, а через +1.2с — страховка от зависания
+      // Кто только смотрит, на партию не влияет
+      if (mode === "online" && !cur.players.some((p) => p.id === playerId)) return;
+
+      // В онлайне истечение фиксирует сам активный игрок. Соперник — только если тот пропал
       const shouldFinalize =
         mode !== "online"
           ? remaining <= 0
           : active.id === playerId
             ? remaining <= 0
-            : remaining <= -1200;
+            : remaining <= -TIMEOUT_GRACE_MS;
 
       if (shouldFinalize) {
         soundSynth.playError();
-        const expired = expireChainTime(cur);
-        setGame(expired);
-        if (mode === "online" && connRef.current) {
-          connRef.current.broadcastState(expired);
-        }
+        applyAndSyncState(expireChainTime(cur), mode === "online" && active.id !== playerId);
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [game.phase, mode, playerId]);
+  }, [game.phase, mode, playerId, applyAndSyncState]);
 
   const handleStartMatch = () => {
     // Буква выпадает сама, первый ход — по жребию: детям не нужно ничего настраивать
@@ -451,7 +474,7 @@ export function WordChainGame() {
         nowMs: startNow,
       });
       setDraft("");
-      setGame(next);
+      applyAndSyncState(next);
       return;
     }
 
@@ -468,7 +491,7 @@ export function WordChainGame() {
       nowMs: startNow,
     });
     setDraft("");
-    setGame(next);
+    applyAndSyncState(next);
   };
 
   const activePlayer = game.players[game.activePlayerIndex];
@@ -532,6 +555,23 @@ export function WordChainGame() {
       toast.info(`Код комнаты: ${roomCode}`);
     }
   };
+
+  /** Партию настраивает и начинает первый в комнате. */
+  const isStarter = peers.length < 2 || peers[0].id === playerId;
+  /** Третий и следующие в комнате только смотрят. */
+  const watching =
+    mode === "online" && game.phase !== "lobby" && !game.players.some((p) => p.id === playerId);
+  const settings = (
+    <ChainSettings
+      timeSec={initialTimeSec}
+      onTime={(sec) => {
+        setInitialTimeSec(sec);
+        saveTimeChoice(sec);
+      }}
+      category={category}
+      onCategory={setCategory}
+    />
+  );
 
   const winnerPlayer = game.players.find((p) => p.id === game.winnerId) ?? null;
 
@@ -740,60 +780,12 @@ export function WordChainGame() {
                 </ul>
               </div>
 
-              {/* Категория слов и банк времени перед стартом в онлайне */}
-              <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-text-secondary">
-                    Время каждому игроку
-                  </span>
-                  <div className="inline-flex gap-1 rounded-xl border border-border-subtle bg-bg-elevated p-1">
-                    {TIME_OPTIONS_SEC.map((sec) => (
-                      <button
-                        key={sec}
-                        type="button"
-                        onClick={() => setInitialTimeSec(sec)}
-                        className={cn(
-                          "cursor-pointer rounded-lg px-3 py-1 font-mono text-sm font-bold transition-colors",
-                          initialTimeSec === sec
-                            ? "bg-bg-card text-text-primary shadow-card"
-                            : "text-text-secondary hover:text-text-primary",
-                        )}
-                      >
-                        {sec} сек
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              {/* Настраивает тот, кто начинает игру */}
+              {isStarter && (
+                <div className="flex flex-col gap-5 border-t border-border-subtle pt-4">{settings}</div>
+              )}
 
-                <span className="text-sm font-semibold text-text-secondary">
-                  Категория слов
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {CHAIN_CATEGORIES.map((cat) => {
-                    const active = category === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setCategory(cat.id)}
-                        className={cn(
-                          "flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
-                          active
-                            ? "border-accent bg-accent/10 text-text-primary"
-                            : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
-                        )}
-                      >
-                        <span className="text-base font-bold">{cat.title}</span>
-                        <span className="text-sm leading-snug text-text-muted">
-                          {cat.desc}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {peers.length >= 2 && peers[0].id !== playerId ? (
+              {!isStarter ? (
                 <div
                   role="status"
                   className="rounded-xl border border-border-subtle bg-bg-elevated px-4 py-3 text-center text-sm text-text-secondary"
@@ -846,7 +838,7 @@ export function WordChainGame() {
                     placeholder={
                       mode === "online"
                         ? "Напиши, как тебя зовут"
-                        : "Например, Тимур"
+                        : "Например, Сова"
                     }
                     className={cn(
                       "h-12 w-full min-w-0 rounded-xl border bg-bg-elevated px-3.5 text-base text-text-primary focus:outline-none",
@@ -882,59 +874,8 @@ export function WordChainGame() {
                 )}
               </div>
 
-              {/* Время каждому игроку (шахматные часы) */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-text-secondary">
-                  Время каждому на всю игру
-                </span>
-                <div className="inline-flex gap-1 rounded-xl border border-border-subtle bg-bg-elevated p-1">
-                  {TIME_OPTIONS_SEC.map((sec) => (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => setInitialTimeSec(sec)}
-                      className={cn(
-                        "cursor-pointer rounded-lg px-3 py-1.5 font-mono text-sm font-bold transition-colors",
-                        initialTimeSec === sec
-                          ? "bg-bg-card text-text-primary shadow-card"
-                          : "text-text-secondary hover:text-text-primary",
-                      )}
-                    >
-                      {sec} сек
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Категория слов */}
-              <div className="flex flex-col gap-2">
-                <span className="text-sm font-semibold text-text-secondary">
-                  Категория слов
-                </span>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {CHAIN_CATEGORIES.map((cat) => {
-                    const active = category === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setCategory(cat.id)}
-                        className={cn(
-                          "flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
-                          active
-                            ? "border-accent bg-accent/10 text-text-primary"
-                            : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
-                        )}
-                      >
-                        <span className="text-base font-bold">{cat.title}</span>
-                        <span className="text-sm leading-snug text-text-muted">
-                          {cat.desc}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {/* В онлайне время и слова выбирают уже в комнате */}
+              {mode !== "online" && settings}
 
               {/* Действие: вход/создание комнаты или сразу старт */}
               {mode === "online" ? (
@@ -1012,8 +953,8 @@ export function WordChainGame() {
           )}
 
           <p className="text-center text-sm text-text-muted">
-            Буква выпадает сама. Слово на Ь, Ъ, Ы — берём букву перед ней (соль
-            → Л).
+            Буква выпадает сама. Слово на Ь, Ъ, Ы, Й — берём букву перед ней (соль
+            → Л). В странах и городах так же с Я: Япония → И.
           </p>
         </div>
       )}
@@ -1048,7 +989,7 @@ export function WordChainGame() {
                 )}
               >
                 {mode !== "local" && !myTurn
-                  ? "Подожди, пока он назовёт слово"
+                  ? "Подожди, скоро твоя очередь"
                   : "Назови слово на букву ниже"}
               </span>
               {game.history.length === 0 && (
@@ -1322,25 +1263,12 @@ export function WordChainGame() {
 
           {/* Экран завершения партии: победа или поражение + счёт по словам */}
           {game.phase === "finished" && (() => {
-            const didViewerWin =
-              mode !== "local" && game.winnerId === playerId;
-            const didViewerLose =
-              mode !== "local" && game.winnerId !== null && game.winnerId !== playerId;
-            const loserPlayer =
-              game.players.find((p) => p.id === game.loserId) ?? null;
-
-            const headline =
-              mode === "online"
-                ? didViewerWin
-                  ? "Победа! Друг проиграл"
-                  : "В этот раз не вышло"
-                : mode === "bot"
-                  ? didViewerWin
-                    ? "Победа! Бот проиграл"
-                    : "В этот раз не вышло"
-                  : `Победил ${winnerPlayer?.name ?? "Игрок"}${
-                      loserPlayer ? ` — ${loserPlayer.name} проиграл` : ""
-                    }!`;
+            const iPlay = mode !== "local" && game.players.some((p) => p.id === playerId);
+            const didViewerWin = iPlay && game.winnerId === playerId;
+            const didViewerLose = iPlay && !didViewerWin;
+            const headline = didViewerWin
+              ? "Победа!"
+              : `Побеждает ${winnerPlayer?.name ?? "соперник"}`;
 
             return (
               <div
@@ -1409,13 +1337,13 @@ export function WordChainGame() {
                       Сыграть ещё раз
                     </button>
                   )}
-                  <button
+                  {!watching && <button
                     type="button"
                     onClick={handleReturnToLobby}
                     className="cursor-pointer rounded-lg border border-border-subtle bg-bg-card px-5 py-2.5 text-base font-medium text-text-primary hover:bg-surface-hover"
                   >
                     В настройки
-                  </button>
+                  </button>}
                 </div>
               </div>
             );
@@ -1427,7 +1355,7 @@ export function WordChainGame() {
               <span className="text-base font-semibold text-text-primary">
                 Цепочка названных слов ({game.history.length})
               </span>
-              {game.phase === "playing" && (
+              {game.phase === "playing" && !watching && (
                 <button
                   type="button"
                   onClick={handleReturnToLobby}

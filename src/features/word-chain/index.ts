@@ -25,7 +25,7 @@ export {
   CHAIN_CATEGORIES,
   type ChainCategory,
   findClosestSuggestion,
-  getNextChainLetter,
+  getNextChainLetters,
   isKnownWord,
   loadExtendedRussianDictionary,
   normalizeChainWord,

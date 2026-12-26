@@ -1,6 +1,6 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { roomChannelName, supabase } from "@/shared/api";
-import type { ChainGameState } from "./chainEngine";
+import type { ChainWire } from "./chainSync";
 
 export interface ChainPresencePeer {
   id: string;
@@ -10,12 +10,12 @@ export interface ChainPresencePeer {
 
 export interface ChainRoomHandlers {
   onPresence: (peers: ChainPresencePeer[]) => void;
-  onStateSync: (state: ChainGameState) => void;
+  onStateSync: (wire: ChainWire) => void;
   onStatus: (connected: boolean, reason?: string) => void;
 }
 
 export interface ChainRoomConnection {
-  broadcastState: (state: ChainGameState) => void;
+  broadcastState: (wire: ChainWire) => void;
   updatePresenceName: (name: string) => void;
   leave: () => void;
 }
@@ -66,9 +66,9 @@ export function joinChainRoom(
     .on("presence", { event: "join" }, emitPresence)
     .on("presence", { event: "leave" }, emitPresence)
     .on("broadcast", { event: "chain_state" }, ({ payload }) => {
-      if (payload) {
-        handlers.onStateSync(payload as ChainGameState);
-      }
+      // Без номера хода состояние присылает только старая, необновлённая вкладка
+      const wire = payload as Partial<ChainWire> | undefined;
+      if (wire?.version) handlers.onStateSync(wire as ChainWire);
     })
     .subscribe(async (status, err) => {
       if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты

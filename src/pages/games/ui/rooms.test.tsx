@@ -165,3 +165,57 @@ describe("ведущий гонки", () => {
     for (const computer of [first, second]) expect(computer.text()).toContain("Печатай текст");
   });
 });
+
+describe("итог цепочки", () => {
+  async function match() {
+    const owl = await open("Сова", "/games?game=chain");
+    await owl.click(CREATE.chain);
+    const url = `/games?game=chain&room=${owl.room()}`;
+    const fox = await open("Лиса", url);
+    const seat = sessionStorage.getItem("bindlab-chain-seat")!;
+    await wait(1500);
+    return { owl, fox, url, seat };
+  }
+  /** Все по очереди пропускают ходы, пока партия не кончится. */
+  async function skipAll(players: Computer[]) {
+    for (let i = 0; i < 10; i++) {
+      for (const p of players) if (p.text().includes("Твой ход")) await p.click(/Пропустить/);
+    }
+  }
+  function expectOneWinner(players: Computer[]) {
+    const won = players.filter((p) => p.text().includes("Победа!"));
+    const lost = players.filter((p) => p.text().includes("Побеждает"));
+    expect([won.length, lost.length]).toEqual([1, 1]);
+    expect(lost[0].text()).toContain(`Побеждает ${won[0] === players[0] ? "Сова" : "Лиса"}`);
+  }
+
+  it("победитель видит победу, соперник видит его имя", async () => {
+    const { owl, fox } = await match();
+    await owl.click("Начать игру");
+    await skipAll([owl, fox]);
+    expectOneWinner([owl, fox]);
+  });
+
+  it("когда время вышло, итог у обоих одинаковый", async () => {
+    const { owl, fox } = await match();
+    await owl.click("Начать игру");
+    await wait(100_000);
+    expectOneWinner([owl, fox]);
+  });
+
+  it("после обновления страницы игрок остаётся в партии", async () => {
+    const { owl, fox, url, seat } = await match();
+    await owl.click("Начать игру");
+    await fox.close();
+    await wait(500);
+    sessionStorage.setItem("bindlab-chain-seat", seat);
+    const nav = vi
+      .spyOn(performance, "getEntriesByType")
+      .mockReturnValue([{ type: "reload" }] as unknown as PerformanceEntryList);
+    const back = await open("Лиса", url);
+    nav.mockRestore();
+    await wait(1500);
+    await skipAll([owl, back]);
+    expectOneWinner([owl, back]);
+  });
+});

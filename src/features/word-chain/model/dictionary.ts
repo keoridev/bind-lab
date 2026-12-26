@@ -1,4 +1,6 @@
-export type ChainCategory = "all" | "nouns" | "names" | "geo";
+import { CITIES, COUNTRIES } from "./countries";
+
+export type ChainCategory = "all" | "nouns" | "names" | "countries" | "geo";
 
 export interface ChainCategoryMeta {
   id: ChainCategory;
@@ -23,6 +25,11 @@ export const CHAIN_CATEGORIES: readonly ChainCategoryMeta[] = [
     desc: "Мужские и женские имена (Анна → Артем → Максим)",
   },
   {
+    id: "countries",
+    title: "Страны",
+    desc: "Только страны (Япония → Италия → Израиль)",
+  },
+  {
     id: "geo",
     title: "Города и страны",
     desc: "Известные города и страны мира",
@@ -38,32 +45,36 @@ export const PLAYABLE_LETTERS: readonly string[] = [
 
 const UNPLAYABLE_ENDINGS = new Set(["ь", "ъ", "ы", "й"]);
 
-/** Приводит слово к единому виду: нижний регистр, ё -> е, без пробелов по краям. */
+/** Приводит слово к единому виду: нижний регистр, ё -> е, дефис и лишние пробелы — в один пробел. */
 export function normalizeChainWord(raw: string): string {
-  return raw.trim().toLowerCase().replace(/ё/g, "е");
+  return raw.toLowerCase().replace(/ё/g, "е").replace(/[\s-]+/g, " ").trim();
+}
+
+/** В странах и городах пропускаем и «Я»: на неё почти ничего нет, кроме Японии и Ямайки. */
+function isSkippedEnding(letter: string, category: ChainCategory): boolean {
+  return (
+    UNPLAYABLE_ENDINGS.has(letter) ||
+    (letter === "я" && (category === "countries" || category === "geo"))
+  );
 }
 
 /**
- * Определяет следующую букву для соперника:
- * берёт последнюю букву слова, пропуская ь, ъ, ы, й.
+ * Буквы, на которые можно ходить дальше, от конца слова к началу: первая — основная,
+ * остальные пригодятся, если все слова на неё уже названы.
  */
-export function getNextChainLetter(word: string): {
-  letter: string;
-  skippedEnding: string | null;
-} {
-  const clean = normalizeChainWord(word);
-  let skipped: string | null = null;
-  for (let i = clean.length - 1; i >= 0; i -= 1) {
-    const ch = clean[i];
-    if (UNPLAYABLE_ENDINGS.has(ch)) {
-      if (!skipped) skipped = ch;
-      continue;
-    }
-    if (/[а-я]/.test(ch)) {
-      return { letter: ch.toUpperCase(), skippedEnding: skipped };
-    }
-  }
-  return { letter: "А", skippedEnding: null };
+export function getNextChainLetters(
+  word: string,
+  category: ChainCategory
+): { letters: string[]; skippedEnding: string | null } {
+  const chars = [...normalizeChainWord(word)].filter((ch) => /[а-я]/.test(ch)).reverse();
+  const letters = [
+    ...new Set(chars.filter((ch) => !isSkippedEnding(ch, category)).map((ch) => ch.toUpperCase())),
+  ];
+  const last = chars[0];
+  return {
+    letters: letters.length > 0 ? letters : ["А"],
+    skippedEnding: last && isSkippedEnding(last, category) ? last : null,
+  };
 }
 
 const COMMON_NOUNS: readonly string[] = [
@@ -242,38 +253,12 @@ const NAMES_LIST: readonly string[] = [
   "яков", "ян", "яна", "ярослав",
 ];
 
-const GEO_LIST: readonly string[] = [
-  "австралия", "австрия", "алматы", "амстердам", "англия", "анкара", "аргентина", "армения", "астана", "афины",
-  "баку", "бангкок", "барселона", "беларусь", "бельгия", "берлин", "бишкек", "болгария", "бразилия", "брест", "брюссель", "будапешт",
-  "варшава", "вена", "венеция", "вьетнам", "владивосток", "волгоград", "воронеж",
-  "гамбург", "германия", "греция", "грузия",
-  "дания", "дели", "дубай", "дублин", "душанбе",
-  "египет", "екатеринбург", "ереван",
-  "женева", "житомир",
-  "загреб", "замбия",
-  "израиль", "индия", "индонезия", "иордания", "иран", "иркутск", "ирландия", "исландия", "испания", "италия",
-  "казань", "казахстан", "каир", "калининград", "канада", "караганда", "киев", "кипр", "китай", "колумбия", "корея", "краснодар", "красноярск", "куба",
-  "латвия", "лиссабон", "литва", "лондон", "лион",
-  "мадрид", "малайзия", "мальта", "марокко", "мексика", "милан", "минск", "монако", "монголия", "москва", "мурманск", "мюнхен",
-  "неаполь", "непал", "нидерланды", "новосибирск", "норвегия",
-  "одесса", "омск", "осака", "осло", "оттава",
-  "пакистан", "панама", "париж", "пекин", "пермь", "перу", "польша", "португалия", "прага",
-  "рига", "рим", "россия", "ростов", "румыния",
-  "самара", "самарканд", "саратов", "сербия", "сеул", "сингапур", "сирия", "словакия", "сочи", "стамбул",
-  "таиланд", "таллин", "ташкент", "тбилиси", "тегеран", "токио", "томск", "торонто", "тула", "тунис", "турция", "тюмень",
-  "узбекистан", "украина", "уругвай", "уфа",
-  "финляндия", "флоренция", "франция",
-  "хабаровск", "хельсинки", "хорватия",
-  "цюрих",
-  "челябинск", "черногория", "чехия", "чили", "чита",
-  "шарjah", "шанхай", "швейцария", "швеция", "шотландия", "шымкент",
-  "эквадор", "эстония", "эфиопия",
-  "якутск", "ямайка", "япония", "ярославль",
-].filter((w) => /^[а-я]+$/.test(w));
+const GEO_LIST: readonly string[] = [...COUNTRIES, ...CITIES];
 
 const CORE_SETS_BY_CATEGORY: Record<ChainCategory, Set<string>> = {
   nouns: new Set(COMMON_NOUNS.map(normalizeChainWord)),
   names: new Set(NAMES_LIST.map(normalizeChainWord)),
+  countries: new Set(COUNTRIES.map(normalizeChainWord)),
   geo: new Set(GEO_LIST.map(normalizeChainWord)),
   all: new Set(
     [...COMMON_NOUNS, ...NAMES_LIST, ...GEO_LIST].map(normalizeChainWord)
@@ -283,6 +268,7 @@ const CORE_SETS_BY_CATEGORY: Record<ChainCategory, Set<string>> = {
 const SETS_BY_CATEGORY: Record<ChainCategory, Set<string>> = {
   nouns: new Set(CORE_SETS_BY_CATEGORY.nouns),
   names: new Set(CORE_SETS_BY_CATEGORY.names),
+  countries: new Set(CORE_SETS_BY_CATEGORY.countries),
   geo: new Set(CORE_SETS_BY_CATEGORY.geo),
   all: new Set(CORE_SETS_BY_CATEGORY.all),
 };
