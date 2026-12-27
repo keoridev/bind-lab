@@ -33,12 +33,12 @@ describe("наклейки", () => {
   it("даются за урок, серию дней, скорость и игры", () => {
     expect(ids({ completedLevelIds: ["typ_space"], maxCombo: 1 })).toEqual(["first_step", "clean_1"]);
     // 1–3 марта 2026: воскресенье, понедельник, вторник
-    expect(ids({ activityDates: ["2026-03-01", "2026-03-02", "2026-03-03"] })).toEqual(["streak_3", "day_weekend", "days_2"]);
+    expect(ids({ activityDates: ["2026-03-01", "2026-03-02", "2026-03-03"] })).toEqual(["streak_3", "day_weekend", "days_2", "meme_medved"]);
     expect(ids({ activityDates: ["2026-12-31"] })).toEqual(["new_year"]);
     // Быстрый урок из одного слова не в счёт, только проверка скорости
     expect(ids({ typingStats: { ...base.typingStats, bestCpm: 400 } })).toEqual([]);
     const record = { wpm: 32, cpm: 160, cps: 2.7, accuracy: 98 };
-    expect(ids({ speedTestRecords: { words: record } })).toEqual(["speed_50", "speed_100", "speed_150", "meme_stonks"]);
+    expect(ids({ speedTestRecords: { words: record } })).toEqual(["speed_50", "speed_100", "speed_150", "meme_chipmunk", "meme_stonks"]);
     expect(ids({ gameStats: { ...EMPTY_GAME_STATS, raceFinishes: 1, raceWins: 1 } })).toEqual(["race_finish", "race_win"]);
   });
 
@@ -55,7 +55,7 @@ describe("наклейки", () => {
   });
 
   it("мемы, тайник и раскраски", () => {
-    expect(ids({ typingStats: { ...base.typingStats, totalErrors: 25 } })).toEqual(["meme_frog_sad"]);
+    expect(ids({ typingStats: { ...base.typingStats, totalErrors: 25 } })).toEqual(["meme_frog_sad", "meme_not_stonks"]);
     expect(ids({ levelRecords: { typ_space: 2500 } })).toEqual(["meme_blink"]);
     expect(ids({ levelRecords: { typ_space: 130_000 } })).toEqual(["meme_sloth"]);
     expect(ids({ secrets: ["secret_goose"] })).toEqual(["secret_goose"]);
@@ -64,13 +64,14 @@ describe("наклейки", () => {
     expect(ids({ artbook: { frog: { ...page, done: true } } })).toEqual(["art_first", "art_page"]);
   });
 
-  it("наклейки за коллекцию не открывают друг друга, а 14 раскрасок хватает на «Павлина»", () => {
+  it("наклейки за коллекцию не открывают друг друга, а раскрасок хватает на «Павлина»", () => {
     const plain = computeStickers(base).filter((s) => !/^collector|frog_gold/.test(s.id)).map((s) => s.id);
     const got = (n: number) => ids({ seenStickers: plain.slice(0, n) });
     expect(got(19)).toEqual([]);
     expect(got(20)).toEqual(["collector"]);
     expect(got(59)).toEqual(["collector", "collector_50"]);
     expect(got(100).sort()).toEqual(["collector", "collector_100", "collector_50", "meme_frog_gold"]);
+    expect(got(150)).toContain("collector_150");
     expect(computeStickers(base).find((s) => s.id === "art_all")?.goal).toBe(coloringPages.length);
   });
 

@@ -16,7 +16,17 @@ const codes = (word: string) => [...word].map((ch) => CODES[RU.indexOf(ch)]).joi
 const UP = "ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight";
 
 /** Слова узнаём по клавишам, поэтому раскладка не важна. */
-const SECRETS: ReadonlyMap<string, string> = new Map([
+export const SECRETS: ReadonlyMap<string, string> = new Map([
+  ["Digit6 Digit7", "secret_67"],
+  [codes("черемша"), "secret_cheremsha"],
+  [codes("тралалело"), "secret_shark"],
+  [codes("тралала"), "secret_shark"],
+  [codes("бобр"), "secret_beaver"],
+  [codes("бобер"), "secret_beaver"],
+  [codes("бобёр"), "secret_beaver"],
+  [codes("краб"), "secret_crab"],
+  [codes("котики"), "secret_cats"],
+  [codes("матрица"), "secret_matrix"],
   [codes("мяу"), "secret_meow"],
   [codes("ква"), "secret_ribbit"],
   [codes("гусь"), "secret_goose"],
@@ -40,7 +50,9 @@ export function createSecretMatcher(onFound: (id: string) => void) {
       window.clearTimeout(timer);
       if (now - last > 1500) word = [];
       last = now;
-      if (!CODES.includes(code) && !code.startsWith("Arrow")) {
+      // Цифры справа на клавиатуре те же самые
+      code = code.replace(/^Numpad(?=\d$)/, "Digit");
+      if (!CODES.includes(code) && !/^(Arrow|Digit)/.test(code)) {
         word = [];
         return;
       }

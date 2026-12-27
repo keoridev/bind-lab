@@ -3,7 +3,7 @@ import { artCounts } from "./artbook";
 import type { SessionState } from "./store";
 import { computeStreakStats } from "./streak";
 
-export type StickerPage = "lessons" | "streak" | "speed" | "games" | "memes" | "art" | "secret";
+export type StickerPage = "lessons" | "streak" | "speed" | "games" | "memes" | "refs" | "art" | "secret";
 export type StickerRank = "common" | "rare" | "legend";
 
 export interface Sticker {
@@ -24,6 +24,7 @@ export const STICKER_PAGES: readonly { id: StickerPage; title: string }[] = [
   { id: "speed", title: "Скорость" },
   { id: "games", title: "Игры" },
   { id: "memes", title: "Мемы" },
+  { id: "refs", title: "Отсылки" },
   { id: "art", title: "Творчество" },
   { id: "secret", title: "Тайник" },
 ];
@@ -53,9 +54,10 @@ const COLLECTORS: readonly [id: string, after: string, rank: StickerRank, title:
   ["collector", "all_course", "legend", "Коллекционер", 20],
   ["collector_50", "collector", "legend", "Полный сундук", 50],
   ["collector_100", "collector_50", "legend", "Жар-птица", 100],
+  ["collector_150", "collector_100", "legend", "Сундук сокровищ", 150],
   ["meme_frog_gold", "meme_frog_cool", "legend", "Редчайший лягух", 60],
 ];
-const ART_PAGES_TOTAL = 14;
+const ART_PAGES_TOTAL = 18;
 
 /** Занятие в новогодние дни: с 20 декабря по 10 января. */
 function isNewYearDate(date: string): boolean {
@@ -67,6 +69,7 @@ function pageOf(id: string): StickerPage {
   if (/^(streak|day|new_year)/.test(id)) return "streak";
   if (/^(speed|chars)/.test(id)) return "speed";
   if (id.startsWith("meme")) return "memes";
+  if (id.startsWith("ref")) return "refs";
   if (id.startsWith("art")) return "art";
   if (id.startsWith("secret")) return "secret";
   if (/^(race|team|chain|class|fall)/.test(id)) return "games";
@@ -93,6 +96,12 @@ export function computeStickers(s: StickerSource): Sticker[] {
   const fixed = part(LEVELS_BY_TOPIC.fixcode)[0];
   const notepad = part(LEVELS_BY_TOPIC.notepad);
   const mouse = part(LEVELS_BY_TOPIC.mouse);
+  const touchpad = part(LEVELS_BY_TOPIC.touchpad);
+  const letters = part(keys)[0];
+  const errors = s.typingStats.totalErrors;
+  const minutes = s.typingStats.totalTimeMs / 60_000;
+  const wins = g.raceWins + g.teamWins + g.chainWins + g.classWins;
+  const passed = (id: string) => (done.has(id) ? 1 : 0);
   const days = s.activityDates.length;
   const onDays = (test: (monthDay: string, date: Date) => boolean) =>
     s.activityDates.filter((d) => test(d.slice(5), new Date(`${d}T12:00:00`))).length;
@@ -208,9 +217,39 @@ export function computeStickers(s: StickerSource): Sticker[] {
     ["meme_cookie", "common", "Принять печеньки", "Приходи 4 разных дня", days, 4],
     ["meme_gg", "common", "ГГ ВП", "Допечатай 5 гонок", g.raceFinishes, 5],
     ["meme_teapot", "common", "Ошибка 418: я чайник", "Почини код в 2 заданиях", fixed, 2],
-    ["meme_floppy", "common", "Кнопка «Сохранить» в 3D", "Пройди урок «Сохранить работу»", done.has("np16") ? 1 : 0, 1],
+    ["meme_floppy", "common", "Кнопка «Сохранить» в 3D", "Пройди урок «Сохранить работу»", passed("np16"), 1],
     ["meme_duck", "common", "Уточка программиста", "Почини код в 3 заданиях. Не выходит? Расскажи утке", fixed, 3],
     ["meme_sloth", "common", "Мне некуда спешить", "Пройди урок за 2 минуты или дольше", records.some((ms) => ms >= 120_000) ? 1 : 0, 1],
+    ["meme_not_stonks", "common", "Не стонкс", "Ошибись 10 раз. Дальше только вверх", errors, 10],
+    ["meme_facepalm", "common", "Рука-лицо", "Пройди урок, в котором было 5 ошибок", hardest, 5],
+    ["meme_medved", "common", "Превед!", "Приходи 3 разных дня", days, 3],
+    ["meme_dust", "common", "Пухосос", "Пройди 4 урока подряд без ошибок. Чистота!", s.maxCombo, 4],
+    ["meme_box", "common", "Влез, значит моё", "Пройди 5 уроков «Блокнота»", notepad[0], 5],
+    ["meme_liquid", "common", "Кот жидкий", "Пройди 3 урока «Тачпада»", touchpad[0], 3],
+    ["meme_coffee", "common", "Кофе-балерина", "Пройди 3 урока слепой печати", touch[0], 3],
+    ["meme_shark", "common", "Акула в кроссовках", "Допечатай 3 гонки", g.raceFinishes, 3],
+    ["meme_crocoplane", "common", "Крокодилолёт", "Победи в 2 гонках", g.raceWins, 2],
+    ["meme_elecactus", "common", "Слонокактус", "Поймай 25 слов за одну игру", g.fallBestWords, 25],
+    ["meme_cheremsha", "common", "Черемша", "Приходи 7 разных дней. Тихо, не спеша", days, 7],
+    ["meme_sobachka", "common", "Вот такие дела, собачка", "Проведи за печатью 10 минут", minutes, 10],
+    ["meme_why", "common", "Можно, а зачем?", "Поставь рекорд времени на 5 уровнях", records.length, 5],
+    ["meme_kolobok", "common", "Колобок", "Пройди 12 уроков. От дедушки ушёл, от уроков не уйдёт", lessons, 12],
+    ["meme_backrooms", "common", "Бекрумс", "Пройди 25 уроков. А двери всё не кончаются", lessons, 25],
+    ["meme_shlep", "common", "Гусь-хулиган", "Пройди 8 уроков. Он украл звонок, перемены не будет", lessons, 8],
+    ["meme_dropped", "common", "Мы там всё уронили", "Поймай 20 слов за одну игру. Остальное уронили коты", g.fallBestWords, 20],
+    ["meme_longcat", "common", "Длиннокот", "Напечатай 4000 букв. Он до-о-олгий", chars, 4000],
+    ["meme_rainbow_cat", "common", "Радужный кот", "Занимайся 4 дня подряд", bestStreak, 4],
+    ["meme_banana_cat", "common", "Бананакот", "Ошибись 50 раз. Он всё понимает", errors, 50],
+    ["meme_table", "common", "Кот и салат", "Назови 10 слов в цепочке", g.chainWords, 10],
+    ["meme_happy_cat", "common", "Хэппи-хэппи-хэппи", "Пройди 7 уроков подряд без ошибок", s.maxCombo, 7],
+    ["meme_chipmunk", "common", "Драматичный бурундук", "Закончи «Проверить скорость». Ту-ду-дум!", tests.length, 1],
+    ["meme_pigeon", "common", "Это голубь?", "Проверь скорость в 2 разных режимах", tests.length, 2],
+    ["meme_nerd", "common", "Вообще-то…", "Назови 25 слов в цепочке", g.chainWords, 25],
+    ["meme_turn", "common", "Вот это поворот!", "Победи в цепочке 2 раза", g.chainWins, 2],
+    ["meme_dumpling", "common", "Пельмень", "Пройди 18 уроков. Пельмень тобой гордится", lessons, 18],
+    ["meme_frog_tea", "common", "Лягух и чай", "Позанимайся в 2 выходных дня", weekends, 2],
+    ["meme_frog_wheel", "common", "О, вот и он!", "Допечатай 7 гонок. Лягух уже едет", g.raceFinishes, 7],
+    ["meme_parrot", "common", "Попугай на вечеринке", "Победи в играх 5 раз", wins, 5],
     ["meme_blink", "rare", "Не моргай", "Пройди урок за 3 секунды", records.some((ms) => ms > 0 && ms <= 3000) ? 1 : 0, 1],
     ["meme_piano", "common", "Кот-пианист", "Напечатай 3000 букв", chars, 3000],
     ["meme_capybara", "rare", "Капибара на чилле", "Позанимайся в 3 выходных дня", weekends, 3],
@@ -219,11 +258,54 @@ export function computeStickers(s: StickerSource): Sticker[] {
     ["meme_fine", "rare", "Всё нормально", "Пройди урок, в котором было 20 ошибок", hardest, 20],
     ["meme_works", "rare", "У меня всё работает", "Почини код в 7 заданиях", fixed, 7],
     ["meme_brain", "rare", "Галактический мозг", "Пройди 10 уроков слепой печати", touch[0], 10],
-    ["meme_potato", "rare", "Компьютер-картошка", "Печатай 30 минут", s.typingStats.totalTimeMs / 60_000, 30],
+    ["meme_potato", "rare", "Компьютер-картошка", "Проведи за печатью 30 минут", minutes, 30],
     ["meme_diamond", "rare", "Алмазы!", "Напечатай 15 000 букв", chars, 15_000],
     ["meme_rick", "rare", "Никогда не сдаюсь", "Пройди урок, в котором было 30 ошибок", hardest, 30],
     ["meme_clown", "rare", "Это не шутка", "Позанимайся 1 апреля", onDays((md) => md === "04-01"), 1],
+    ["meme_beaver", "rare", "Бобёр!", "Пройди 40 уроков. Трудишься, как он", lessons, 40],
+    ["meme_penguin", "rare", "Пингвин идёт в горы", "Пройди урок, в котором было 15 ошибок", hardest, 15],
+    ["meme_hamster_sad", "rare", "Грустный хомяк", "Ошибись 100 раз. Скрипка уже играет", errors, 100],
+    ["meme_frog_rage", "rare", "Злой лягух", "Ошибись 300 раз. Выдохни", errors, 300],
+    ["meme_frog_many", "rare", "Лягухи всех цветов", "Возьми 7 красок для одного рисунка", art.colors, 7],
+    ["meme_floppa", "rare", "Большой Шлёпа", "Поймай 40 слов за одну игру", g.fallBestWords, 40],
+    ["meme_crab", "rare", "Крабы танцуют", "Победи в играх 10 раз", wins, 10],
+    ["meme_aura", "rare", "Плюс тысяча ауры", "Пройди 12 уроков подряд без ошибок", s.maxCombo, 12],
+    ["meme_skeleton", "rare", "Всё ещё жду", "Приходи 15 разных дней", days, 15],
     ["meme_frog_cool", "legend", "Чёткий лягух", "Пройди 20 уроков подряд без ошибок", s.maxCombo, 20],
+
+    ["ref_hello", "common", "Привет, мир!", "Напечатай 500 букв", chars, 500],
+    ["ref_buttons", "common", "Две кнопки", "Пройди 2 урока «Мыши». Какую нажать?", mouse[0], 2],
+    ["ref_copy", "common", "Ctrl + C, Ctrl + V", "Пройди урок «Копирование из источника»", passed("np3"), 1],
+    ["ref_undo", "common", "Вот бы так в жизни", "Пройди урок про Ctrl + Z", passed("np5"), 1],
+    ["ref_owl", "common", "Письмо с совой", "Пройди 3 урока «Блокнота»", notepad[0], 3],
+    ["ref_waka", "common", "Вака-вака", "Поймай 5 слов подряд без ошибок", g.fallBestCombo, 5],
+    ["ref_sus", "common", "Кто-то тут предатель", "Назови 5 слов в цепочке", g.chainWords, 5],
+    ["ref_anykey", "common", "Где кнопка «Любая»?", "Пройди 5 уроков на клавиши", letters, 5],
+    ["ref_caps", "common", "ПОЧЕМУ ТЫ КРИЧИШЬ", "Пройди 10 уроков на клавиши", letters, 10],
+    ["ref_feature", "common", "Это не баг, это фича", "Почини код в 4 заданиях", fixed, 4],
+    ["ref_reboot", "common", "Выключи и включи", "Почини код в 6 заданиях", fixed, 6],
+    ["ref_typing", "common", "Кто-то печатает…", "Напечатай 2500 букв", chars, 2500],
+    ["ref_bsod", "common", "Синий экран", "Пройди 8 уроков «Блокнота»", notepad[0], 8],
+    ["ref_wizard", "common", "Ты не пройдёшь!", "Пройди урок, в котором было 8 ошибок", hardest, 8],
+    ["ref_cake", "common", "Торт — это ложь", "Пройди 15 уроков. Торт обещали", lessons, 15],
+    ["ref_dig", "common", "Не копай под себя", "Пройди 22 урока", lessons, 22],
+    ["ref_gems", "common", "Три в ряд", "Поймай 35 слов за одну игру", g.fallBestWords, 35],
+    ["ref_blocks", "common", "Где длинная палка?", "Набери 2000 очков в падающих словах", g.fallBestScore, 2000],
+    ["ref_snake", "common", "Змейка на кнопочном", "Назови 35 слов в цепочке", g.chainWords, 35],
+    ["ref_ufo", "common", "Истина где-то рядом", "Победи в цепочке 3 раза", g.chainWins, 3],
+    ["ref_fog", "common", "Ёжик заблудился", "Приходи 12 разных дней", days, 12],
+    ["ref_cat_keys", "rare", "ывапролдж", "Напечатай 7000 букв. Кот помогал", chars, 7000],
+    ["ref_castle", "rare", "Принцесса в другом замке", "Пройди 35 уроков", lessons, 35],
+    ["ref_42", "rare", "Ответ на всё", "Пройди 42 урока", lessons, 42],
+    ["ref_semicolon", "rare", "Потерянная точка с запятой", "Почини код в 9 заданиях", fixed, 9],
+    ["ref_robot", "rare", "Я не робот", "Почини код в 13 заданиях", fixed, 13],
+    ["ref_fin", "rare", "Ту-дум… ту-дум…", "Допечатай 15 гонок. Она всё ближе", g.raceFinishes, 15],
+    ["ref_fast_hedgehog", "rare", "Быстрый ёжик", "Набери 180 букв в минуту в «Проверить скорость»", cpm, 180],
+    ["ref_houston", "rare", "Хьюстон, у нас проблемы", "Пройди урок, в котором было 25 ошибок", hardest, 25],
+    ["ref_battery", "rare", "Остался 1 %", "Проведи за печатью 60 минут", minutes, 60],
+    ["ref_printer", "rare", "Принтер чует страх", "Пройди 20 уроков «Блокнота»", notepad[0], 20],
+    ["ref_tree", "rare", "Просто дерево", "Приходи 25 разных дней", days, 25],
+    ["ref_ring", "legend", "Моя прелесть", "Пройди 18 уроков подряд без ошибок", s.maxCombo, 18],
 
     ["art_first", "common", "Первый мазок", "Закрась что-нибудь в раскраске", art.started, 1],
     ["art_stick", "common", "Приклеено!", "Приклей 5 наклеек на рисунки", art.placed, 5],
@@ -242,6 +324,13 @@ export function computeStickers(s: StickerSource): Sticker[] {
     ["secret_tickle", "common", "Щекотно!", "Кто живёт в углу урока и боится щекотки?", secret("secret_tickle"), 1],
     ["secret_night", "common", "Свет, тьма, свет", "Поиграй с выключателем темы", secret("secret_night"), 1],
     ["secret_404", "rare", "Потеряшка", "Зайди туда, где страницы нет", secret("secret_404"), 1],
+    ["secret_67", "rare", "Сикс-севен", "Две цифры, от которых устали все учителя", secret("secret_67"), 1],
+    ["secret_cheremsha", "common", "Для здоровья малыша", "Тихо, не спеша… Напиши, что дальше", secret("secret_cheremsha"), 1],
+    ["secret_shark", "rare", "Кроссовки для акулы", "Что поёт акула в кроссовках?", secret("secret_shark"), 1],
+    ["secret_beaver", "common", "Кто грыз бревно?", "Напиши, кто строит плотину", secret("secret_beaver"), 1],
+    ["secret_crab", "common", "Бочком-бочком", "Напиши, кто ходит боком", secret("secret_crab"), 1],
+    ["secret_cats", "rare", "Дождь из котиков", "Хочешь котиков? Так и напиши", secret("secret_cats"), 1],
+    ["secret_matrix", "legend", "Белый кролик", "Красная или синяя? Напиши название этого фильма", secret("secret_matrix"), 1],
     ["secret_konami", "legend", "Чит-код", "Вверх, вверх, вниз, вниз. Дальше влево и вправо, два раза", secret("secret_konami"), 1],
   ];
 

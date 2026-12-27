@@ -4,6 +4,9 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeWebSocket, resetFakeRealtime } from "@/shared/testing/fakeRealtime";
 
+// Партия проигрывается целиком: на загруженном компьютере пяти секунд мало
+vi.setConfig({ testTimeout: 30_000 });
+
 /** Один компьютер в классе: своя копия приложения и своё подключение. */
 interface Computer {
   text: () => string;

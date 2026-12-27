@@ -91,7 +91,7 @@ describe("режим «Школьник» у маскота", () => {
   };
   it("реплики спокойнее детских", () => {
     expect(resolveMascotState(base).phrase).toBe("Погнали! Покажи, что умеешь.");
-    expect(resolveMascotState({ ...base, statusKind: "error" }).phrase).toMatch(/Не страшно|Почти/);
+    expect(resolveMascotState({ ...base, statusKind: "error" }).phrase).toMatch(/Не страшно|Почти|Не стонкс|Это не баг/);
     expect(resolveMascotState({ ...base, statusKind: "success" }).phrase).not.toMatch(/Ура|супер/);
   });
 });

@@ -1,5 +1,6 @@
+import { readdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSecretMatcher, PAUSE_MS } from "./secretWords";
+import { createSecretMatcher, PAUSE_MS, SECRETS } from "./secretWords";
 
 const GOOSE = ["KeyU", "KeyE", "KeyC", "KeyM"];
 const KVA = ["KeyR", "KeyD", "KeyF"];
@@ -24,6 +25,22 @@ describe("секретные слова", () => {
     expect(
       type(["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"]),
     ).toEqual(["secret_konami"]);
+  });
+
+  it("сикс-севен любыми цифрами, но не внутри числа", () => {
+    expect(type(["Digit6", "Digit7"])).toEqual(["secret_67"]);
+    expect(type(["Numpad6", "Numpad7"])).toEqual(["secret_67"]);
+    expect(type(["Digit1", "Digit6", "Digit7"])).toEqual([]);
+    expect(type(["Digit6", "Digit7", "Digit0"])).toEqual([]);
+  });
+
+  it("у каждой загадки, кроме щекотки, темы и чужой страницы, есть слово", () => {
+    const untyped = ["secret_tickle", "secret_night", "secret_404"];
+    const riddles = readdirSync("public/stickers")
+      .filter((f) => f.startsWith("secret_"))
+      .map((f) => f.slice(0, -4))
+      .filter((id) => !untyped.includes(id));
+    expect([...new Set(SECRETS.values())].sort()).toEqual(riddles.sort());
   });
 
   it("не срабатывает внутри других слов", () => {

@@ -1267,11 +1267,11 @@ body {
   position: fixed;
   bottom: 0;
   left: 0;
-  z-index: 55;
+  z-index: 65;
   width: 110px;
   height: 110px;
   pointer-events: none;
-  animation: secret-run linear both;
+  animation: secret-run 3.4s linear both;
 }
 .secret-runner img {
   width: 100%;
@@ -1292,4 +1292,74 @@ body {
 @keyframes secret-hop {
   from { transform: scaleY(0.85); transform-origin: bottom; }
   to { transform: translateY(-90px); }
+}
+
+/* Дождь из котиков и буквы во весь экран */
+.secret-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow: hidden;
+  pointer-events: none;
+}
+.secret-drop {
+  position: absolute;
+  top: 0;
+  animation: secret-drop 2.2s linear both;
+}
+@keyframes secret-drop {
+  from { transform: translateY(-130px) rotate(-25deg); }
+  to { transform: translateY(105vh) rotate(35deg); }
+}
+.secret-matrix {
+  background: rgb(4 16 9 / 0.9);
+  animation: secret-fade 4.6s linear both;
+}
+.secret-matrix span {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  font: 700 1.5rem/1.25 monospace;
+  color: #33c95c;
+  animation: secret-letters 2.6s linear both;
+}
+.secret-matrix i { font-style: normal; }
+.secret-matrix i:last-child { color: #d8ffe4; }
+@keyframes secret-letters {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(105vh); }
+}
+@keyframes secret-fade {
+  0%, 100% { opacity: 0; }
+  8%, 88% { opacity: 1; }
+}
+/* Сикс-севен: цифры качаются, как руки в меме */
+.secret-seesaw {
+  position: fixed;
+  inset: auto 0 8vh;
+  z-index: 55;
+  display: flex;
+  justify-content: center;
+  gap: 5vw;
+  pointer-events: none;
+  animation: secret-fade 4.6s linear both;
+}
+.secret-seesaw b {
+  font-size: min(38vw, 17rem);
+  font-weight: 800;
+  line-height: 1;
+  color: #d3121d;
+  -webkit-text-stroke: 14px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.4));
+  animation: secret-seesaw 420ms ease-in-out infinite alternate;
+}
+.secret-seesaw b + b {
+  color: #1f5fae;
+  animation-direction: alternate-reverse;
+}
+@keyframes secret-seesaw {
+  from { transform: translateY(-34px) rotate(-5deg); }
+  to { transform: translateY(34px) rotate(5deg); }
 }

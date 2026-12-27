@@ -1,28 +1,26 @@
 import { useEffect, useState } from "react";
 import { useSessionStore } from "@/entities/session";
+import { ROUTES } from "@/shared/config";
 import { bigParty, soundSynth } from "@/shared/lib";
+import { EFFECT_MS, EFFECTS } from "../model/secretEffects";
 import { createSecretMatcher } from "../model/secretWords";
+import { SecretEffect } from "./SecretEffect";
 
-/** Кто пробегает по экрану, когда угадано его слово. */
-const RUNNERS: Record<string, "run" | "hop"> = {
-  secret_goose: "run",
-  secret_meow: "run",
-  secret_ribbit: "hop",
-};
-const RUN_MS = 4200;
 const THEME_FLIPS = 4;
 const THEME_MS = 8000;
 
 /** Слушает клавиатуру и ищет пасхалки. Печатать не мешает: ничего не перехватывает. */
 export function SecretHunter() {
   const findSecret = useSessionStore((s) => s.findSecret);
-  const [runner, setRunner] = useState<string | null>(null);
+  const [shown, setShown] = useState<string | null>(null);
 
   useEffect(() => {
     const matcher = createSecretMatcher((id) => {
       findSecret(id);
+      // В игре идёт время: наклейку даём, а экран не закрываем
+      if (window.location.pathname === ROUTES.GAMES) return;
       soundSynth.playPop(10);
-      if (RUNNERS[id]) setRunner(id);
+      if (EFFECTS[id]) setShown(id);
       else if (id === "secret_konami") bigParty();
     });
     const onKey = (e: KeyboardEvent) => {
@@ -53,15 +51,10 @@ export function SecretHunter() {
   }, [findSecret]);
 
   useEffect(() => {
-    if (!runner) return;
-    const id = window.setTimeout(() => setRunner(null), RUN_MS);
+    if (!shown) return;
+    const id = window.setTimeout(() => setShown(null), EFFECT_MS);
     return () => window.clearTimeout(id);
-  }, [runner]);
+  }, [shown]);
 
-  if (!runner) return null;
-  return (
-    <div aria-hidden="true" className="secret-runner" data-move={RUNNERS[runner]} style={{ animationDuration: `${RUN_MS}ms` }}>
-      <img src={`/stickers/${runner}.svg`} alt="" />
-    </div>
-  );
+  return shown && <SecretEffect key={shown} id={shown} />;
 }
