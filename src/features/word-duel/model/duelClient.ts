@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { roomChannelName, supabase } from "@/shared/api";
+import { presentEntries, roomChannelName, supabase, trackPresence } from "@/shared/api";
 import { progressIntervalMs } from "./raceRoom";
 import type { RaceRecord } from "./raceHistory";
 import type { TeamMap } from "./teams";
@@ -60,6 +60,8 @@ export interface DuelRoomHandlers {
   /** Прошлые гонки комнаты от ведущего — чтобы счёт у всех был одинаковый. */
   onHistory: (races: RaceRecord[], from: string) => void;
   onStatus: (connected: boolean, reason?: string) => void;
+  /** Ведущий убрал этот компьютер из комнаты. */
+  onKicked: () => void;
 }
 
 export interface DuelRoomConnection {
@@ -68,6 +70,8 @@ export interface DuelRoomConnection {
   sendSync: (sync: DuelSync) => void;
   sendHistory: (races: RaceRecord[]) => void;
   updatePresence: (meta: DuelPresenceMeta) => void;
+  /** Убрать участника из комнаты. */
+  kick: (id: string) => void;
   leave: () => void;
 }
 
@@ -95,7 +99,10 @@ export function joinDuelRoom(
     }
   );
 
+  let left = false;
+  const presence = trackPresence(channel, () => ({ id: self.id, ...meta }));
   const emitPresence = () => {
+    if (left) return;
     const raw = channel.presenceState<{
       id: string;
       name: string;
@@ -104,9 +111,9 @@ export function joinDuelRoom(
       joinedAt?: number;
     }>();
     const list: DuelPlayerState[] = [];
-    for (const entries of Object.values(raw)) {
-      const first = entries[0];
-      if (!first) continue;
+    const { list: present, kicked } = presentEntries(raw);
+    if (presence.amKicked(kicked)) return handlers.onKicked();
+    for (const first of present) {
       list.push({
         id: first.id,
         name: first.name,
@@ -123,7 +130,6 @@ export function joinDuelRoom(
     handlers.onPresence(list);
   };
 
-  let left = false;
   // Прогресс шлём не чаще, чем позволяет размер комнаты; в запасе всегда последнее состояние
   let latest: DuelProgress | null = null;
   let lastSentAt = 0;
@@ -170,7 +176,7 @@ export function joinDuelRoom(
       if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты
       if (status === "SUBSCRIBED") {
         handlers.onStatus(true);
-        await channel.track({ id: self.id, ...meta });
+        await presence.track();
         // Связь могла пропасть на финише: повторяем, иначе остальные будут ждать вечно
         flush();
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
@@ -206,9 +212,11 @@ export function joinDuelRoom(
     },
     updatePresence: (next) => {
       meta = next;
-      void channel.track({ id: self.id, ...meta });
+      void presence.track();
     },
+    kick: presence.kick,
     leave: () => {
+      presence.stop();
       left = true;
       window.clearTimeout(timer);
       void client.removeChannel(channel);

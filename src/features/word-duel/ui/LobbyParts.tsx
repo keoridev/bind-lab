@@ -21,13 +21,14 @@ export function Avatar({ name, size = "md", px }: { name: string; size?: "md" | 
   );
 }
 
-export function PlayerChip({ name, you, host }: { name: string; you?: boolean; host?: boolean }) {
+export function PlayerChip({ name, you, host, action }: { name: string; you?: boolean; host?: boolean; /** Кнопка справа. */ action?: ReactNode }) {
   return (
     <li className="flex items-center gap-2.5 rounded-xl border border-border-subtle bg-bg-elevated px-3 py-2">
       <Avatar name={name} />
       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary">{name}</span>
       {you && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-text-primary">ты</span>}
       {host && <span className="rounded-full bg-warning/20 px-2 py-0.5 text-[11px] font-semibold text-warning">ведущий</span>}
+      {action}
     </li>
   );
 }

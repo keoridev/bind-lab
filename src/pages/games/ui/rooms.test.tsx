@@ -4,6 +4,9 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { broadcastCount, FakeWebSocket, resetFakeRealtime } from "@/shared/testing/fakeRealtime";
 
+const toastInfo = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { info: toastInfo, error: vi.fn(), success: vi.fn() } }));
+
 // Партия проигрывается целиком: на загруженном компьютере пяти секунд мало
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -224,6 +227,37 @@ describe("итог цепочки", () => {
   });
 });
 
+describe.each(["race", "chain", "party"] as const)("ведущий убирает игрока, %s", (game) => {
+  it("его больше нет ни у кого, а войти снова он может", async () => {
+    const host = await open("Сова", `/games?game=${game}`);
+    await host.click(CREATE[game]);
+    const url = `/games?game=${game}&room=${host.room()}`;
+    sessionStorage.clear();
+    const fox = await open("Лиса", url);
+    const bee = await open("Ёжик", url);
+    await wait(1500);
+    expect(bee.text()).not.toContain("Убрать");
+    await host.click("Убрать");
+    toastInfo.mockClear();
+    await host.click("Точно?");
+    await wait(1000);
+    expect(toastInfo.mock.calls).toEqual([["Ведущий убрал тебя из комнаты"]]);
+    expect(fox.room()).toBe("");
+    for (const c of [host, bee]) {
+      expect(c.text()).not.toContain("Лиса");
+      expect(c.text()).toContain("Ёжик");
+    }
+    const late = await open("Филин", url);
+    await wait(1500);
+    expect(late.text()).toContain("Ёжик");
+    expect(late.text()).not.toContain("Лиса");
+    await fox.fill(host.room(), 'input[inputmode="numeric"]');
+    await fox.click("Войти");
+    await wait(1500);
+    expect(host.text()).toContain("Лиса");
+  });
+});
+
 describe("цепочка компанией", () => {
   const NAMES = ["Сова", "Лиса", "Ёжик", "Бобр", "Енот"];
   async function company(names = NAMES) {
@@ -272,6 +306,28 @@ describe("цепочка компанией", () => {
     await wait(16_000);
     expect(turnOf(rest)).toBeGreaterThanOrEqual(0);
     for (const c of rest) expect(c.text()).toContain("выходит из игры");
+  });
+
+  it("ведущий убирает игрока посреди партии, и игра идёт без него", async () => {
+    const all = await company(NAMES.slice(0, 4));
+    await all[0].click("Начать игру (4)");
+    await all[0].click("Убрать");
+    await all[0].click("Точно?");
+    await wait(500);
+    expect(all.filter((c) => c.room() === "")).toHaveLength(1);
+    for (const c of all) if (c.room()) expect(c.text()).toContain("В игре 3 из 4");
+  });
+
+  it("ушедший выбывает, даже если ход не его", async () => {
+    const all = await company(NAMES.slice(0, 4));
+    await all[0].click("Начать игру (4)");
+    const turn = turnOf(all);
+    const quitter = turn === 3 ? 2 : 3;
+    await all[quitter].close();
+    await wait(13_000);
+    expect(turnOf(all.filter((_, i) => i !== quitter))).toBeGreaterThanOrEqual(0);
+    expect(all[turn].text()).toContain("Твой ход!");
+    expect(all[turn].text()).toContain("В игре 3 из 4");
   });
 
   it("опоздавший смотрит партию и попадает в следующую", async () => {

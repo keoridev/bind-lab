@@ -7,6 +7,8 @@ import {
   generateRoomCode,
   isValidRoomCode,
   normalizeRoomCode,
+  KickButton,
+  KickPanel,
   PlayerChip,
   Podium,
   ROOM_CODE_LENGTH,
@@ -53,7 +55,11 @@ function livesLabel(n: number): string {
 export function ClassChainGame() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [linkRoom] = useState(() => normalizeRoomCode(searchParams.get("room") ?? ""));
-  const room = usePartyRoom(linkRoom);
+  const leaveRef = useRef<() => void>(() => {});
+  const room = usePartyRoom(linkRoom, () => {
+    leaveRef.current();
+    toast.info("Ведущий убрал тебя из комнаты");
+  });
   const { state, myId, leading, open, peers } = room;
 
   const [name, setName] = useState(() => cleanPlayerName(readSharedNick()));
@@ -176,6 +182,9 @@ export function ClassChainGame() {
     setSpectating(false);
     setSearchParams({ game: "party" });
   };
+  useEffect(() => {
+    leaveRef.current = leave;
+  });
 
   if (!room.code) {
     return (
@@ -315,7 +324,7 @@ export function ClassChainGame() {
             </div>
             <ul className="grid gap-2 sm:grid-cols-2" data-testid="lobby-players">
               {players.map((p) => (
-                <PlayerChip key={p.id} name={names[p.id] ?? p.name} you={p.id === myId} host={p.id === room.leader?.id} />
+                <PlayerChip key={p.id} name={names[p.id] ?? p.name} you={p.id === myId} host={p.id === room.leader?.id} action={leading && p.id !== myId && <KickButton name={names[p.id] ?? p.name} onKick={() => room.kick(p.id)} />} />
               ))}
             </ul>
           </div>
@@ -436,6 +445,12 @@ export function ClassChainGame() {
       {roomBar}
       {help}
       <PartyBoard key={state.gameId} room={room} />
+      {leading && (
+        <KickPanel
+          people={peers.filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: names[p.id] ?? p.name }))}
+          onKick={room.kick}
+        />
+      )}
       <WordTrail words={state.words.map((w) => w.word)} />
     </div>
   );

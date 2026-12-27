@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { roomChannelName, supabase } from "@/shared/api";
+import { presentEntries, roomChannelName, supabase, trackPresence } from "@/shared/api";
 import type { ChainWire } from "./chainSync";
 
 export interface ChainPresencePeer {
@@ -14,11 +14,15 @@ export interface ChainRoomHandlers {
   onPresence: (peers: ChainPresencePeer[]) => void;
   onStateSync: (wire: ChainWire) => void;
   onStatus: (connected: boolean, reason?: string) => void;
+  /** Ведущий убрал этот компьютер из комнаты. */
+  onKicked: () => void;
 }
 
 export interface ChainRoomConnection {
   broadcastState: (wire: ChainWire) => void;
   updatePresenceName: (name: string) => void;
+  /** Убрать участника из комнаты. */
+  kick: (id: string) => void;
   leave: () => void;
 }
 
@@ -44,12 +48,16 @@ export function joinChainRoom(
     }
   );
 
+  let me = self;
+  let left = false;
+  const presence = trackPresence(channel, () => me);
   const emitPresence = () => {
+    if (left) return;
     const raw = channel.presenceState<ChainPresencePeer>();
     const peers: ChainPresencePeer[] = [];
-    for (const entries of Object.values(raw)) {
-      const first = entries[0];
-      if (!first) continue;
+    const { list, kicked } = presentEntries(raw);
+    if (presence.amKicked(kicked)) return handlers.onKicked();
+    for (const first of list) {
       peers.push({
         id: first.id,
         name: first.name,
@@ -62,9 +70,6 @@ export function joinChainRoom(
     handlers.onPresence(peers);
   };
 
-  let me = self;
-  let left = false;
-
   channel
     .on("presence", { event: "sync" }, emitPresence)
     .on("broadcast", { event: "chain_state" }, ({ payload }) => {
@@ -76,7 +81,7 @@ export function joinChainRoom(
       if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты
       if (status === "SUBSCRIBED") {
         handlers.onStatus(true);
-        await channel.track(me);
+        await presence.track();
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
         handlers.onStatus(false, err?.message ?? status);
       }
@@ -92,9 +97,11 @@ export function joinChainRoom(
     },
     updatePresenceName: (name) => {
       me = { ...me, name };
-      void channel.track(me);
+      void presence.track();
     },
+    kick: presence.kick,
     leave: () => {
+      presence.stop();
       left = true;
       void client.removeChannel(channel);
     },

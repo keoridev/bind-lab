@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { roomChannelName, supabase } from "@/shared/api";
+import { presentEntries, roomChannelName, supabase, trackPresence } from "@/shared/api";
 import { type ChainVersion } from "./chainSync";
 import type { PartyState } from "./partyEngine";
 
@@ -24,12 +24,16 @@ export interface PartyRoomHandlers {
   /** Слово от игрока ведущему. */
   onWord: (playerId: string, word: string) => void;
   onStatus: (connected: boolean, reason?: string) => void;
+  /** Ведущий убрал этот компьютер из комнаты. */
+  onKicked: () => void;
 }
 
 export interface PartyRoomConnection {
   sendState: (wire: PartyWire) => void;
   sendWord: (playerId: string, word: string) => void;
   update: (self: PartyPeer) => void;
+  /** Убрать участника из комнаты. */
+  kick: (id: string) => void;
   leave: () => void;
 }
 
@@ -47,13 +51,19 @@ export function joinPartyRoom(
     config: { broadcast: { self: false }, presence: { key: self.id } },
   });
 
+  const presence = trackPresence(channel, () => me);
   const emitPresence = () => {
-    const peers = Object.values(channel.presenceState<PartyPeer>()).flatMap((entries) => {
-      const p = entries[0];
-      return p
-        ? [{ id: p.id, name: p.name, joinedAt: p.joinedAt ?? 0, host: Boolean(p.host), spectator: Boolean(p.spectator), visit: p.visit ?? 0 }]
-        : [];
-    });
+    if (left) return;
+    const { list, kicked } = presentEntries(channel.presenceState<PartyPeer>());
+    if (presence.amKicked(kicked)) return handlers.onKicked();
+    const peers = list.map((p) => ({
+      id: p.id,
+      name: p.name,
+      joinedAt: p.joinedAt ?? 0,
+      host: Boolean(p.host),
+      spectator: Boolean(p.spectator),
+      visit: p.visit ?? 0,
+    }));
     peers.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
     handlers.onPresence(peers);
   };
@@ -72,7 +82,7 @@ export function joinPartyRoom(
       if (left) return;
       if (status === "SUBSCRIBED") {
         handlers.onStatus(true);
-        await channel.track(me);
+        await presence.track();
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
         handlers.onStatus(false, err?.message ?? status);
       }
@@ -84,9 +94,11 @@ export function joinPartyRoom(
     sendWord: (id, word) => send("word", { id, word }),
     update: (next) => {
       me = next;
-      void channel.track(me);
+      void presence.track();
     },
+    kick: presence.kick,
     leave: () => {
+      presence.stop();
       left = true;
       void client.removeChannel(channel);
     },

@@ -75,6 +75,7 @@ import {
   Segmented,
   StepTitle,
 } from "./LobbyParts";
+import { KickButton, KickPanel } from "./KickControls";
 import { Podium } from "./Podium";
 import { RaceHistory } from "./RaceHistory";
 import { RaceScore, RaceTop, RaceTopHint } from "./RaceStandings";
@@ -484,6 +485,10 @@ export function WordRaceGame() {
             return next;
           });
         },
+        onKicked: () => {
+          leaveRoom();
+          toast.info("Ведущий убрал тебя из комнаты");
+        },
         onStart: (config) => beginRound(config, false),
         onProgress: (remote) => {
           if (remote.id === playerId) return;
@@ -523,7 +528,7 @@ export function WordRaceGame() {
       });
       connRef.current = conn;
     },
-    [nickname, beginRound, setSearchParams, playerId, presenceMeta],
+    [nickname, beginRound, leaveRoom, setSearchParams, playerId, presenceMeta],
   );
 
   /**
@@ -855,6 +860,13 @@ export function WordRaceGame() {
     box.style.transform = `translateY(-${shift}px)`;
   }, [wordIdx, words, phase]);
 
+  const kickPanel = online && isHost && (
+    <KickPanel
+      people={sortedPlayers.filter((p) => p.id !== playerId).map((p) => ({ id: p.id, name: nameOf(p) }))}
+      onKick={(id) => connRef.current?.kick(id)}
+    />
+  );
+
   const nameBlock = (
     <div className="flex flex-col gap-2.5">
       <StepTitle n={1}>
@@ -1182,10 +1194,15 @@ export function WordRaceGame() {
                       name={shownNames[p.id] ?? p.name}
                       you={p.id === playerId}
                       host={hostInfo?.id === p.id}
+                      action={
+                        isHost &&
+                        p.id !== playerId && <KickButton name={nameOf(p)} onKick={() => connRef.current?.kick(p.id)} />
+                      }
                     />
                   ))}
                 </ul>
                 )}
+                {teamMode && kickPanel}
                 {isHost && isOwner && <RaceTopHint />}
                 {isHost && spectating && (
                   <p className="text-xs text-text-muted">
@@ -1490,6 +1507,8 @@ export function WordRaceGame() {
           {online && (phase === "finished" || spectatorDone) && (
             <RaceScore room={roomCode} myName={myName} runningId={runningId} />
           )}
+
+          {kickPanel}
 
           <div className={cn(
               "grid gap-x-8 gap-y-4 rounded-xl border border-border-subtle bg-bg-card p-5",

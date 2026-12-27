@@ -33,6 +33,8 @@ import {
   createPlayerId,
   generateRoomCode,
   isValidRoomCode,
+  KickButton,
+  KickPanel,
   normalizeRoomCode,
   Podium,
   ROOM_CODE_LENGTH,
@@ -96,7 +98,7 @@ import { ChainSettings } from "./ChainSettings";
 
 /** Сколько ждём соперника, у которого вышло время, прежде чем закончить партию за него. */
 const TIMEOUT_GRACE_MS = 4000;
-/** Кто закрыл вкладку, того на его ходу ждём столько: вдруг это просто F5. */
+/** Кто закрыл вкладку, того ждём столько: вдруг это просто F5. */
 const GONE_MS = 10_000;
 /** За пропавшего решает один компьютер. Если и он молчит, через столько — следующий. */
 const BACKUP_STEP_MS = 2500;
@@ -267,6 +269,10 @@ export function WordChainGame() {
             welcomeTimerRef.current = window.setTimeout(sendCurrent, 400);
           }
         },
+        onKicked: () => {
+          leaveOnlineRoom();
+          toast.info("Ведущий убрал тебя из комнаты");
+        },
         onStateSync: (wire) => {
           const remote = unpackChain(wire);
           const order = compareVersions(remote.version, versionRef.current);
@@ -275,13 +281,14 @@ export function WordChainGame() {
             sendCurrent();
           }
           if (order <= 0) return;
+          // Кто-то выбыл, а ход тот же: набранное слово не стираем
+          if (remote.state.history.length !== gameRef.current.history.length || remote.state.phase !== "playing") setDraft("");
           showState(remote.state, remote.version);
-          setDraft("");
         },
       });
       connRef.current = conn;
     },
-    [playerId, playerOneName, joinedAt, sendCurrent, setSearchParams, showState],
+    [playerId, playerOneName, joinedAt, leaveOnlineRoom, sendCurrent, setSearchParams, showState],
   );
 
   /**
@@ -429,6 +436,21 @@ export function WordChainGame() {
       const active = cur.players[cur.activePlayerIndex];
       const remaining = active.timeLeftMs - (now - cur.turnStartedAtMs);
 
+      // Ушедший выбывает, даже если ходит не он. Решает один, остальные страхуют по очереди
+      const inGame = peersRef.current.filter((p) => cur.players.some((x) => x.id === p.id));
+      const order = inGame.findIndex((p) => p.id === playerId);
+      if (mode === "online" && connected && order >= 0) {
+        const gone = new Set(
+          [...goneSinceRef.current]
+            .filter(([, since]) => now - since >= GONE_MS + order * BACKUP_STEP_MS)
+            .map(([goneId]) => goneId),
+        );
+        if (cur.players.some((p) => p.out === null && gone.has(p.id))) {
+          applyAndSyncState(dropChainPlayers(cur, gone, now), true);
+          return;
+        }
+      }
+
       if (mode !== "online" || active.id === playerId) {
         if (remaining <= 0) {
           soundSynth.playError();
@@ -437,19 +459,11 @@ export function WordChainGame() {
         return;
       }
 
-      // Пропал тот, кто ходит. Решает за него первый из игроков, остальные страхуют по очереди.
+      // У того, кто ходит, время вышло, а его компьютер молчит
       // Кто только смотрит, на партию не влияет
-      const judges = peersRef.current.filter(
-        (p) => p.id !== active.id && cur.players.some((x) => x.id === p.id),
-      );
-      const rank = judges.findIndex((p) => p.id === playerId);
+      const rank = inGame.filter((p) => p.id !== active.id).findIndex((p) => p.id === playerId);
       if (rank < 0 || !connected) return;
-      const patience = rank * BACKUP_STEP_MS;
-      const gone = new Set(
-        [...goneSinceRef.current].filter(([, since]) => now - since >= GONE_MS + patience).map(([goneId]) => goneId),
-      );
-      if (gone.has(active.id)) applyAndSyncState(dropChainPlayers(cur, gone), true);
-      else if (remaining <= -TIMEOUT_GRACE_MS - patience) applyAndSyncState(expireChainTime(cur), true);
+      if (remaining <= -TIMEOUT_GRACE_MS - rank * BACKUP_STEP_MS) applyAndSyncState(expireChainTime(cur), true);
     }, 100);
     return () => window.clearInterval(id);
   }, [game.phase, mode, connected, playerId, applyAndSyncState]);
@@ -540,6 +554,12 @@ export function WordChainGame() {
     const next = skipChainTurn(game);
     setDraft("");
     applyAndSyncState(next);
+  };
+
+  const kick = (id: string) => {
+    goneSinceRef.current.set(id, 0);
+    connRef.current?.kick(id);
+    if (game.phase === "playing") applyAndSyncState(dropChainPlayers(gameRef.current, new Set([id])));
   };
 
   const handleReturnToLobby = () => {
@@ -786,7 +806,11 @@ export function WordChainGame() {
                           </span>
                         )}
                       </span>
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
+                      {isStarter && p.id !== playerId ? (
+                        <KickButton name={peerNames[p.id] ?? p.name} onKick={() => kick(p.id)} />
+                      ) : (
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -1260,6 +1284,13 @@ export function WordChainGame() {
                 places={game.phase === "finished"}
               />
             </section>
+          )}
+
+          {mode === "online" && inCharge && (
+            <KickPanel
+              people={peers.filter((p) => p.id !== playerId).map((p) => ({ id: p.id, name: peerNames[p.id] ?? p.name }))}
+              onKick={kick}
+            />
           )}
 
           {/* История цепочки слов (без повторов) */}
