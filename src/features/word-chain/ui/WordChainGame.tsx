@@ -30,9 +30,9 @@ import {
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  createPlayerId,
   generateRoomCode,
   isValidRoomCode,
+  BannedList,
   KickButton,
   KickPanel,
   normalizeRoomCode,
@@ -40,6 +40,7 @@ import {
   ROOM_CODE_LENGTH,
 } from "@/features/word-duel";
 import {
+  type Banned,
   createFreeRoomCode,
   findRoom,
   isSupabaseConfigured,
@@ -50,12 +51,18 @@ import {
   bigParty,
   cn,
   dedupePlayerNames,
+  forgetSeat,
   isRealPlayerName,
+  isReload,
   PLAYER_NAME_MAX,
+  playerIdOfTab,
+  readSeat,
   readSharedNick,
   soundSynth,
+  writeSeat,
   writeSharedNick,
 } from "@/shared/lib";
+import { Absence, goneLimit } from "../model/absence";
 import {
   type ChainGameState,
   chainPlaces,
@@ -65,6 +72,7 @@ import {
   expireChainTime,
   MAX_ATTEMPTS,
   pickRandomStartingLetter,
+  returnChainPlayers,
   skipChainTurn,
   startChainMatch,
   submitChainWord,
@@ -85,21 +93,18 @@ import {
   compareVersions,
   NO_VERSION,
   packChain,
-  readSeat,
   unpackChain,
-  writeSeat,
 } from "../model/chainSync";
 import { readTimeChoice, saveTimeChoice } from "../model/chainTime";
 import { plural, wordsLabel } from "../model/labels";
 import { defaultLocalName, LOCAL_MAX_PLAYERS, readLocalNames, saveLocalNames } from "../model/localNames";
 import { pickTeller, visitKey } from "../model/roomVisit";
+import { AwayNote } from "./AwayNote";
 import { ChainPlayerCard, ChainPlayerList } from "./ChainPlayers";
 import { ChainSettings } from "./ChainSettings";
 
 /** Сколько ждём соперника, у которого вышло время, прежде чем закончить партию за него. */
 const TIMEOUT_GRACE_MS = 4000;
-/** Кто закрыл вкладку, того ждём столько: вдруг это просто F5. */
-const GONE_MS = 10_000;
 /** За пропавшего решает один компьютер. Если и он молчит, через столько — следующий. */
 const BACKUP_STEP_MS = 2500;
 /** С такой компанией ждать своего хода уже долго. */
@@ -115,9 +120,11 @@ export function WordChainGame() {
       : "";
 
   // Обновили страницу посреди партии — возвращаемся тем же игроком
-  const [seat] = useState(() => readSeat(initialRoomParam));
-  const [playerId] = useState<string>(() => seat?.id ?? createPlayerId());
-  const [joinedAt] = useState<number>(() => seat?.joinedAt ?? Date.now());
+  const [returning] = useState(() => {
+    const seat = readSeat("chain", initialRoomParam);
+    return seat !== null && (seat.host || isReload());
+  });
+  const [playerId] = useState<string>(playerIdOfTab);
   const connRef = useRef<ChainRoomConnection | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const turnRef = useRef<HTMLDivElement>(null);
@@ -165,8 +172,8 @@ export function WordChainGame() {
   const gameRef = useRef(game);
   const versionRef = useRef<ChainVersion>(NO_VERSION);
   const peersRef = useRef<ChainPresencePeer[]>([]);
-  /** С какого времени игрока нет на связи. */
-  const goneSinceRef = useRef(new Map<string, number>());
+  const [absence] = useState(() => new Absence());
+  const [banned, setBanned] = useState<Banned[]>([]);
   const welcomeTimerRef = useRef<number | undefined>(undefined);
   const showState = useCallback((next: ChainGameState, version: ChainVersion) => {
     gameRef.current = next;
@@ -199,7 +206,6 @@ export function WordChainGame() {
     setConnected(false);
     setRoomCode("");
     setPeers([]);
-    writeSeat(null);
     showState(createLobbyChainState(), NO_VERSION);
     setSearchParams({ game: "chain" });
   }, [setSearchParams, showState]);
@@ -230,11 +236,14 @@ export function WordChainGame() {
   );
 
   const openRoom = useCallback(
-    (code: string) => {
+    (code: string, created = false) => {
       connRef.current?.leave();
+      const seat = readSeat("chain", code);
+      const joinedAt = seat?.joinedAt ?? Date.now();
       setRoomCode(code);
       setInRoom(true);
-      writeSeat({ room: code, id: playerId, joinedAt });
+      writeSeat({ game: "chain", room: code, id: playerId, joinedAt, host: created || Boolean(seat?.host), spectator: false });
+      setBanned([]);
       showState(createLobbyChainState(), NO_VERSION);
       setSearchParams({ game: "chain", room: code });
 
@@ -246,7 +255,7 @@ export function WordChainGame() {
       };
       setPeers([selfPeer]);
       peersRef.current = [selfPeer];
-      goneSinceRef.current.clear();
+      absence.clear();
 
       const conn = joinChainRoom(code, selfPeer, {
         onStatus: (ok, reason) => {
@@ -258,11 +267,7 @@ export function WordChainGame() {
           const before = new Set(peersRef.current.map(visitKey));
           peersRef.current = list;
           setPeers(list);
-          const present = new Set(list.map((p) => p.id));
-          for (const { id } of gameRef.current.players) {
-            if (present.has(id)) goneSinceRef.current.delete(id);
-            else if (!goneSinceRef.current.has(id)) goneSinceRef.current.set(id, Date.now());
-          }
+          absence.update(gameRef.current.players, list);
           // Кто-то вошёл посреди партии: один из нас досылает ему текущую игру
           if (pickTeller(before, list)?.id === playerId && versionRef.current.rev > 0) {
             window.clearTimeout(welcomeTimerRef.current);
@@ -271,8 +276,9 @@ export function WordChainGame() {
         },
         onKicked: () => {
           leaveOnlineRoom();
-          toast.info("Ведущий убрал тебя из комнаты");
+          toast.info("Ведущий убрал тебя из комнаты. Войти снова можно, когда он тебя вернёт");
         },
+        onBans: setBanned,
         onStateSync: (wire) => {
           const remote = unpackChain(wire);
           const order = compareVersions(remote.version, versionRef.current);
@@ -284,11 +290,12 @@ export function WordChainGame() {
           // Кто-то выбыл, а ход тот же: набранное слово не стираем
           if (remote.state.history.length !== gameRef.current.history.length || remote.state.phase !== "playing") setDraft("");
           showState(remote.state, remote.version);
+          absence.update(remote.state.players, peersRef.current);
         },
       });
       connRef.current = conn;
     },
-    [playerId, playerOneName, joinedAt, leaveOnlineRoom, sendCurrent, setSearchParams, showState],
+    [playerId, playerOneName, absence, leaveOnlineRoom, sendCurrent, setSearchParams, showState],
   );
 
   /**
@@ -304,6 +311,7 @@ export function WordChainGame() {
       const lookup = await findRoom(code);
       setChecking(false);
       if (lookup.checked && lookup.kind === null) {
+        forgetSeat(code);
         setJoinError(`Комнаты ${code} нет. Проверь цифры или создай свою.`);
         return;
       }
@@ -328,7 +336,7 @@ export function WordChainGame() {
     setChecking(true);
     const code = await createFreeRoomCode(generateRoomCode);
     setChecking(false);
-    openRoom(code);
+    openRoom(code, true);
   }, [validateJoin, openRoom]);
 
   // Автоподключение по ссылке /games?game=chain&room=XXXXX
@@ -344,11 +352,11 @@ export function WordChainGame() {
     autoJoinedRef.current = true;
     const id = window.setTimeout(
       // Своя комната после F5 может оказаться пустой, поэтому её не ищем
-      () => (seat ? openRoom(linkRoom) : void connectOnlineRoom(linkRoom)),
+      () => (returning ? openRoom(linkRoom) : void connectOnlineRoom(linkRoom)),
       0,
     );
     return () => window.clearTimeout(id);
-  }, [linkRoom, seat, openRoom, connectOnlineRoom]);
+  }, [linkRoom, returning, openRoom, connectOnlineRoom]);
 
   useEffect(() => {
     return () => {
@@ -372,6 +380,13 @@ export function WordChainGame() {
   // Партия кончилась на глазах: засчитываем в наклейки. Вдвоём за одним ПК непонятно, чья победа
   const recordGame = useSessionStore((s) => s.recordGame);
   const wasPlayingRef = useRef(false);
+  // Выбыл из-за обрыва связи и вернулся
+  const myOut = game.phase === "playing" ? game.players.find((p) => p.id === playerId)?.out : undefined;
+  const wasOutRef = useRef(myOut);
+  useEffect(() => {
+    if (wasOutRef.current === "left" && myOut === null) recordGame({ comebacks: 1 });
+    wasOutRef.current = myOut;
+  }, [myOut, recordGame]);
   useEffect(() => {
     if (game.phase === "finished" && wasPlayingRef.current && mode !== "local") {
       const me = game.players.find((p) => p.id === playerId);
@@ -440,11 +455,13 @@ export function WordChainGame() {
       const inGame = peersRef.current.filter((p) => cur.players.some((x) => x.id === p.id));
       const order = inGame.findIndex((p) => p.id === playerId);
       if (mode === "online" && connected && order >= 0) {
-        const gone = new Set(
-          [...goneSinceRef.current]
-            .filter(([, since]) => now - since >= GONE_MS + order * BACKUP_STEP_MS)
-            .map(([goneId]) => goneId),
-        );
+        const back = returnChainPlayers(cur, absence.backFor(order * BACKUP_STEP_MS, now));
+        if (back !== cur) {
+          applyAndSyncState(back);
+          return;
+        }
+        const alive = cur.players.filter((p) => p.out === null).length;
+        const gone = absence.goneFor(goneLimit(alive) + order * BACKUP_STEP_MS, now);
         if (cur.players.some((p) => p.out === null && gone.has(p.id))) {
           applyAndSyncState(dropChainPlayers(cur, gone, now), true);
           return;
@@ -466,7 +483,7 @@ export function WordChainGame() {
       if (remaining <= -TIMEOUT_GRACE_MS - rank * BACKUP_STEP_MS) applyAndSyncState(expireChainTime(cur), true);
     }, 100);
     return () => window.clearInterval(id);
-  }, [game.phase, mode, connected, playerId, applyAndSyncState]);
+  }, [game.phase, mode, connected, playerId, absence, applyAndSyncState]);
 
   /** Кто сыграет, если начать сейчас. */
   const lineUp = (): { id: string; name: string; isBot?: boolean }[] => {
@@ -498,7 +515,7 @@ export function WordChainGame() {
     const nowMs = Date.now();
     setNowTick(nowMs);
     setDraft("");
-    goneSinceRef.current.clear();
+    absence.clear();
     applyAndSyncState(
       startChainMatch({
         players,
@@ -556,8 +573,12 @@ export function WordChainGame() {
     applyAndSyncState(next);
   };
 
+  const awayNames =
+    mode === "online" && connected && game.phase === "playing"
+      ? game.players.filter((p) => p.out === null && !peers.some((x) => x.id === p.id)).map((p) => p.name)
+      : [];
+
   const kick = (id: string) => {
-    goneSinceRef.current.set(id, 0);
     connRef.current?.kick(id);
     if (game.phase === "playing") applyAndSyncState(dropChainPlayers(gameRef.current, new Set([id])));
   };
@@ -814,6 +835,7 @@ export function WordChainGame() {
                     </li>
                   ))}
                 </ul>
+                {isStarter && <BannedList people={banned} onReturn={(id) => connRef.current?.unkick(id)} />}
               </div>
 
               {/* Настраивает тот, кто начинает игру */}
@@ -1286,10 +1308,13 @@ export function WordChainGame() {
             </section>
           )}
 
+          <AwayNote names={awayNames} />
           {mode === "online" && inCharge && (
             <KickPanel
               people={peers.filter((p) => p.id !== playerId).map((p) => ({ id: p.id, name: peerNames[p.id] ?? p.name }))}
+              banned={banned}
               onKick={kick}
+              onReturn={(id) => connRef.current?.unkick(id)}
             />
           )}
 

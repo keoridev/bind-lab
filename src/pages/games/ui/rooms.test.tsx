@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { broadcastCount, FakeWebSocket, resetFakeRealtime } from "@/shared/testing/fakeRealtime";
+import { broadcastCount, FakeWebSocket, goOffline, goOnline, resetFakeRealtime } from "@/shared/testing/fakeRealtime";
 
 const toastInfo = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { info: toastInfo, error: vi.fn(), success: vi.fn() } }));
@@ -17,6 +17,11 @@ interface Computer {
   click: (label: string | RegExp) => Promise<void>;
   fill: (value: string, selector: string) => Promise<void>;
   close: () => Promise<void>;
+  /** Пропал и вернулся интернет. */
+  /** Слово, которое сейчас печатают в гонке. */
+  firstWord: () => string;
+  offline: () => void;
+  online: () => void;
 }
 
 const opened: { root: Root; box: HTMLElement }[] = [];
@@ -27,10 +32,13 @@ async function wait(ms: number): Promise<void> {
   }
 }
 
-async function open(name: string, url: string): Promise<Computer> {
+async function open(name: string, url: string, saved: Record<string, string> = {}): Promise<Computer> {
   localStorage.clear();
+  for (const [key, value] of Object.entries(saved)) localStorage.setItem(key, value);
   if (name) localStorage.setItem("bindlab-duel-nick", name);
   vi.resetModules();
+  const Socket = class extends FakeWebSocket {};
+  vi.stubGlobal("WebSocket", Socket);
   const { GamesPage } = await import("./GamesPage");
   let search = "";
   function Probe() {
@@ -74,6 +82,9 @@ async function open(name: string, url: string): Promise<Computer> {
       await act(async () => root.unmount());
       box.remove();
     },
+    firstWord: () => box.querySelector("[data-race-caret]")?.textContent ?? "",
+    offline: () => goOffline(Socket),
+    online: () => goOnline(Socket),
   };
 }
 
@@ -99,6 +110,7 @@ afterEach(async () => {
     await act(async () => root.unmount());
     box.remove();
   }
+  Reflect.deleteProperty(navigator, "locks");
   resetFakeRealtime();
   vi.useRealTimers();
   vi.unstubAllEnvs();
@@ -179,7 +191,7 @@ describe("итог цепочки", () => {
     await owl.click(CREATE.chain);
     const url = `/games?game=chain&room=${owl.room()}`;
     const fox = await open("Лиса", url);
-    const seat = sessionStorage.getItem("bindlab-chain-seat")!;
+    const seat = sessionStorage.getItem("bindlab-room-seat")!;
     await wait(1500);
     return { owl, fox, url, seat };
   }
@@ -215,7 +227,7 @@ describe("итог цепочки", () => {
     await owl.click("Начать игру");
     await fox.close();
     await wait(500);
-    sessionStorage.setItem("bindlab-chain-seat", seat);
+    sessionStorage.setItem("bindlab-room-seat", seat);
     const nav = vi
       .spyOn(performance, "getEntriesByType")
       .mockReturnValue([{ type: "reload" }] as unknown as PerformanceEntryList);
@@ -227,34 +239,163 @@ describe("итог цепочки", () => {
   });
 });
 
+/** Как в браузере: номером игрока владеет одна вкладка. Закрытая вкладка его отпускает. */
+function stubLocks() {
+  Object.defineProperty(navigator, "locks", {
+    configurable: true,
+    value: { request: async (_: string, __: object, run: (lock: object) => unknown) => run({}) },
+  });
+}
+
 describe.each(["race", "chain", "party"] as const)("ведущий убирает игрока, %s", (game) => {
-  it("его больше нет ни у кого, а войти снова он может", async () => {
+  it("войти снова нельзя, пока ведущий не вернёт", async () => {
+    stubLocks();
     const host = await open("Сова", `/games?game=${game}`);
     await host.click(CREATE[game]);
     const url = `/games?game=${game}&room=${host.room()}`;
     sessionStorage.clear();
     const fox = await open("Лиса", url);
+    const foxDevice = localStorage.getItem("bindlab-player-id")!;
+    sessionStorage.clear();
     const bee = await open("Ёжик", url);
+    sessionStorage.clear();
     await wait(1500);
     expect(bee.text()).not.toContain("Убрать");
     await host.click("Убрать");
     toastInfo.mockClear();
     await host.click("Точно?");
     await wait(1000);
-    expect(toastInfo.mock.calls).toEqual([["Ведущий убрал тебя из комнаты"]]);
+    const KICKED = [[expect.stringContaining("Ведущий убрал тебя из комнаты")]];
+    expect(toastInfo.mock.calls).toEqual(KICKED);
     expect(fox.room()).toBe("");
-    for (const c of [host, bee]) {
-      expect(c.text()).not.toContain("Лиса");
-      expect(c.text()).toContain("Ёжик");
-    }
-    const late = await open("Филин", url);
+    expect(bee.text()).not.toContain("Лиса");
+    expect(host.text()).toContain("Больше не войдут:Лиса");
+    const inRoom = (c: Computer) => c.text().includes(game === "race" ? "Участники: 3" : "В комнате: 3");
+
+    // Сам по коду
+    toastInfo.mockClear();
+    const enter = async () => {
+      await fox.fill(host.room(), 'input[inputmode="numeric"]');
+      await fox.click("Войти");
+      await wait(1500);
+    };
+    await enter();
+    expect(toastInfo.mock.calls).toEqual(KICKED);
+    expect(fox.room()).toBe("");
+
+    // Закрыл вкладку, открыл новую и назвался иначе
+    toastInfo.mockClear();
+    sessionStorage.clear();
+    const again = await open("Хитрец", url, { "bindlab-player-id": foxDevice });
     await wait(1500);
-    expect(late.text()).toContain("Ёжик");
-    expect(late.text()).not.toContain("Лиса");
-    await fox.fill(host.room(), 'input[inputmode="numeric"]');
-    await fox.click("Войти");
-    await wait(1500);
+    expect(toastInfo.mock.calls).toEqual(KICKED);
+    expect(bee.text()).not.toContain("Хитрец");
+    await again.close();
+
+    await host.click("Вернуть");
+    await wait(500);
+    expect(host.text()).not.toContain("Больше не войдут");
+    await enter();
+    expect(inRoom(host)).toBe(true);
     expect(host.text()).toContain("Лиса");
+  });
+
+  it("запрет не пропадает, когда ведущий вышел", async () => {
+    stubLocks();
+    const host = await open("Сова", `/games?game=${game}`);
+    await host.click(CREATE[game]);
+    const url = `/games?game=${game}&room=${host.room()}`;
+    sessionStorage.clear();
+    const fox = await open("Лиса", url);
+    const foxDevice = localStorage.getItem("bindlab-player-id")!;
+    sessionStorage.clear();
+    await open("Ёжик", url);
+    sessionStorage.clear();
+    const last = await open("Бобр", url);
+    await wait(1000);
+    await host.click("Убрать");
+    await host.click("Точно?");
+    await fox.close();
+    await host.close();
+    await wait(10_000);
+    sessionStorage.clear();
+    toastInfo.mockClear();
+    await open("Лиса", url, { "bindlab-player-id": foxDevice });
+    await wait(1500);
+    expect(toastInfo.mock.calls).toEqual([[expect.stringContaining("Ведущий убрал тебя")]]);
+    expect(last.text()).not.toContain("Лиса");
+  });
+});
+
+describe("вкладка закрылась посреди игры", () => {
+  /** Комната на троих; «Лиса» закрывает вкладку и открывает сайт заново. */
+  async function comeback(game: "race" | "chain" | "party", startLabel: RegExp, awayMs: number, option?: string) {
+    stubLocks();
+    const host = await open("Сова", `/games?game=${game}`);
+    await host.click(CREATE[game]);
+    const url = `/games?game=${game}&room=${host.room()}`;
+    const code = host.room();
+    sessionStorage.clear();
+    const bee = await open("Ёжик", url);
+    sessionStorage.clear();
+    const fox = await open("Лиса", url);
+    const saved = { ...localStorage } as Record<string, string>;
+    await wait(1500);
+    if (option) await host.click(option);
+    await host.click(startLabel);
+    await wait(3000);
+    const play = async (leave: () => Promise<void>) => {
+      await leave();
+      await fox.close();
+      sessionStorage.clear();
+      await wait(awayMs);
+    };
+    const back = async () => {
+      const c = await open("Лиса", `/games`, saved);
+      expect(c.text()).toContain(`Твоя последняя комната ${code}`);
+      await c.click("Вернуться");
+      await wait(3000);
+      return c;
+    };
+    return { host, bee, fox, play, back };
+  }
+
+  it.each(["chain", "party"] as const)("%s: выбыл, вернулся одной кнопкой и снова ходит", async (game) => {
+    const { host, bee, play, back } = await comeback(game, /Начать игру \(3\)/, 11_000, game === "party" ? "30" : undefined);
+    await play(async () => {});
+    expect(host.text()).toContain("В игре 2 из 3");
+    const fox = await back();
+    for (const c of [host, bee, fox]) expect(c.text()).toContain("В игре 3 из 3");
+  });
+
+  it("гонка: продолжает с того же слова", async () => {
+    const { host, fox, play, back } = await comeback("race", /Начать гонку/, 5000);
+    expect(fox.text()).toContain("Печатай текст");
+    await play(async () => {
+      const first = fox.firstWord();
+      await fox.fill(`${first} `, 'input[aria-label="Поле ввода слова"]');
+      await wait(1500);
+    });
+    const again = await back();
+    expect(again.text()).toContain("Печатай текст");
+    expect(again.text()).toContain("1 из 15");
+    expect(host.text()).toContain("Лиса");
+  });
+});
+
+describe.each(["race", "chain", "party"] as const)("обрыв связи, %s", (game) => {
+  it("интернет вернулся: игрок сам снова в комнате", async () => {
+    const host = await open("Сова", `/games?game=${game}`);
+    await host.click(CREATE[game]);
+    const fox = await open("Лиса", `/games?game=${game}&room=${host.room()}`);
+    await wait(1500);
+    fox.offline();
+    await wait(20_000);
+    expect(host.text()).not.toContain("Лиса");
+    fox.online();
+    await wait(15_000);
+    expect(host.text()).toContain("Лиса");
+    expect(fox.text()).toContain("на связи");
   });
 });
 

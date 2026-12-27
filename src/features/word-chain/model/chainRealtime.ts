@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { presentEntries, roomChannelName, supabase, trackPresence } from "@/shared/api";
+import { type Banned, roomChannelName, supabase, trackPresence } from "@/shared/api";
 import type { ChainWire } from "./chainSync";
 
 export interface ChainPresencePeer {
@@ -14,15 +14,18 @@ export interface ChainRoomHandlers {
   onPresence: (peers: ChainPresencePeer[]) => void;
   onStateSync: (wire: ChainWire) => void;
   onStatus: (connected: boolean, reason?: string) => void;
-  /** Ведущий убрал этот компьютер из комнаты. */
+  /** Ведущий убрал этого игрока: войти снова нельзя, пока он не вернёт. */
   onKicked: () => void;
+  onBans: (banned: Banned[]) => void;
 }
 
 export interface ChainRoomConnection {
   broadcastState: (wire: ChainWire) => void;
   updatePresenceName: (name: string) => void;
-  /** Убрать участника из комнаты. */
+  /** Убрать участника и не пускать обратно. */
   kick: (id: string) => void;
+  /** Снова пустить. */
+  unkick: (id: string) => void;
   leave: () => void;
 }
 
@@ -50,28 +53,24 @@ export function joinChainRoom(
 
   let me = self;
   let left = false;
-  const presence = trackPresence(channel, () => me);
-  const emitPresence = () => {
-    if (left) return;
-    const raw = channel.presenceState<ChainPresencePeer>();
-    const peers: ChainPresencePeer[] = [];
-    const { list, kicked } = presentEntries(raw);
-    if (presence.amKicked(kicked)) return handlers.onKicked();
-    for (const first of list) {
-      peers.push({
-        id: first.id,
-        name: first.name,
-        joinedAt: first.joinedAt ?? 0,
-        visit: first.visit ?? 0,
-      });
-    }
-    // Порядок должен быть одинаковым у всех, даже если двое вошли в одну миллисекунду
-    peers.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
-    handlers.onPresence(peers);
-  };
+  const presence = trackPresence(channel, roomCode, () => me, {
+    onKicked: () => {
+      if (!left) handlers.onKicked();
+    },
+    onBans: (banned) => {
+      if (!left) handlers.onBans(banned);
+    },
+    onPresent: (present) => {
+      if (left) return;
+      const peers = present.map((p) => ({ id: p.id, name: p.name, joinedAt: p.joinedAt ?? 0, visit: p.visit ?? 0 }));
+      // Порядок должен быть одинаковым у всех, даже если двое вошли в одну миллисекунду
+      peers.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+      handlers.onPresence(peers);
+    },
+  });
 
   channel
-    .on("presence", { event: "sync" }, emitPresence)
+    .on("presence", { event: "sync" }, presence.emit)
     .on("broadcast", { event: "chain_state" }, ({ payload }) => {
       // Без номера хода состояние присылает только старая, необновлённая вкладка
       const wire = payload as Partial<ChainWire> | undefined;
@@ -100,6 +99,7 @@ export function joinChainRoom(
       void presence.track();
     },
     kick: presence.kick,
+    unkick: presence.unkick,
     leave: () => {
       presence.stop();
       left = true;

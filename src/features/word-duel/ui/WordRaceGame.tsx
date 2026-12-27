@@ -14,6 +14,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  type Banned,
   createFreeRoomCode,
   findRoom,
   isSupabaseConfigured,
@@ -25,15 +26,18 @@ import {
   cleanPlayerName,
   cn,
   dedupePlayerNames,
+  forgetSeat,
   isRealPlayerName,
   PLAYER_NAME_MAX,
   activeProfile,
+  playerIdOfTab,
+  readSeat,
   readSharedNick,
   soundSynth,
+  writeSeat,
   writeSharedNick,
 } from "@/shared/lib";
 import {
-  createPlayerId,
   type DuelPhase,
   type DuelPlayerState,
   type DuelPresenceMeta,
@@ -75,7 +79,7 @@ import {
   Segmented,
   StepTitle,
 } from "./LobbyParts";
-import { KickButton, KickPanel } from "./KickControls";
+import { BannedList, KickButton, KickPanel } from "./KickControls";
 import { Podium } from "./Podium";
 import { RaceHistory } from "./RaceHistory";
 import { RaceScore, RaceTop, RaceTopHint } from "./RaceStandings";
@@ -115,7 +119,7 @@ export function WordRaceGame() {
       ? normalizeRoomCode(searchParams.get("room") ?? "")
       : "";
 
-  const [playerId] = useState<string>(() => createPlayerId());
+  const [playerId] = useState<string>(playerIdOfTab);
   const connRef = useRef<DuelRoomConnection | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const startTimeRef = useRef<number>(0);
@@ -149,6 +153,7 @@ export function WordRaceGame() {
     null,
   );
   const [spectating, setSpectating] = useState(false);
+  const [banned, setBanned] = useState<Banned[]>([]);
   const spectatingRef = useRef(false);
   const isOwnerRef = useRef(false);
   const leaderRef = useRef<{ id: string; name: string } | null>(null);
@@ -218,6 +223,9 @@ export function WordRaceGame() {
     spectatingRef.current = on;
     setSpectating(on);
     if (isOwnerRef.current) writeOwnedRoom({ code: roomCode, spectator: on });
+    if (inRoom) {
+      writeSeat({ game: "race", room: roomCode, id: playerId, joinedAt: joinedAtRef.current, host: isOwner, spectator: on });
+    }
     connRef.current?.updatePresence(presenceMeta(nickname));
     // Наблюдатель не участвует в гонке: убираем себя из списка бегущих
     setPlayers((prev) => {
@@ -292,6 +300,7 @@ export function WordRaceGame() {
       setCorrectChars(0);
       setWrongInput(false);
       setCountdown(3);
+      startTimeRef.current = 0;
       setPhase("countdown");
 
       const selfName = nickname.trim() || "Игрок";
@@ -363,13 +372,15 @@ export function WordRaceGame() {
   );
 
   const openRoom = useCallback(
-    (code: string, asHost = false) => {
+    (code: string, created = false) => {
+      const seat = readSeat("race", code);
+      const asHost = created || Boolean(seat?.host);
       connRef.current?.leave();
       setRoomCode(code);
       setSearchParams({ game: "race", room: code });
 
       const owned = readOwnedRoom();
-      const spectator = asHost && owned?.code === code && owned.spectator;
+      const spectator = asHost && ((owned?.code === code && owned.spectator) || Boolean(seat?.spectator));
       if (asHost) writeOwnedRoom({ code, spectator });
       isOwnerRef.current = asHost;
       setIsOwner(asHost);
@@ -378,6 +389,8 @@ export function WordRaceGame() {
       leaderRef.current = asHost ? myself : null;
       setHostInfo(leaderRef.current);
       joinedAtRef.current = Date.now();
+      writeSeat({ game: "race", room: code, id: playerId, joinedAt: joinedAtRef.current, host: asHost, spectator });
+      setBanned([]);
       presentRef.current = new Set();
       spectatingRef.current = spectator;
       setSpectating(spectator);
@@ -439,13 +452,15 @@ export function WordRaceGame() {
           lastList = list;
           // Новичкам всё рассказывает старший из тех, кто уже был в комнате
           const known0 = presentRef.current;
-          presentRef.current = new Set(list.map((p) => p.id));
-          const newcomers = known0.has(playerId)
-            ? list.filter((p) => !known0.has(p.id))
+          // Номер у вернувшегося прежний, а время входа новое: ему тоже надо всё рассказать
+          const entry = (p: DuelPlayerState) => `${p.id}:${p.joinedAt}`;
+          presentRef.current = new Set(list.map(entry));
+          const newcomers = known0.has(`${playerId}:${joinedAtRef.current}`)
+            ? list.filter((p) => !known0.has(entry(p)))
             : [];
           const iTell =
             newcomers.length > 0 &&
-            pickLeader(list.filter((p) => known0.has(p.id)))?.id === playerId;
+            pickLeader(list.filter((p) => known0.has(entry(p))))?.id === playerId;
           // Кто-то зашёл позже: ведущий делится счётом комнаты (один раз на всех зашедших)
           if (iTell) {
             window.clearTimeout(historyTimerRef.current);
@@ -461,15 +476,18 @@ export function WordRaceGame() {
           // Кто-то зашёл посреди гонки: ведущий рассказывает ему, что происходит
           const round = roundRef.current;
           const known = playersRef.current;
+          const lastOf = (id: string) => known[id] ?? progressRef.current[id] ?? list.find((p) => p.id === id);
           if (
             iTell &&
             round &&
-            stillRacing(known, racersRef.current).length > 0 &&
-            newcomers.some((p) => !p.spectator)
+            newcomers.some((p) => !p.spectator) &&
+            (stillRacing(known, racersRef.current).length > 0 ||
+              newcomers.some((p) => racersRef.current.includes(p.id) && lastOf(p.id)?.finishedMs == null))
           ) {
             connRef.current?.sendSync({
               config: { ...round, racers: racersRef.current },
-              players: racersRef.current.flatMap((id) => known[id] ?? []),
+              players: racersRef.current.flatMap((id) => lastOf(id) ?? []),
+              elapsedMs: startTimeRef.current > 0 ? Math.round(performance.now() - startTimeRef.current) : undefined,
             });
           }
           setPlayers((prev) => {
@@ -487,8 +505,9 @@ export function WordRaceGame() {
         },
         onKicked: () => {
           leaveRoom();
-          toast.info("Ведущий убрал тебя из комнаты");
+          toast.info("Ведущий убрал тебя из комнаты. Войти снова можно, когда он тебя вернёт");
         },
+        onBans: setBanned,
         onStart: (config) => beginRound(config, false),
         onProgress: (remote) => {
           if (remote.id === playerId) return;
@@ -515,20 +534,53 @@ export function WordRaceGame() {
             });
           }
         },
-        onSync: ({ config, players: racing }) => {
-          if (roundRef.current?.seed === config.seed) return;
+        onSync: ({ config, players: racing, elapsedMs }) => {
+          if (roundRef.current?.seed === config.seed) {
+            // Пока не было связи, остальные печатали дальше
+            const newer = racing.filter(
+              (p) => p.id !== playerId && p.progress > (progressRef.current[p.id]?.progress ?? 0),
+            );
+            for (const p of newer) progressRef.current[p.id] = p;
+            if (newer.length > 0) {
+              setPlayers((prev) => ({ ...prev, ...Object.fromEntries(newer.map((p) => [p.id, p])) }));
+            }
+            return;
+          }
           roundRef.current = config;
           setRoundId(config.seed);
           setRoundTeams(config.teams ?? null);
           progressRef.current = Object.fromEntries(racing.map((p) => [p.id, p]));
-          setRacers(config.racers.filter((id) => id !== playerId));
           setPlayers((prev) => ({ ...prev, ...progressRef.current }));
+          startTimeRef.current = elapsedMs === undefined ? 0 : performance.now() - elapsedMs;
+          const mine = racing.find((p) => p.id === playerId);
+          if (mine && mine.finishedMs === null && elapsedMs !== undefined && !spectatingRef.current) {
+            // Вкладка закрылась посреди гонки: продолжаем с того же слова
+            const roundWords = generateRoundWords(config.packId, config.wordCount, config.seed);
+            const chars = roundWords.slice(0, mine.wordIndex).reduce((sum, w) => sum + w.length + 1, 0);
+            setRacers(config.racers);
+            setPackId(config.packId);
+            setWordCount(config.wordCount);
+            setWords(roundWords);
+            setWordIdx(mine.wordIndex);
+            setCorrectChars(chars);
+            setTotalKeystrokes(Math.round((chars * 100) / Math.max(1, mine.accuracy)));
+            setTyped("");
+            setWrongInput(false);
+            setNeedsFix(false);
+            setPhase("playing");
+            recordGame({ comebacks: 1 });
+            toast.success("Ты снова в гонке. Печатай дальше!");
+            requestAnimationFrame(() => inputRef.current?.focus());
+            return;
+          }
+          // Допечатавший смотрит, как идут остальные; опоздавшего в этой гонке нет
+          setRacers(mine?.finishedMs != null ? config.racers : config.racers.filter((id) => id !== playerId));
           setPhase("lobby");
         },
       });
       connRef.current = conn;
     },
-    [nickname, beginRound, leaveRoom, setSearchParams, playerId, presenceMeta],
+    [nickname, beginRound, leaveRoom, recordGame, setSearchParams, playerId, presenceMeta],
   );
 
   /**
@@ -544,6 +596,7 @@ export function WordRaceGame() {
       const lookup = await findRoom(code);
       setChecking(false);
       if (lookup.checked && lookup.kind === null) {
+        forgetSeat(code);
         setJoinError(`Комнаты ${code} нет. Проверь цифры у ведущего.`);
         return;
       }
@@ -583,7 +636,7 @@ export function WordRaceGame() {
     autoJoinedRef.current = true;
     const id = window.setTimeout(() => {
       // Создатель обновил страницу: возвращаем его ведущим, даже если комната уже пуста
-      if (readOwnedRoom()?.code === linkRoom) openRoom(linkRoom, true);
+      if (readOwnedRoom()?.code === linkRoom || readSeat("race", linkRoom)?.host) openRoom(linkRoom, true);
       else void connectToRoom(linkRoom);
     }, 0);
     return () => window.clearTimeout(id);
@@ -863,7 +916,9 @@ export function WordRaceGame() {
   const kickPanel = online && isHost && (
     <KickPanel
       people={sortedPlayers.filter((p) => p.id !== playerId).map((p) => ({ id: p.id, name: nameOf(p) }))}
+      banned={banned}
       onKick={(id) => connRef.current?.kick(id)}
+      onReturn={(id) => connRef.current?.unkick(id)}
     />
   );
 
@@ -1202,7 +1257,7 @@ export function WordRaceGame() {
                   ))}
                 </ul>
                 )}
-                {teamMode && kickPanel}
+                {teamMode ? kickPanel : isHost && <BannedList people={banned} onReturn={(id) => connRef.current?.unkick(id)} />}
                 {isHost && isOwner && <RaceTopHint />}
                 {isHost && spectating && (
                   <p className="text-xs text-text-muted">

@@ -10,7 +10,7 @@ import {
 import { getNextLesson, useSessionStore } from "@/entities/session";
 import { WhoButton } from "@/features/profiles";
 import { StickerTeaser } from "@/features/stickers";
-import { RaceTop } from "@/features/word-duel";
+import { RaceTop, ReturnToRoom } from "@/features/word-duel";
 import { ROUTES } from "@/shared/config";
 import { cn, isNewYearSeason } from "@/shared/lib";
 import { ChristmasTree, ToyIcon } from "@/widgets/christmas-tree";
@@ -67,6 +67,10 @@ export function StartPage() {
         </p>
 
         <WhoButton />
+
+        <div className="mt-5 empty:hidden">
+          <ReturnToRoom onReturn={(game, room) => navigate(`${ROUTES.GAMES}?game=${game}&room=${room}`)} />
+        </div>
 
         <button
           type="button"

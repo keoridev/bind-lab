@@ -11,4 +11,4 @@ export {
   type RoomKind,
   type RoomLookup,
 } from "./gameRooms";
-export { presentEntries, trackPresence } from "./roomKick";
+export { type Banned, trackPresence } from "./roomKick";

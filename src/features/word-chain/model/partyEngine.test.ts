@@ -7,6 +7,7 @@ import {
   missParty,
   partyPlaces,
   partyWordProblem,
+  returnParty,
   startParty,
   turnLimitMs,
   upcoming,
@@ -70,6 +71,15 @@ describe("цепочка всем классом", () => {
     expect([one.phase, partyPlaces(one)[0].id]).toEqual(["finished", "Сова"]);
     expect(dropGone(s, new Set(), 1)).toBe(s);
     expect(alivePlayers(dropGone(s, new Set(["Сова", "Лиса", "Ёжик"]), 1))).toHaveLength(1);
+  });
+
+  it("вернувшийся снова в игре с теми же жизнями, а вылетевший — нет", () => {
+    let s = missParty(game(["Сова", "Лиса", "Ёжик", "Бобр"], 1), 1);
+    s = dropGone(s, new Set(["Ёжик"]), 2);
+    s = returnParty(s, new Set(["Сова", "Ёжик"]));
+    expect(alivePlayers(s).map((p) => p.id)).toEqual(["Лиса", "Ёжик", "Бобр"]);
+    expect(s.players[2].lives).toBe(1);
+    expect(s.players[0].outOrder).toBe(1);
   });
 
   it("тридцать игроков доигрывают до одного победителя", () => {

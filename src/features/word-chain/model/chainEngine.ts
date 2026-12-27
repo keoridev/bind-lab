@@ -335,6 +335,24 @@ export function dropChainPlayers(
   return next;
 }
 
+/** Вернулся после обрыва связи: снова ходит, со своими словами и временем. */
+export function returnChainPlayers(state: ChainGameState, back: ReadonlySet<string>): ChainGameState {
+  const returning = state.players.filter((p) => p.out === "left" && back.has(p.id));
+  if (state.phase !== "playing" || returning.length === 0) return state;
+  const stillOut = state.players
+    .filter((p) => p.out !== null && !returning.includes(p))
+    .sort((a, b) => (a.outOrder ?? 0) - (b.outOrder ?? 0));
+  return {
+    ...state,
+    players: state.players.map((p) =>
+      returning.includes(p)
+        ? { ...p, out: null, outOrder: null }
+        : { ...p, outOrder: p.out === null ? null : stillOut.indexOf(p) + 1 }
+    ),
+    lastFeedback: { kind: "info", text: `${returning.map((p) => p.name).join(", ")} снова в игре.` },
+  };
+}
+
 /** Сколько времени осталось у того, кто ходит. */
 function timeLeft(state: ChainGameState, nowMs: number): number {
   const elapsedMs = state.turnStartedAtMs > 0 ? Math.max(0, nowMs - state.turnStartedAtMs) : 0;

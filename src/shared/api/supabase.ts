@@ -36,5 +36,15 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         detectSessionInUrl: true,
       },
       global: { fetch: fetchSurvivingClose },
+      // По умолчанию обрыв замечается почти через минуту: для игры это долго
+      realtime: { heartbeatIntervalMs: 10_000 },
     })
   : null;
+
+// Интернет вернулся: подключаемся сразу, а не когда подойдёт очередная попытка
+if (supabase && typeof window !== "undefined") {
+  const { realtime } = supabase;
+  window.addEventListener("online", () => {
+    if (realtime.getChannels().length > 0 && !realtime.isConnected()) realtime.connect();
+  });
+}

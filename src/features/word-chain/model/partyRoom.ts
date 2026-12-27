@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { presentEntries, roomChannelName, supabase, trackPresence } from "@/shared/api";
+import { type Banned, roomChannelName, supabase, trackPresence } from "@/shared/api";
 import { type ChainVersion } from "./chainSync";
 import type { PartyState } from "./partyEngine";
 
@@ -24,16 +24,19 @@ export interface PartyRoomHandlers {
   /** Слово от игрока ведущему. */
   onWord: (playerId: string, word: string) => void;
   onStatus: (connected: boolean, reason?: string) => void;
-  /** Ведущий убрал этот компьютер из комнаты. */
+  /** Ведущий убрал этого игрока: войти снова нельзя, пока он не вернёт. */
   onKicked: () => void;
+  onBans: (banned: Banned[]) => void;
 }
 
 export interface PartyRoomConnection {
   sendState: (wire: PartyWire) => void;
   sendWord: (playerId: string, word: string) => void;
   update: (self: PartyPeer) => void;
-  /** Убрать участника из комнаты. */
+  /** Убрать участника и не пускать обратно. */
   kick: (id: string) => void;
+  /** Снова пустить. */
+  unkick: (id: string) => void;
   leave: () => void;
 }
 
@@ -51,25 +54,30 @@ export function joinPartyRoom(
     config: { broadcast: { self: false }, presence: { key: self.id } },
   });
 
-  const presence = trackPresence(channel, () => me);
-  const emitPresence = () => {
-    if (left) return;
-    const { list, kicked } = presentEntries(channel.presenceState<PartyPeer>());
-    if (presence.amKicked(kicked)) return handlers.onKicked();
-    const peers = list.map((p) => ({
-      id: p.id,
-      name: p.name,
-      joinedAt: p.joinedAt ?? 0,
-      host: Boolean(p.host),
-      spectator: Boolean(p.spectator),
-      visit: p.visit ?? 0,
-    }));
-    peers.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
-    handlers.onPresence(peers);
-  };
+  const presence = trackPresence(channel, code, () => me, {
+    onKicked: () => {
+      if (!left) handlers.onKicked();
+    },
+    onBans: (banned) => {
+      if (!left) handlers.onBans(banned);
+    },
+    onPresent: (present) => {
+      if (left) return;
+      const peers = present.map((p) => ({
+        id: p.id,
+        name: p.name,
+        joinedAt: p.joinedAt ?? 0,
+        host: Boolean(p.host),
+        spectator: Boolean(p.spectator),
+        visit: p.visit ?? 0,
+      }));
+      peers.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+      handlers.onPresence(peers);
+    },
+  });
 
   channel
-    .on("presence", { event: "sync" }, emitPresence)
+    .on("presence", { event: "sync" }, presence.emit)
     .on("broadcast", { event: "state" }, ({ payload }) => {
       const wire = payload as Partial<PartyWire> | undefined;
       if (wire?.version && Array.isArray(wire.players)) handlers.onState(wire as PartyWire);
@@ -97,6 +105,7 @@ export function joinPartyRoom(
       void presence.track();
     },
     kick: presence.kick,
+    unkick: presence.unkick,
     leave: () => {
       presence.stop();
       left = true;

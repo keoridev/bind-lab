@@ -1,23 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPlayerId, LEADER_GRACE_MS, pickLeader } from "@/features/word-duel";
+import { LEADER_GRACE_MS, pickLeader } from "@/features/word-duel";
+import type { Banned } from "@/shared/api";
+import { isReload, playerIdOfTab, readSeat, writeSeat } from "@/shared/lib";
+import { Absence, goneLimit } from "./absence";
 import { pickRandomStartingLetter } from "./chainEngine";
-import { type ChainVersion, compareVersions, NO_VERSION, readSeat, writeSeat } from "./chainSync";
+import { type ChainVersion, compareVersions, NO_VERSION } from "./chainSync";
 import type { ChainCategory } from "./dictionary";
 import {
   activeParty,
+  alivePlayers,
   answerParty,
   createPartyLobby,
   dropGone,
   missParty,
   type PartyState,
+  returnParty,
   startParty,
   turnLimitMs,
 } from "./partyEngine";
 import { joinPartyRoom, type PartyPeer, type PartyRoomConnection } from "./partyRoom";
 import { pickTeller, visitKey } from "./roomVisit";
 
-/** Кого нет дольше, тот выбывает, не дожидаясь своего хода. */
-const GONE_MS = 10_000;
 /** Слово могло уйти в последний миг: ведущий ждёт его чуть дольше, чем показывают часы. */
 const LATE_WORD_MS = 1_200;
 /** Ведущий завис: через столько ход закрывает следующий по старшинству. */
@@ -42,14 +45,15 @@ function shuffled<T>(list: readonly T[]): T[] {
 
 /** Комната цепочки всем классом: связь, роль ведущего и ход партии. */
 export function usePartyRoom(linkRoom: string, onKicked: () => void) {
-  const [seat] = useState(() => readSeat(linkRoom));
-  const [myId] = useState(() => seat?.id ?? createPlayerId());
+  const [seat] = useState(() => readSeat("party", linkRoom));
+  const [myId] = useState(playerIdOfTab);
   const [code, setCode] = useState("");
   const [connected, setConnected] = useState(false);
   const [reason, setReason] = useState<string>();
   const [peers, setPeers] = useState<PartyPeer[]>([]);
   const [leader, setLeader] = useState<PartyPeer | null>(null);
   const [state, setState] = useState<PartyState>(createPartyLobby);
+  const [banned, setBanned] = useState<Banned[]>([]);
 
   const connRef = useRef<PartyRoomConnection | null>(null);
   const meRef = useRef<PartyPeer | null>(null);
@@ -59,12 +63,11 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
   const welcomeTimerRef = useRef<number | undefined>(undefined);
   const stateRef = useRef(state);
   const versionRef = useRef<ChainVersion>(NO_VERSION);
-  /** С какого времени игрока нет на связи. */
   const onKickedRef = useRef(onKicked);
   useEffect(() => {
     onKickedRef.current = onKicked;
   });
-  const goneSinceRef = useRef(new Map<string, number>());
+  const [absence] = useState(() => new Absence());
   const pendingRef = useRef<{ word: string; count: number; sentAt: number } | null>(null);
 
   const show = useCallback((next: PartyState, version: ChainVersion) => {
@@ -104,7 +107,7 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
     (room: string, name: string, asHost: boolean) => {
       connRef.current?.leave();
       window.clearTimeout(leaderTimerRef.current);
-      const back = seat?.room === room ? seat : null;
+      const back = readSeat("party", room);
       const me: PartyPeer = {
         id: myId,
         name,
@@ -114,11 +117,12 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
         visit: Date.now(),
       };
       meRef.current = me;
-      writeSeat({ room, id: myId, joinedAt: me.joinedAt, host: me.host, spectator: me.spectator });
+      writeSeat({ game: "party", room, id: myId, joinedAt: me.joinedAt, host: me.host, spectator: me.spectator });
       setCode(room);
       setPeers([me]);
       peersRef.current = [me];
-      goneSinceRef.current.clear();
+      absence.clear();
+      setBanned([]);
       pendingRef.current = null;
       const setLead = (next: PartyPeer | null) => {
         window.clearTimeout(leaderTimerRef.current);
@@ -138,12 +142,8 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
           const before = peersRef.current;
           peersRef.current = list;
           setPeers(list);
-          const now = Date.now();
           const present = new Set(list.map((p) => p.id));
-          for (const p of stateRef.current.players) {
-            if (present.has(p.id)) goneSinceRef.current.delete(p.id);
-            else if (!goneSinceRef.current.has(p.id)) goneSinceRef.current.set(p.id, now);
-          }
+          absence.update(stateRef.current.players, list);
           const best = pickLeader(list);
           const current = leaderRef.current;
           if (current && !present.has(current.id) && !best?.host) {
@@ -163,6 +163,7 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
           }
         },
         onKicked: () => onKickedRef.current(),
+        onBans: setBanned,
         onWord: receiveWord,
         onState: ({ version, elapsedMs, ...rest }) => {
           const order = compareVersions(version, versionRef.current);
@@ -173,17 +174,17 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
           }
           if (order <= 0) return;
           show({ ...rest, turnStartedAtMs: Date.now() - elapsedMs }, version);
+          absence.update(rest.players, peersRef.current);
         },
       });
     },
-    [myId, seat, show, sendCurrent, receiveWord],
+    [myId, absence, show, sendCurrent, receiveWord],
   );
 
   const leave = useCallback(() => {
     connRef.current?.leave();
     connRef.current = null;
     window.clearTimeout(leaderTimerRef.current);
-    writeSeat(null);
     setCode("");
     setConnected(false);
     setPeers([]);
@@ -221,16 +222,21 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
       }
 
       if (isLeader()) {
-        const left = new Set(
-          [...goneSinceRef.current].filter(([, since]) => now - since >= GONE_MS).map(([id]) => id),
-        );
+        const returned = returnParty(s, absence.backFor(0));
+        absence.back.clear();
+        if (returned !== s) {
+          commit(returned);
+          return;
+        }
+        const limit = goneLimit(alivePlayers(s).length);
+        const left = absence.goneFor(limit, now);
         if (s.players.some((p) => p.outOrder === null && left.has(p.id))) {
           commit(dropGone(s, left, now));
           return;
         }
-        const gone = new Set(
-          [...goneSinceRef.current].filter(([, since]) => now - since >= LEADER_GRACE_MS).map(([id]) => id),
-        );
+        const gone = absence.goneFor(Math.min(limit, LEADER_GRACE_MS), now);
+        // Двое и один пропал: ход не заканчиваем, ждём его
+        if (gone.has(player.id) && alivePlayers(s).length <= 2) return;
         const late = over >= (player.id === myId ? 0 : LATE_WORD_MS);
         // На его ходу ушедшего ждём меньше: вдруг это обрыв связи
         if (gone.has(player.id) || late) {
@@ -243,7 +249,7 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [state.phase, myId, commit, isLeader]);
+  }, [state.phase, myId, absence, commit, isLeader]);
 
   const start = useCallback(
     (options: PartyOptions, names: Record<string, string>) => {
@@ -251,7 +257,7 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
         id: p.id,
         name: names[p.id] ?? p.name,
       }));
-      goneSinceRef.current.clear();
+      absence.clear();
       commit(
         startParty({
           ...options,
@@ -262,17 +268,18 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
         }),
       );
     },
-    [commit],
+    [absence, commit],
   );
 
   const kick = useCallback(
     (id: string) => {
-      goneSinceRef.current.set(id, 0);
       connRef.current?.kick(id);
       commit(dropGone(stateRef.current, new Set([id]), Date.now()));
     },
     [commit],
   );
+
+  const unkick = useCallback((id: string) => connRef.current?.unkick(id), []);
 
   /** Вернуть всех к настройкам. */
   const toLobby = useCallback(() => commit(createPartyLobby()), [commit]);
@@ -294,7 +301,7 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
       if (!meRef.current) return;
       const me = { ...meRef.current, ...patch };
       meRef.current = me;
-      writeSeat({ room: code, id: myId, joinedAt: me.joinedAt, host: me.host, spectator: me.spectator });
+      writeSeat({ game: "party", room: code, id: myId, joinedAt: me.joinedAt, host: me.host, spectator: me.spectator });
       connRef.current?.update(me);
     },
     [code, myId],
@@ -303,7 +310,7 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
   return {
     myId,
     /** После F5 возвращаемся в свою комнату, даже если в ней больше никого нет. */
-    returning: seat !== null,
+    returning: seat !== null && (seat.host || isReload()),
     code,
     connected,
     reason,
@@ -314,6 +321,8 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
     open,
     leave,
     kick,
+    unkick,
+    banned,
     start,
     toLobby,
     submit,

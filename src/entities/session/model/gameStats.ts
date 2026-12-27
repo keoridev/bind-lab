@@ -9,6 +9,8 @@ export interface GameStats {
   fallBestWords: number;
   fallBestCombo: number;
   fallBestScore: number;
+  /** Сколько раз возвращался в игру после обрыва связи. */
+  comebacks: number;
 }
 
 export const EMPTY_GAME_STATS: GameStats = {
@@ -21,6 +23,7 @@ export const EMPTY_GAME_STATS: GameStats = {
   fallBestWords: 0,
   fallBestCombo: 0,
   fallBestScore: 0,
+  comebacks: 0,
 };
 
 const KEYS = Object.keys(EMPTY_GAME_STATS) as (keyof GameStats)[];

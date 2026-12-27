@@ -7,6 +7,7 @@ import {
   generateRoomCode,
   isValidRoomCode,
   normalizeRoomCode,
+  BannedList,
   KickButton,
   KickPanel,
   PlayerChip,
@@ -23,6 +24,7 @@ import {
   dedupePlayerNames,
   isRealPlayerName,
   PLAYER_NAME_MAX,
+  forgetSeat,
   readSharedNick,
   soundSynth,
   writeSharedNick,
@@ -42,6 +44,7 @@ import {
   upcoming,
 } from "../model/partyEngine";
 import { usePartyRoom } from "../model/usePartyRoom";
+import { AwayNote } from "./AwayNote";
 import { CategoryPicker } from "./ChainSettings";
 import { PartyRing } from "./PartyRing";
 
@@ -58,7 +61,7 @@ export function ClassChainGame() {
   const leaveRef = useRef<() => void>(() => {});
   const room = usePartyRoom(linkRoom, () => {
     leaveRef.current();
-    toast.info("Ведущий убрал тебя из комнаты");
+    toast.info("Ведущий убрал тебя из комнаты. Войти снова можно, когда он тебя вернёт");
   });
   const { state, myId, leading, open, peers } = room;
 
@@ -110,6 +113,7 @@ export function ClassChainGame() {
       const found = await findRoom(code);
       setChecking(false);
       if (found.checked && found.kind === null) {
+        forgetSeat(code);
         setCodeError(`Комнаты ${code} нет. Проверь цифры у ведущего.`);
         return;
       }
@@ -150,6 +154,10 @@ export function ClassChainGame() {
   // Наклейки и праздник: только если партия закончилась на глазах
   const recordGame = useSessionStore((s) => s.recordGame);
   const wasPlaying = useRef(false);
+  const iReturned = state.last?.kind === "back" && state.last.playerId === myId;
+  useEffect(() => {
+    if (iReturned) recordGame({ comebacks: 1 });
+  }, [iReturned, recordGame]);
   useEffect(() => {
     if (state.phase === "finished" && wasPlaying.current) {
       const me = state.players.find((p) => p.id === myId);
@@ -327,6 +335,7 @@ export function ClassChainGame() {
                 <PlayerChip key={p.id} name={names[p.id] ?? p.name} you={p.id === myId} host={p.id === room.leader?.id} action={leading && p.id !== myId && <KickButton name={names[p.id] ?? p.name} onKick={() => room.kick(p.id)} />} />
               ))}
             </ul>
+            {leading && <BannedList people={room.banned} onReturn={room.unkick} />}
           </div>
           {leading && (
             <div className="flex flex-col gap-5 border-t border-border-subtle pt-5">
@@ -445,10 +454,19 @@ export function ClassChainGame() {
       {roomBar}
       {help}
       <PartyBoard key={state.gameId} room={room} />
+      <AwayNote
+        names={
+          room.connected
+            ? state.players.filter((p) => p.outOrder === null && !peers.some((x) => x.id === p.id)).map((p) => p.name)
+            : []
+        }
+      />
       {leading && (
         <KickPanel
           people={peers.filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: names[p.id] ?? p.name }))}
+          banned={room.banned}
           onKick={room.kick}
+          onReturn={room.unkick}
         />
       )}
       <WordTrail words={state.words.map((w) => w.word)} />
@@ -566,6 +584,7 @@ function PartyBoard({ room }: { room: ReturnType<typeof usePartyRoom> }) {
           {last?.kind === "out" && (last.playerId === myId ? "Время вышло, ты вылетаешь" : `${nameOf(last.playerId)} вылетает: время вышло`)}
           {last?.kind === "miss" && (last.playerId === myId ? "Время вышло, минус жизнь" : `${nameOf(last.playerId)} теряет жизнь`)}
           {last?.kind === "left" && `${nameOf(last.playerId)} выходит из игры`}
+          {last?.kind === "back" && `${last.playerId === myId ? "Ты" : nameOf(last.playerId)} снова в игре`}
           {!last && "Первое слово цепочки"}
         </p>
       </div>

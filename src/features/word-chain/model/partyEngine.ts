@@ -24,6 +24,8 @@ export interface PartyPlayer {
   words: number;
   /** Каким по счёту вылетел (1 — первым); null — ещё играет. */
   outOrder: number | null;
+  /** Пропал со связи: столько жизней вернём, если войдёт снова. */
+  livesBefore?: number;
 }
 
 export interface PartyWord {
@@ -33,7 +35,7 @@ export interface PartyWord {
 
 export type PartyEvent =
   | { kind: "word"; playerId: string; word: string; skipped: string | null }
-  | { kind: "miss" | "out" | "left"; playerId: string };
+  | { kind: "miss" | "out" | "left" | "back"; playerId: string };
 
 export interface PartyState {
   phase: "lobby" | "playing" | "finished";
@@ -179,7 +181,7 @@ export function missParty(s: PartyState, nowMs: number, left = false): PartyStat
   return passTurn(
     {
       ...s,
-      players: s.players.map((p) => (p.id === player.id ? { ...p, lives, outOrder } : p)),
+      players: s.players.map((p) => (p.id === player.id ? { ...p, lives, outOrder, ...(left ? { livesBefore: p.lives } : {}) } : p)),
       last: { kind: left ? "left" : outOrder === null ? "miss" : "out", playerId: player.id },
     },
     nowMs,
@@ -198,11 +200,29 @@ export function dropGone(s: PartyState, gone: ReadonlySet<string>, nowMs: number
     const outOrder = next.players.filter((x) => x.outOrder !== null).length + 1;
     next = {
       ...next,
-      players: next.players.map((x) => (x.id === p.id ? { ...x, lives: 0, outOrder } : x)),
+      players: next.players.map((x) => (x.id === p.id ? { ...x, lives: 0, outOrder, livesBefore: x.lives } : x)),
       last: { kind: "left", playerId: p.id },
     };
   }
   return next !== s && alivePlayers(next).length <= 1 ? { ...next, phase: "finished", turnStartedAtMs: nowMs } : next;
+}
+
+/** Вернулся после обрыва связи: снова в игре, с теми же жизнями. */
+export function returnParty(s: PartyState, back: ReadonlySet<string>): PartyState {
+  const returning = s.players.filter((p) => p.outOrder !== null && p.livesBefore && back.has(p.id));
+  if (s.phase !== "playing" || returning.length === 0) return s;
+  const stillOut = s.players
+    .filter((p) => p.outOrder !== null && !returning.includes(p))
+    .sort((a, b) => (a.outOrder ?? 0) - (b.outOrder ?? 0));
+  return {
+    ...s,
+    players: s.players.map((p) =>
+      returning.includes(p)
+        ? { ...p, lives: p.livesBefore ?? 1, outOrder: null, livesBefore: undefined }
+        : { ...p, outOrder: p.outOrder === null ? null : stillOut.indexOf(p) + 1 },
+    ),
+    last: { kind: "back", playerId: returning[0].id },
+  };
 }
 
 /** Места: победитель, потом те, кто продержался дольше. */

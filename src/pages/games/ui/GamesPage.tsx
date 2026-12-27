@@ -1,9 +1,10 @@
 import { CloudRain, Gauge, Link2, type LucideIcon, Users } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FallingWordsGame } from "@/features/falling-words";
 import { ClassChainGame, WordChainGame } from "@/features/word-chain";
-import { WordRaceGame } from "@/features/word-duel";
-import { cn } from "@/shared/lib";
+import { ReturnToRoom, WordRaceGame } from "@/features/word-duel";
+import { claimPlayerId, cn } from "@/shared/lib";
 import { TrainerHeader } from "@/widgets/trainer-header";
 
 type GameId = "chain" | "party" | "race" | "fall";
@@ -21,6 +22,25 @@ export function GamesPage() {
   // По старой ссылке ?room=XXXX без названия игры открываем гонку
   const active: GameId =
     GAMES.find((g) => g.id === param)?.id ?? (searchParams.get("room") ? "race" : "chain");
+
+  // Номер игрока нужен до входа в комнату: по нему она узнаёт вернувшегося
+  const [ready, setReady] = useState(false);
+  // Игра открывается заново только тогда, когда комната уже в адресе: оттуда она её и читает
+  const [visit, setVisit] = useState(0);
+  const [target, setTarget] = useState<string | null>(null);
+  if (target !== null && searchParams.get("room") === target) {
+    setTarget(null);
+    setVisit(visit + 1);
+  }
+  useEffect(() => {
+    let alive = true;
+    void claimPlayerId().then(() => {
+      if (alive) setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-bg-primary text-text-primary">
@@ -55,9 +75,18 @@ export function GamesPage() {
           ))}
         </div>
 
-        {active === "chain" && <WordChainGame />}
-        {active === "party" && <ClassChainGame />}
-        {active === "race" && <WordRaceGame />}
+        {ready && !searchParams.get("room") && (
+          <ReturnToRoom
+            onReturn={(game, room) => {
+              setTarget(room);
+              setSearchParams({ game, room });
+            }}
+          />
+        )}
+
+        {ready && active === "chain" && <WordChainGame key={visit} />}
+        {ready && active === "party" && <ClassChainGame key={visit} />}
+        {ready && active === "race" && <WordRaceGame key={visit} />}
         {active === "fall" && <FallingWordsGame />}
       </main>
     </div>

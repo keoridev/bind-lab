@@ -1,12 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { presentEntries } from "./roomKick";
+import { latestEntries, newestBans } from "./roomKick";
 
 describe("кто в комнате", () => {
-  const owl = { id: "owl", visit: 1, kicked: ["fox:5"] };
-  it("убранный исчезает из списка, даже если его компьютер завис", () => {
-    expect(presentEntries({ owl: [owl], fox: [{ id: "fox", visit: 5, kicked: [] }] }).list).toEqual([owl]);
+  it("зависшая копия и вернувшийся игрок — это один человек", () => {
+    const list = latestEntries({
+      fox: [
+        { id: "fox", name: "Лиса", visit: 9 },
+        { id: "fox", name: "Лиса", visit: 5 },
+      ],
+      owl: [],
+    });
+    expect(list).toEqual([{ id: "fox", name: "Лиса", visit: 9 }]);
   });
-  it("вошёл заново: снова в комнате", () => {
-    expect(presentEntries({ owl: [owl], fox: [{ id: "fox", visit: 6, kicked: [] }] }).list).toHaveLength(2);
+
+  it("верен самый новый список убранных, даже если в нём уже никого", () => {
+    const old = { rev: 1, list: [{ id: "fox", name: "Лиса" }] };
+    const fresh = { rev: 2, list: [] };
+    expect(newestBans([{ id: "owl", name: "Сова", bans: old }], fresh)).toBe(fresh);
+    expect(newestBans([{ id: "owl", name: "Сова", bans: fresh }], old)).toBe(fresh);
   });
 });

@@ -1,5 +1,4 @@
 export {
-  createPlayerId,
   joinDuelRoom,
   type DuelPhase,
   type DuelPlayerState,
@@ -19,7 +18,8 @@ export {
 } from "./model/wordPacks";
 export { LEADER_GRACE_MS, pickLeader } from "./model/raceRoom";
 export { Avatar, PlayerChip, Segmented } from "./ui/LobbyParts";
-export { KickButton, KickPanel } from "./ui/KickControls";
+export { ReturnToRoom } from "./ui/ReturnToRoom";
+export { BannedList, KickButton, KickPanel } from "./ui/KickControls";
 export { Podium } from "./ui/Podium";
 export { WordRaceGame } from "./ui/WordRaceGame";
 export { RaceTop } from "./ui/RaceStandings";

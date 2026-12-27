@@ -48,6 +48,17 @@ export {
 } from "./playerName";
 export { readSharedNick, writeSharedNick } from "./playerNick";
 export {
+  claimPlayerId,
+  forgetSeat,
+  isReload,
+  lastSeat,
+  playerIdOfTab,
+  readSeat,
+  type RoomGame,
+  type RoomSeat,
+  writeSeat,
+} from "./playerSeat";
+export {
   activeProfile,
   chooseProfile,
   hasUnnamedProgress,

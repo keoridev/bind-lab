@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { presentEntries, roomChannelName, supabase, trackPresence } from "@/shared/api";
+import { type Banned, roomChannelName, supabase, trackPresence } from "@/shared/api";
 import { progressIntervalMs } from "./raceRoom";
 import type { RaceRecord } from "./raceHistory";
 import type { TeamMap } from "./teams";
@@ -48,6 +48,8 @@ export type DuelProgress = DuelPlayerState & { round: number };
 export interface DuelSync {
   config: DuelRoundConfig;
   players: DuelPlayerState[];
+  /** Сколько гонка уже идёт: вернувшийся после обрыва продолжает со своего слова. */
+  elapsedMs?: number;
 }
 
 export type DuelPhase = "lobby" | "countdown" | "playing" | "finished";
@@ -60,8 +62,9 @@ export interface DuelRoomHandlers {
   /** Прошлые гонки комнаты от ведущего — чтобы счёт у всех был одинаковый. */
   onHistory: (races: RaceRecord[], from: string) => void;
   onStatus: (connected: boolean, reason?: string) => void;
-  /** Ведущий убрал этот компьютер из комнаты. */
+  /** Ведущий убрал этого игрока: войти снова нельзя, пока он не вернёт. */
   onKicked: () => void;
+  onBans: (banned: Banned[]) => void;
 }
 
 export interface DuelRoomConnection {
@@ -70,8 +73,10 @@ export interface DuelRoomConnection {
   sendSync: (sync: DuelSync) => void;
   sendHistory: (races: RaceRecord[]) => void;
   updatePresence: (meta: DuelPresenceMeta) => void;
-  /** Убрать участника из комнаты. */
+  /** Убрать участника и не пускать обратно. */
   kick: (id: string) => void;
+  /** Снова пустить. */
+  unkick: (id: string) => void;
   leave: () => void;
 }
 
@@ -100,36 +105,31 @@ export function joinDuelRoom(
   );
 
   let left = false;
-  const presence = trackPresence(channel, () => ({ id: self.id, ...meta }));
-  const emitPresence = () => {
-    if (left) return;
-    const raw = channel.presenceState<{
-      id: string;
-      name: string;
-      host?: boolean;
-      spectator?: boolean;
-      joinedAt?: number;
-    }>();
-    const list: DuelPlayerState[] = [];
-    const { list: present, kicked } = presentEntries(raw);
-    if (presence.amKicked(kicked)) return handlers.onKicked();
-    for (const first of present) {
-      list.push({
-        id: first.id,
-        name: first.name,
-        host: Boolean(first.host),
-        spectator: Boolean(first.spectator),
-        joinedAt: Number(first.joinedAt ?? 0),
-        progress: 0,
-        wordIndex: 0,
-        wpm: 0,
-        accuracy: 100,
-        finishedMs: null,
-      });
-    }
-    handlers.onPresence(list);
-  };
-
+  const presence = trackPresence(channel, roomCode, () => ({ id: self.id, ...meta }), {
+    onKicked: () => {
+      if (!left) handlers.onKicked();
+    },
+    onBans: (banned) => {
+      if (!left) handlers.onBans(banned);
+    },
+    onPresent: (present) => {
+      if (left) return;
+      handlers.onPresence(
+        present.map((p) => ({
+          id: p.id,
+          name: p.name,
+          host: Boolean(p.host),
+          spectator: Boolean(p.spectator),
+          joinedAt: Number(p.joinedAt ?? 0),
+          progress: 0,
+          wordIndex: 0,
+          wpm: 0,
+          accuracy: 100,
+          finishedMs: null,
+        })),
+      );
+    },
+  });
   // Прогресс шлём не чаще, чем позволяет размер комнаты; в запасе всегда последнее состояние
   let latest: DuelProgress | null = null;
   let lastSentAt = 0;
@@ -147,9 +147,7 @@ export function joinDuelRoom(
   };
 
   channel
-    .on("presence", { event: "sync" }, emitPresence)
-    .on("presence", { event: "join" }, emitPresence)
-    .on("presence", { event: "leave" }, emitPresence)
+    .on("presence", { event: "sync" }, presence.emit)
     .on("broadcast", { event: "start" }, ({ payload }) => {
       if (payload) {
         window.clearTimeout(timer);
@@ -215,6 +213,7 @@ export function joinDuelRoom(
       void presence.track();
     },
     kick: presence.kick,
+    unkick: presence.unkick,
     leave: () => {
       presence.stop();
       left = true;
@@ -222,12 +221,4 @@ export function joinDuelRoom(
       void client.removeChannel(channel);
     },
   };
-}
-
-export function createPlayerId(): string {
-  try {
-    return crypto.randomUUID().slice(0, 8);
-  } catch {
-    return `p-${Math.random().toString(36).slice(2, 10)}`;
-  }
 }

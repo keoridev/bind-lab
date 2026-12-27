@@ -13,9 +13,20 @@ interface Topic {
 const topics = new Map<string, Topic>();
 let presenceRef = 0;
 let broadcasts = 0;
+const sockets = new Set<FakeWebSocket>();
+const offline = new Set<unknown>();
+
+/** Обрыв связи у одного компьютера: его сокеты закрываются, а новые не открываются. */
+export function goOffline(owner: unknown): void {
+  offline.add(owner);
+  for (const s of [...sockets]) if (s.owner === owner) s.close();
+}
+export const goOnline = (owner: unknown) => void offline.delete(owner);
 
 export function resetFakeRealtime(): void {
   topics.clear();
+  sockets.clear();
+  offline.clear();
   broadcasts = 0;
 }
 
@@ -54,8 +65,17 @@ export class FakeWebSocket {
   onmessage: ((e: { data: string }) => void) | null = null;
   private keys = new Map<string, string>();
 
+  /** Чей это сокет: каждый компьютер в тесте подставляет свой класс. */
+  readonly owner: unknown = this.constructor;
+
   constructor(readonly url: string) {
+    sockets.add(this);
     setTimeout(() => {
+      if (offline.has(this.owner)) {
+        this.readyState = 3;
+        this.onclose?.({ code: 1006, reason: "", wasClean: false });
+        return;
+      }
       this.readyState = 1;
       this.onopen?.({});
     }, 1);
@@ -96,6 +116,7 @@ export class FakeWebSocket {
   }
 
   close(): void {
+    sockets.delete(this);
     for (const topic of [...this.keys.keys()]) this.leave(topic);
     this.readyState = 3;
     setTimeout(() => this.onclose?.({ code: 1000, reason: "", wasClean: true }), 0);
