@@ -27,6 +27,7 @@ import {
 } from "@/shared/lib";
 import { ConnectionHelp } from "@/shared/ui";
 import { type ChainCategory, loadExtendedRussianDictionary } from "../model/dictionary";
+import { wordsLabel } from "../model/labels";
 import {
   activeParty,
   alivePlayers,
@@ -43,14 +44,6 @@ import { CategoryPicker } from "./ChainSettings";
 import { PartyRing } from "./PartyRing";
 
 const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-
-function wordsLabel(n: number): string {
-  const d = n % 10;
-  const h = n % 100;
-  if (d === 1 && h !== 11) return `${n} слово`;
-  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return `${n} слова`;
-  return `${n} слов`;
-}
 
 function livesLabel(n: number): string {
   return n === 1 ? "1 жизнь" : `${n} жизни`;

@@ -1,3 +1,4 @@
+import { isAdultWord } from "./adultWords";
 import { CITIES, COUNTRIES } from "./countries";
 
 export type ChainCategory = "all" | "nouns" | "names" | "countries" | "geo";
@@ -298,6 +299,7 @@ export function loadExtendedRussianDictionary(): Promise<number> {
         if (Number.isNaN(prefixLen)) continue;
         const word = prev.slice(0, prefixLen) + line.slice(1);
         prev = word;
+        if (isAdultWord(word)) continue;
         SETS_BY_CATEGORY.all.add(word);
         SETS_BY_CATEGORY.nouns.add(word);
         count += 1;

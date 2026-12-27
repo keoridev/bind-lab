@@ -14,6 +14,7 @@ import {
   turnLimitMs,
 } from "./partyEngine";
 import { joinPartyRoom, type PartyPeer, type PartyRoomConnection } from "./partyRoom";
+import { pickTeller, visitKey } from "./roomVisit";
 
 /** Слово могло уйти в последний миг: ведущий ждёт его чуть дольше, чем показывают часы. */
 const LATE_WORD_MS = 1_200;
@@ -104,6 +105,7 @@ export function usePartyRoom(linkRoom: string) {
         joinedAt: back?.joinedAt ?? Date.now(),
         host: back?.host ?? asHost,
         spectator: back?.spectator ?? false,
+        visit: Date.now(),
       };
       meRef.current = me;
       writeSeat({ room, id: myId, joinedAt: me.joinedAt, host: me.host, spectator: me.spectator });
@@ -148,9 +150,8 @@ export function usePartyRoom(linkRoom: string) {
             setLead(best);
           }
           // Кто-то вошёл: старший из тех, кто уже был, рассказывает, что происходит (раз на всех вошедших)
-          const known = new Set(before.map((p) => p.id));
-          const teller = pickLeader(list.filter((p) => known.has(p.id)));
-          if (teller?.id === myId && versionRef.current.rev > 0 && list.some((p) => !known.has(p.id))) {
+          const teller = pickTeller(new Set(before.map(visitKey)), list);
+          if (teller?.id === myId && versionRef.current.rev > 0) {
             window.clearTimeout(welcomeTimerRef.current);
             welcomeTimerRef.current = window.setTimeout(sendCurrent, 400);
           }

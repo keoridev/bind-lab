@@ -6,6 +6,8 @@ export interface ChainPresencePeer {
   id: string;
   name: string;
   joinedAt: number;
+  /** Свой у каждого входа, даже после F5. */
+  visit: number;
 }
 
 export interface ChainRoomHandlers {
@@ -52,6 +54,7 @@ export function joinChainRoom(
         id: first.id,
         name: first.name,
         joinedAt: first.joinedAt ?? 0,
+        visit: first.visit ?? 0,
       });
     }
     // Порядок должен быть одинаковым у всех, даже если двое вошли в одну миллисекунду
@@ -59,12 +62,11 @@ export function joinChainRoom(
     handlers.onPresence(peers);
   };
 
+  let me = self;
   let left = false;
 
   channel
     .on("presence", { event: "sync" }, emitPresence)
-    .on("presence", { event: "join" }, emitPresence)
-    .on("presence", { event: "leave" }, emitPresence)
     .on("broadcast", { event: "chain_state" }, ({ payload }) => {
       // Без номера хода состояние присылает только старая, необновлённая вкладка
       const wire = payload as Partial<ChainWire> | undefined;
@@ -74,7 +76,7 @@ export function joinChainRoom(
       if (left) return; // канал уже покинут: его «закрыт» не должен портить статус новой комнаты
       if (status === "SUBSCRIBED") {
         handlers.onStatus(true);
-        await channel.track(self);
+        await channel.track(me);
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
         handlers.onStatus(false, err?.message ?? status);
       }
@@ -89,7 +91,8 @@ export function joinChainRoom(
       });
     },
     updatePresenceName: (name) => {
-      void channel.track({ ...self, name });
+      me = { ...me, name };
+      void channel.track(me);
     },
     leave: () => {
       left = true;

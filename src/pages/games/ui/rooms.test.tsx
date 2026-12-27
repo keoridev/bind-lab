@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeWebSocket, resetFakeRealtime } from "@/shared/testing/fakeRealtime";
+import { broadcastCount, FakeWebSocket, resetFakeRealtime } from "@/shared/testing/fakeRealtime";
 
 // Партия проигрывается целиком: на загруженном компьютере пяти секунд мало
 vi.setConfig({ testTimeout: 30_000 });
@@ -221,6 +221,78 @@ describe("итог цепочки", () => {
     await wait(1500);
     await skipAll([owl, back]);
     expectOneWinner([owl, back]);
+  });
+});
+
+describe("цепочка компанией", () => {
+  const NAMES = ["Сова", "Лиса", "Ёжик", "Бобр", "Енот"];
+  async function company(names = NAMES) {
+    const all: Computer[] = [];
+    for (const name of names) {
+      const c = await open(name, all.length === 0 ? "/games?game=chain" : `/games?game=chain&room=${all[0].room()}`);
+      if (all.length === 0) await c.click(CREATE.chain);
+      all.push(c);
+      sessionStorage.clear();
+    }
+    await wait(1500);
+    return all;
+  }
+  const turnOf = (all: Computer[]) => all.findIndex((c) => c.text().includes("Твой ход!"));
+
+  it("играют все, кто вошёл в комнату, и ходят по очереди", async () => {
+    const all = await company();
+    for (const c of all) for (const name of NAMES) expect(c.text()).toContain(name);
+    await all[0].click("Начать игру (5)");
+    const seen = new Set<number>();
+    for (let i = 0; i < NAMES.length; i += 1) {
+      expect(all.filter((c) => c.text().includes("Твой ход!"))).toHaveLength(1);
+      const turn = turnOf(all);
+      seen.add(turn);
+      await all[turn].click(/Пропустить/);
+    }
+    expect(seen.size).toBe(NAMES.length);
+  });
+
+  it("время выбивает по одному, и у всех один и тот же победитель", async () => {
+    const all = await company(NAMES.slice(0, 3));
+    await all[0].click("Начать игру (3)");
+    await wait(280_000);
+    const won = all.filter((c) => c.text().includes("Победа!"));
+    expect(won).toHaveLength(1);
+    const winner = NAMES[all.indexOf(won[0])];
+    for (const c of all) if (c !== won[0]) expect(c.text()).toContain(`Побеждает ${winner}`);
+  });
+
+  it("кто закрыл вкладку, того не ждут до конца его времени", async () => {
+    const all = await company(NAMES.slice(0, 4));
+    await all[0].click("Начать игру (4)");
+    const gone = turnOf(all);
+    await all[gone].close();
+    const rest = all.filter((_, i) => i !== gone);
+    await wait(16_000);
+    expect(turnOf(rest)).toBeGreaterThanOrEqual(0);
+    for (const c of rest) expect(c.text()).toContain("выходит из игры");
+  });
+
+  it("опоздавший смотрит партию и попадает в следующую", async () => {
+    const all = await company(NAMES.slice(0, 3));
+    await all[0].click("Начать игру (3)");
+    const late = await open("Филин", `/games?game=chain&room=${all[0].room()}`);
+    await wait(2500);
+    expect(late.text()).toContain("Ты войдёшь в следующую игру");
+    expect(late.text()).toContain("Ходит");
+    await all[0].click("Завершить игру");
+    await all[0].click("Начать игру (4)");
+    expect(late.text()).not.toContain("Ты войдёшь в следующую игру");
+  });
+
+  it("одного вошедшего встречает один компьютер, а не вся комната", async () => {
+    const all = await company();
+    await all[0].click("Начать игру (5)");
+    const before = broadcastCount();
+    await open("Филин", `/games?game=chain&room=${all[0].room()}`);
+    await wait(2500);
+    expect(broadcastCount() - before).toBeLessThanOrEqual(1);
   });
 });
 

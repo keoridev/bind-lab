@@ -9,8 +9,8 @@ import { TrainerHeader } from "@/widgets/trainer-header";
 type GameId = "chain" | "party" | "race" | "fall";
 
 const GAMES: readonly { id: GameId; title: string; who: string; icon: LucideIcon }[] = [
-  { id: "chain", title: "Цепочка слов", who: "вдвоём или с ботом", icon: Link2 },
-  { id: "party", title: "Цепочка классом", who: "от 2 до 30 человек", icon: Users },
+  { id: "chain", title: "Цепочка слов", who: "компанией или с ботом", icon: Link2 },
+  { id: "party", title: "Цепочка классом", who: "на вылет, до 30 человек", icon: Users },
   { id: "race", title: "Гонка печати", who: "все вместе или команды", icon: Gauge },
   { id: "fall", title: "Падающие слова", who: "можно одному", icon: CloudRain },
 ];

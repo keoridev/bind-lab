@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  chainPlaces,
+  dropChainPlayers,
   ERROR_TIME_PENALTY_MS,
   expireChainTime,
   MAX_ATTEMPTS,
@@ -7,6 +9,7 @@ import {
   skipChainTurn,
   startChainMatch,
   submitChainWord,
+  turnsUntil,
 } from "./chainEngine";
 
 function createTestGame(
@@ -123,5 +126,88 @@ describe("word-chain engine (шахматные часы и 5 попыток н�
     expect(state.phase).toBe("finished");
     expect(state.finishKind).toBe("hearts");
     expect(state.winnerId).toBe("p2");
+  });
+});
+
+describe("цепочка компанией", () => {
+  const four = (initialTimeMs = 60_000) =>
+    startChainMatch({
+      players: ["Сова", "Лиса", "Ёжик", "Бобр"].map((name, i) => ({ id: `p${i}`, name })),
+      startingLetter: "К",
+      startingPlayerIndex: 3,
+      category: "all",
+      initialTimeMs,
+      nowMs: 1_000,
+    });
+
+  it("ходят по кругу, часы идут только у того, кто ходит", () => {
+    let s = four();
+    s = submitChainWord(s, "кот", 6_000); // Бобр
+    expect(s.activePlayerIndex).toBe(0);
+    s = submitChainWord(s, "трава", 8_000); // Сова
+    s = submitChainWord(s, "арбуз", 11_000); // Лиса
+    expect(s.activePlayerIndex).toBe(2);
+    expect(s.players.map((p) => p.timeLeftMs)).toEqual([58_000, 57_000, 60_000, 55_000]);
+  });
+
+  it("у кого вышло время, тот выбывает, а остальные играют дальше", () => {
+    let s = expireChainTime(four(), 60_000);
+    expect(s.phase).toBe("playing");
+    expect(s.players[3]).toMatchObject({ out: "time", timeLeftMs: 0 });
+    expect(s.activePlayerIndex).toBe(0);
+    // Сова пропускает, пока не кончатся сердечки; Бобра в кругу больше нет
+    for (let round = 0; round < MAX_HEARTS; round += 1) {
+      expect(s.activePlayerIndex).toBe(0);
+      s = skipChainTurn(s, 60_000);
+      if (round < MAX_HEARTS - 1) {
+        s = submitChainWord(s, ["кот", "арбуз"][round], 60_000);
+        s = submitChainWord(s, ["трава", "зебра"][round], 60_000);
+      }
+    }
+    expect(s.players[0].out).toBe("hearts");
+    expect(s.phase).toBe("playing");
+    expect(s.activePlayerIndex).toBe(1);
+  });
+
+  it("побеждает тот, у кого больше слов, даже если его время уже вышло", () => {
+    let s = submitChainWord(four(), "кот", 1_000); // Бобр: 1 слово
+    for (let i = 0; i < 3; i += 1) s = skipChainTurn(s, 1_000);
+    s = expireChainTime(s, 60_000); // время Бобра
+    s = expireChainTime(s, 120_000);
+    s = expireChainTime(s, 180_000);
+    expect(s.phase).toBe("finished");
+    expect(s.winnerId).toBe("p3");
+    expect(chainPlaces(s).map((p) => p.name)).toEqual(["Бобр", "Ёжик", "Лиса", "Сова"]);
+  });
+
+  it("кто потратил все попытки, выиграть уже не может", () => {
+    let s = submitChainWord(four(), "кот", 0);
+    for (let i = 0; i < 3; i += 1) s = skipChainTurn(s, 0);
+    for (let i = 0; i < MAX_ATTEMPTS; i += 1) s = submitChainWord(s, "йцук", 0);
+    expect(s.players[3].out).toBe("attempts");
+    expect(s.phase).toBe("playing");
+    s = expireChainTime(s, 60_000);
+    s = expireChainTime(s, 120_000);
+    expect(s.winnerId).toBe("p2");
+    expect(chainPlaces(s).at(-1)?.name).toBe("Бобр");
+  });
+
+  it("кто ушёл из комнаты, того больше не ждут", () => {
+    let s = dropChainPlayers(four(), new Set(["p3", "p0"]), 9_000);
+    expect(s.activePlayerIndex).toBe(1);
+    expect(s.turnStartedAtMs).toBe(9_000);
+    expect(s.players.map((p) => p.out)).toEqual(["left", null, null, "left"]);
+    // Ушёл не тот, кто ходит: его ход не прерывается
+    s = dropChainPlayers(s, new Set(["p2"]), 20_000);
+    expect(s).toMatchObject({ phase: "finished", winnerId: "p1" });
+    expect(dropChainPlayers(s, new Set(["p1"]), 21_000)).toBe(s);
+  });
+
+  it("говорит, через сколько ходов очередь", () => {
+    const s = four();
+    expect(["p3", "p0", "p1", "p2"].map((id) => turnsUntil(s, id))).toEqual([0, 1, 2, 3]);
+    const later = dropChainPlayers(s, new Set(["p0"]), 0);
+    expect(turnsUntil(later, "p1")).toBe(1);
+    expect(turnsUntil(later, "p0")).toBeNull();
   });
 });

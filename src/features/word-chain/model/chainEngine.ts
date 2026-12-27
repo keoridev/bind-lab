@@ -24,6 +24,10 @@ export interface ChainPlayer {
   timeLeftMs: number;
   /** Сколько верных слов написал этот игрок */
   wordsCount: number;
+  /** Почему больше не ходит; null — ещё в игре. */
+  out: ChainFinishKind | null;
+  /** Каким по счёту выбыл (1 — первым). */
+  outOrder: number | null;
 }
 
 export interface ChainHistoryEntry {
@@ -42,13 +46,14 @@ export interface ChainFeedback {
 }
 
 export type ChainPhase = "lobby" | "playing" | "finished";
-export type ChainFinishKind = "attempts" | "time" | "hearts";
+export type ChainFinishKind = "attempts" | "time" | "hearts" | "left";
 
 export interface ChainGameState {
   phase: ChainPhase;
   category: ChainCategory;
-  players: [ChainPlayer, ChainPlayer];
-  activePlayerIndex: 0 | 1;
+  /** Все, кто играет, в порядке хода: двое, трое или весь класс. */
+  players: ChainPlayer[];
+  activePlayerIndex: number;
   currentLetter: string;
   /** Зеркало оставшихся попыток текущего активного игрока */
   attemptsLeft: number;
@@ -65,12 +70,9 @@ export interface ChainGameState {
 }
 
 export interface StartChainMatchParams {
-  players: [
-    { id: string; name: string; isBot?: boolean },
-    { id: string; name: string; isBot?: boolean },
-  ];
+  players: readonly { id: string; name: string; isBot?: boolean }[];
   startingLetter: string;
-  startingPlayerIndex: 0 | 1;
+  startingPlayerIndex: number;
   category: ChainCategory;
   initialTimeMs?: number;
   nowMs?: number;
@@ -140,28 +142,29 @@ export function pickRandomStartingLetter(
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+function newPlayer(
+  player: { id: string; name: string; isBot?: boolean },
+  index: number,
+  timeLeftMs: number
+): ChainPlayer {
+  return {
+    id: player.id,
+    name: player.name.trim() || `Игрок ${index + 1}`,
+    isBot: player.isBot,
+    hearts: MAX_HEARTS,
+    attemptsLeft: MAX_ATTEMPTS,
+    timeLeftMs,
+    wordsCount: 0,
+    out: null,
+    outOrder: null,
+  };
+}
+
 export function createLobbyChainState(): ChainGameState {
   return {
     phase: "lobby",
     category: "all",
-    players: [
-      {
-        id: "p1",
-        name: "Игрок 1",
-        hearts: MAX_HEARTS,
-        attemptsLeft: MAX_ATTEMPTS,
-        timeLeftMs: DEFAULT_INITIAL_TIME_MS,
-        wordsCount: 0,
-      },
-      {
-        id: "p2",
-        name: "Игрок 2",
-        hearts: MAX_HEARTS,
-        attemptsLeft: MAX_ATTEMPTS,
-        timeLeftMs: DEFAULT_INITIAL_TIME_MS,
-        wordsCount: 0,
-      },
-    ],
+    players: ["p1", "p2"].map((id, i) => newPlayer({ id, name: "" }, i, DEFAULT_INITIAL_TIME_MS)),
     activePlayerIndex: 0,
     currentLetter: "К",
     attemptsLeft: MAX_ATTEMPTS,
@@ -179,111 +182,163 @@ export function createLobbyChainState(): ChainGameState {
 
 export function startChainMatch(params: StartChainMatchParams): ChainGameState {
   const initialTimeMs = params.initialTimeMs ?? DEFAULT_INITIAL_TIME_MS;
-  const nowMs = params.nowMs ?? Date.now();
-  const { letter } = ensurePlayableLetter(
-    params.startingLetter,
-    params.category,
-    []
-  );
-
-  const p0: ChainPlayer = {
-    id: params.players[0].id,
-    name: params.players[0].name.trim() || "Игрок 1",
-    isBot: params.players[0].isBot,
-    hearts: MAX_HEARTS,
-    attemptsLeft: MAX_ATTEMPTS,
-    timeLeftMs: initialTimeMs,
-    wordsCount: 0,
-  };
-  const p1: ChainPlayer = {
-    id: params.players[1].id,
-    name: params.players[1].name.trim() || "Игрок 2",
-    isBot: params.players[1].isBot,
-    hearts: MAX_HEARTS,
-    attemptsLeft: MAX_ATTEMPTS,
-    timeLeftMs: initialTimeMs,
-    wordsCount: 0,
-  };
-  const starter = params.startingPlayerIndex === 0 ? p0 : p1;
-
+  const { letter } = ensurePlayableLetter(params.startingLetter, params.category, []);
+  const players = params.players.map((p, i) => newPlayer(p, i, initialTimeMs));
   return {
+    ...createLobbyChainState(),
     phase: "playing",
     category: params.category,
-    players: [p0, p1],
+    players,
     activePlayerIndex: params.startingPlayerIndex,
     currentLetter: letter,
-    attemptsLeft: MAX_ATTEMPTS,
     initialTimeMs,
-    turnStartedAtMs: nowMs,
-    history: [],
-    usedWords: [],
+    turnStartedAtMs: params.nowMs ?? Date.now(),
     lastFeedback: {
       kind: "info",
-      text: `Начинает ${starter.name} — назови слово на букву «${letter}».`,
+      text: `Начинает ${players[params.startingPlayerIndex].name} — назови слово на букву «${letter}».`,
     },
-    winnerId: null,
-    loserId: null,
-    finishKind: null,
-    finishReason: null,
   };
 }
 
-function setPlayerPair(
-  activeIdx: 0 | 1,
-  active: ChainPlayer,
-  opponent: ChainPlayer
-): [ChainPlayer, ChainPlayer] {
-  return activeIdx === 0 ? [active, opponent] : [opponent, active];
+/** Кто ходит после игрока: выбывших пропускаем. */
+function nextIndex(players: readonly ChainPlayer[], from: number): number {
+  for (let i = 1; i < players.length; i += 1) {
+    const index = (from + i) % players.length;
+    if (players[index].out === null) return index;
+  }
+  return from;
+}
+
+/** Через сколько ходов очередь игрока (0 — ходит сейчас); null — он не играет. */
+export function turnsUntil(state: ChainGameState, playerId: string): number | null {
+  let steps = 0;
+  for (let i = 0; i < state.players.length; i += 1) {
+    const player = state.players[(state.activePlayerIndex + i) % state.players.length];
+    if (player.id === playerId) return player.out === null ? steps : null;
+    if (player.out === null) steps += 1;
+  }
+  return null;
 }
 
 /**
- * Завершение игры по истечении времени у активного игрока.
- * Побеждает тот, кто написал БОЛЬШЕ слов; при равенстве слов побеждает соперник, у которого осталось время.
+ * Места: у кого больше слов, тот выше; поровну — выше тот, кто продержался дольше.
+ * Кто потратил все попытки или пропуски либо ушёл, стоит после остальных.
  */
-export function expireChainTime(state: ChainGameState): ChainGameState {
-  if (state.phase !== "playing") return state;
+export function chainPlaces(state: ChainGameState): ChainPlayer[] {
+  const failed = (p: ChainPlayer) => Number(p.out !== null && p.out !== "time");
+  return [...state.players].sort(
+    (a, b) =>
+      failed(a) - failed(b) ||
+      b.wordsCount - a.wordsCount ||
+      (b.outOrder ?? state.players.length) - (a.outOrder ?? state.players.length)
+  );
+}
 
-  const activeIdx = state.activePlayerIndex;
-  const opponentIdx: 0 | 1 = activeIdx === 0 ? 1 : 0;
-  const flaggedPlayer: ChainPlayer = {
-    ...state.players[activeIdx],
-    timeLeftMs: 0,
-  };
-  const otherPlayer = state.players[opponentIdx];
-  const updatedPlayers = setPlayerPair(activeIdx, flaggedPlayer, otherPlayer);
+const OUT_TEXT: Record<ChainFinishKind, string> = {
+  time: "время кончилось",
+  attempts: "попыток больше нет",
+  hearts: "пропусков больше нет",
+  left: "выходит из игры",
+};
 
-  let winner: ChainPlayer;
-  let loser: ChainPlayer;
-  let reason: string;
+function duelFinishReason(kind: ChainFinishKind, winner: ChainPlayer, loser: ChainPlayer): string {
+  const score = `${winner.wordsCount} : ${loser.wordsCount}`;
+  switch (kind) {
+    case "attempts":
+      return `У игрока ${loser.name} закончились все ${MAX_ATTEMPTS} попыток на игру.`;
+    case "hearts":
+      return `У игрока ${loser.name} закончились все ${MAX_HEARTS} сердечка на пропуск.`;
+    case "left":
+      return `${loser.name} выходит из игры.`;
+    case "time":
+      if (winner.out === "time") {
+        return `Время кончилось у игрока ${winner.name}, но слов больше: ${winner.wordsCount} против ${loser.wordsCount}.`;
+      }
+      return winner.wordsCount > loser.wordsCount
+        ? `Время кончилось у игрока ${loser.name}. Счёт по словам ${score}.`
+        : `Слов поровну, ${score}, но время кончилось у игрока ${loser.name}.`;
+  }
+}
 
-  if (flaggedPlayer.wordsCount > otherPlayer.wordsCount) {
-    winner = flaggedPlayer;
-    loser = otherPlayer;
-    reason = `Время кончилось у игрока ${winner.name}, но слов больше: ${winner.wordsCount} против ${loser.wordsCount}.`;
-  } else if (otherPlayer.wordsCount > flaggedPlayer.wordsCount) {
-    winner = otherPlayer;
-    loser = flaggedPlayer;
-    reason = `Время кончилось у игрока ${loser.name}. Счёт по словам ${winner.wordsCount} : ${loser.wordsCount}.`;
-  } else {
-    winner = otherPlayer;
-    loser = flaggedPlayer;
-    reason = `Слов поровну, ${winner.wordsCount} : ${loser.wordsCount}, но время кончилось у игрока ${loser.name}.`;
+/** Игрок выбывает. Остался один — партия окончена, иначе ходит следующий. */
+function eliminate(
+  state: ChainGameState,
+  player: ChainPlayer,
+  kind: ChainFinishKind,
+  nowMs: number
+): ChainGameState {
+  const outOrder = state.players.filter((p) => p.out !== null).length + 1;
+  const players = state.players.map((p) => (p.id === player.id ? { ...player, out: kind, outOrder } : p));
+  const outText = kind === "left" ? `${player.name} выходит из игры.` : `${player.name} выбывает: ${OUT_TEXT[kind]}.`;
+
+  if (players.filter((p) => p.out === null).length <= 1) {
+    const places = chainPlaces({ ...state, players });
+    const [winner, second] = places;
+    const reason =
+      players.length === 2
+        ? duelFinishReason(kind, winner, second)
+        : winner.wordsCount === second.wordsCount
+          ? "Слов поровну, решило время."
+          : "Победа по числу слов.";
+    return {
+      ...state,
+      phase: "finished",
+      players,
+      attemptsLeft: player.attemptsLeft,
+      turnStartedAtMs: nowMs,
+      winnerId: winner.id,
+      loserId: places[places.length - 1].id,
+      finishKind: kind,
+      finishReason: reason,
+      lastFeedback: { kind: "skip", text: reason },
+    };
   }
 
+  // Выбыл не тот, кто сейчас ходит: его ход не прерываем
+  if (state.players[state.activePlayerIndex].id !== player.id) {
+    return { ...state, players, lastFeedback: { kind: "skip", text: outText } };
+  }
+
+  const activePlayerIndex = nextIndex(players, state.activePlayerIndex);
+  const next = players[activePlayerIndex];
+  const { letter } = ensurePlayableLetter(state.currentLetter, state.category, state.usedWords);
   return {
     ...state,
-    phase: "finished",
-    players: updatedPlayers,
-    attemptsLeft: flaggedPlayer.attemptsLeft,
-    winnerId: winner.id,
-    loserId: loser.id,
-    finishKind: "time",
-    finishReason: reason,
-    lastFeedback: {
-      kind: "skip",
-      text: reason,
-    },
+    players,
+    activePlayerIndex,
+    currentLetter: letter,
+    attemptsLeft: next.attemptsLeft,
+    turnStartedAtMs: nowMs,
+    lastFeedback: { kind: "skip", text: `${outText} Ходит ${next.name} на букву «${letter}».` },
   };
+}
+
+/** Время того, кто ходит, кончилось. */
+export function expireChainTime(state: ChainGameState, nowMs: number = Date.now()): ChainGameState {
+  if (state.phase !== "playing") return state;
+  return eliminate(state, { ...state.players[state.activePlayerIndex], timeLeftMs: 0 }, "time", nowMs);
+}
+
+/** Убирает тех, кто ушёл из комнаты: их ход иначе ждали бы до конца их времени. */
+export function dropChainPlayers(
+  state: ChainGameState,
+  gone: ReadonlySet<string>,
+  nowMs: number = Date.now()
+): ChainGameState {
+  let next = state;
+  for (const { id } of state.players) {
+    const player = next.players.find((p) => p.id === id);
+    if (next.phase === "playing" && player && player.out === null && gone.has(id)) {
+      next = eliminate(next, player, "left", nowMs);
+    }
+  }
+  return next;
+}
+
+/** Сколько времени осталось у того, кто ходит. */
+function timeLeft(state: ChainGameState, nowMs: number): number {
+  const elapsedMs = state.turnStartedAtMs > 0 ? Math.max(0, nowMs - state.turnStartedAtMs) : 0;
+  return state.players[state.activePlayerIndex].timeLeftMs - elapsedMs;
 }
 
 function consumeAttemptOnError(
@@ -291,72 +346,30 @@ function consumeAttemptOnError(
   reasonText: string,
   nowMs: number
 ): ChainGameState {
-  const activeIdx = state.activePlayerIndex;
-  const opponentIdx: 0 | 1 = activeIdx === 0 ? 1 : 0;
-  const activePlayer = state.players[activeIdx];
-  const opponent = state.players[opponentIdx];
-
-  const elapsedMs =
-    state.turnStartedAtMs > 0 ? Math.max(0, nowMs - state.turnStartedAtMs) : 0;
-  const nextTimeLeftMs = Math.max(
-    0,
-    activePlayer.timeLeftMs - elapsedMs - ERROR_TIME_PENALTY_MS
-  );
-  const remainingAttempts = Math.max(0, activePlayer.attemptsLeft - 1);
-
-  const updatedActive: ChainPlayer = {
-    ...activePlayer,
-    attemptsLeft: remainingAttempts,
-    timeLeftMs: nextTimeLeftMs,
+  const active = state.players[state.activePlayerIndex];
+  const player: ChainPlayer = {
+    ...active,
+    attemptsLeft: Math.max(0, active.attemptsLeft - 1),
+    timeLeftMs: Math.max(0, timeLeft(state, nowMs) - ERROR_TIME_PENALTY_MS),
   };
-  const updatedPlayers = setPlayerPair(activeIdx, updatedActive, opponent);
-
-  // Если закончились все 5 попыток на игру — игрок сразу проигрывает
-  if (remainingAttempts <= 0) {
-    return {
-      ...state,
-      phase: "finished",
-      players: updatedPlayers,
-      attemptsLeft: 0,
-      turnStartedAtMs: nowMs,
-      winnerId: opponent.id,
-      loserId: activePlayer.id,
-      finishKind: "attempts",
-      finishReason: `У игрока ${activePlayer.name} закончились все ${MAX_ATTEMPTS} попыток на игру.`,
-      lastFeedback: {
-        kind: "error",
-        text: `${reasonText} Потрачены все ${MAX_ATTEMPTS} попыток — игра окончена!`,
-      },
-    };
-  }
-
-  // Если штраф времени обнулил часы игрока — финиш по времени (сравниваем количество слов)
-  if (nextTimeLeftMs <= 0) {
-    return expireChainTime({
-      ...state,
-      players: updatedPlayers,
-      attemptsLeft: remainingAttempts,
-      turnStartedAtMs: nowMs,
-    });
-  }
-
-  const penaltySec = Math.round(ERROR_TIME_PENALTY_MS / 1000);
+  if (player.attemptsLeft === 0) return eliminate(state, player, "attempts", nowMs);
+  if (player.timeLeftMs === 0) return eliminate(state, player, "time", nowMs);
 
   return {
     ...state,
-    players: updatedPlayers,
-    attemptsLeft: remainingAttempts,
+    players: state.players.map((p) => (p.id === player.id ? player : p)),
+    attemptsLeft: player.attemptsLeft,
     turnStartedAtMs: nowMs,
     lastFeedback: {
       kind: "error",
-      text: `${reasonText} Штраф −${penaltySec} сек · осталось попыток на игру: ${remainingAttempts} из ${MAX_ATTEMPTS}.`,
+      text: `${reasonText} Штраф −${Math.round(ERROR_TIME_PENALTY_MS / 1000)} сек · осталось попыток на игру: ${player.attemptsLeft} из ${MAX_ATTEMPTS}.`,
     },
   };
 }
 
 /**
  * Проверяет введённое слово:
- * - при верном слове останавливает таймер текущего игрока, прибавляет ему +1 слово и запускает таймер соперника;
+ * - при верном слове останавливает таймер текущего игрока, прибавляет ему +1 слово и запускает таймер следующего;
  * - при ошибке списывает 1 из 5 попыток на всю игру и штрафует таймер на −3 секунды.
  */
 export function submitChainWord(
@@ -431,22 +444,15 @@ export function submitChainWord(
     return consumeAttemptOnError(state, reason, nowMs);
   }
 
-  // Слово верное! Останавливаем таймер текущего игрока и запускаем часы соперника
-  const activeIdx = state.activePlayerIndex;
-  const opponentIdx: 0 | 1 = activeIdx === 0 ? 1 : 0;
-  const activePlayer = state.players[activeIdx];
-  const opponent = state.players[opponentIdx];
-
-  const elapsedMs =
-    state.turnStartedAtMs > 0 ? Math.max(0, nowMs - state.turnStartedAtMs) : 0;
-  const frozenTimeMs = Math.max(100, activePlayer.timeLeftMs - elapsedMs);
-
-  const updatedActive: ChainPlayer = {
-    ...activePlayer,
-    timeLeftMs: frozenTimeMs,
-    wordsCount: activePlayer.wordsCount + 1,
-  };
-  const updatedPlayers = setPlayerPair(activeIdx, updatedActive, opponent);
+  // Слово верное! Останавливаем таймер игрока и запускаем часы следующего
+  const activePlayer = state.players[state.activePlayerIndex];
+  const players = state.players.map((p) =>
+    p.id === activePlayer.id
+      ? { ...p, timeLeftMs: Math.max(100, timeLeft(state, nowMs)), wordsCount: p.wordsCount + 1 }
+      : p
+  );
+  const activePlayerIndex = nextIndex(players, state.activePlayerIndex);
+  const next = players[activePlayerIndex];
 
   const nextUsedWords = [...state.usedWords, clean];
   const {
@@ -464,20 +470,20 @@ export function submitChainWord(
     nextLetter,
   };
 
-  let feedbackText = `Отлично, «${clean}»! Таймер остановлен — теперь ходит ${opponent.name} на букву «${nextLetter}».`;
+  let feedbackText = `Отлично, «${clean}»! Таймер остановлен — теперь ходит ${next.name} на букву «${nextLetter}».`;
   if (skippedEnding && !replaced) {
-    feedbackText = `Отлично, «${clean}»! «${skippedEnding.toUpperCase()}» пропускаем, ${opponent.name} ходит на «${nextLetter}».`;
+    feedbackText = `Отлично, «${clean}»! «${skippedEnding.toUpperCase()}» пропускаем, ${next.name} ходит на «${nextLetter}».`;
   } else if (replaced) {
     feedbackText = `Отлично, «${clean}»! Все слова на «${rawNextLetter}» уже названы — продолжаем на «${nextLetter}».`;
   }
 
   return {
     ...state,
-    players: updatedPlayers,
-    activePlayerIndex: opponentIdx,
+    players,
+    activePlayerIndex,
     currentLetter: nextLetter,
     // Попытки следующего игрока — его личные оставшиеся попытки на игру!
-    attemptsLeft: opponent.attemptsLeft,
+    attemptsLeft: next.attemptsLeft,
     turnStartedAtMs: nowMs,
     history: [...state.history, entry],
     usedWords: nextUsedWords,
@@ -488,64 +494,36 @@ export function submitChainWord(
   };
 }
 
-/** Пропуск слова: списывает 1 из 3 сердечек, останавливает таймер игрока и передаёт ход сопернику. */
+/** Пропуск слова: списывает 1 из 3 сердечек, останавливает таймер игрока и передаёт ход следующему. */
 export function skipChainTurn(
   state: ChainGameState,
   nowMs: number = Date.now()
 ): ChainGameState {
   if (state.phase !== "playing") return state;
 
-  const activeIdx = state.activePlayerIndex;
-  const opponentIdx: 0 | 1 = activeIdx === 0 ? 1 : 0;
-  const activePlayer = state.players[activeIdx];
-  const opponent = state.players[opponentIdx];
-
-  const elapsedMs =
-    state.turnStartedAtMs > 0 ? Math.max(0, nowMs - state.turnStartedAtMs) : 0;
-  const frozenTimeMs = Math.max(100, activePlayer.timeLeftMs - elapsedMs);
-  const nextHearts = activePlayer.hearts - 1;
-
-  const updatedActive: ChainPlayer = {
-    ...activePlayer,
-    hearts: Math.max(0, nextHearts),
-    timeLeftMs: frozenTimeMs,
+  const active = state.players[state.activePlayerIndex];
+  const player: ChainPlayer = {
+    ...active,
+    hearts: Math.max(0, active.hearts - 1),
+    timeLeftMs: Math.max(100, timeLeft(state, nowMs)),
   };
-  const updatedPlayers = setPlayerPair(activeIdx, updatedActive, opponent);
+  if (player.hearts === 0) return eliminate(state, player, "hearts", nowMs);
 
-  if (nextHearts <= 0) {
-    return {
-      ...state,
-      phase: "finished",
-      players: updatedPlayers,
-      attemptsLeft: updatedActive.attemptsLeft,
-      turnStartedAtMs: nowMs,
-      winnerId: opponent.id,
-      loserId: activePlayer.id,
-      finishKind: "hearts",
-      finishReason: `У игрока ${activePlayer.name} закончились все ${MAX_HEARTS} сердечка на пропуск.`,
-      lastFeedback: {
-        kind: "skip",
-        text: `${activePlayer.name}: пропуск хода, сердечек больше нет.`,
-      },
-    };
-  }
-
-  const { letter: safeLetter } = ensurePlayableLetter(
-    state.currentLetter,
-    state.category,
-    state.usedWords
-  );
+  const players = state.players.map((p) => (p.id === player.id ? player : p));
+  const activePlayerIndex = nextIndex(players, state.activePlayerIndex);
+  const next = players[activePlayerIndex];
+  const { letter } = ensurePlayableLetter(state.currentLetter, state.category, state.usedWords);
 
   return {
     ...state,
-    players: updatedPlayers,
-    activePlayerIndex: opponentIdx,
-    currentLetter: safeLetter,
-    attemptsLeft: opponent.attemptsLeft,
+    players,
+    activePlayerIndex,
+    currentLetter: letter,
+    attemptsLeft: next.attemptsLeft,
     turnStartedAtMs: nowMs,
     lastFeedback: {
       kind: "skip",
-      text: `${activePlayer.name}: пропуск хода (−1 сердечко, осталось ${nextHearts}). Ходит ${opponent.name} на букву «${safeLetter}».`,
+      text: `${player.name}: пропуск хода (−1 сердечко, осталось ${player.hearts}). Ходит ${next.name} на букву «${letter}».`,
     },
   };
 }

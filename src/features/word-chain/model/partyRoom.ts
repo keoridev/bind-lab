@@ -11,6 +11,8 @@ export interface PartyPeer {
   host: boolean;
   /** Учитель, который только смотрит. */
   spectator: boolean;
+  /** Свой у каждого входа, даже после F5. */
+  visit: number;
 }
 
 /** Состояние партии в пути: вместо времени начала хода — сколько он уже длится. */
@@ -49,7 +51,7 @@ export function joinPartyRoom(
     const peers = Object.values(channel.presenceState<PartyPeer>()).flatMap((entries) => {
       const p = entries[0];
       return p
-        ? [{ id: p.id, name: p.name, joinedAt: p.joinedAt ?? 0, host: Boolean(p.host), spectator: Boolean(p.spectator) }]
+        ? [{ id: p.id, name: p.name, joinedAt: p.joinedAt ?? 0, host: Boolean(p.host), spectator: Boolean(p.spectator), visit: p.visit ?? 0 }]
         : [];
     });
     peers.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));

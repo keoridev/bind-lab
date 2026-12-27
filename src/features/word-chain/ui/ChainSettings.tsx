@@ -15,13 +15,15 @@ interface ChainSettingsProps {
   onTime: (sec: number) => void;
   category: ChainCategory;
   onCategory: (category: ChainCategory) => void;
+  /** Сколько человек сыграет. */
+  players: number;
 }
 
 const STEP_BUTTON =
   "inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border-strong bg-bg-elevated text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40";
 
 /** Настройки партии: сколько времени каждому и какие слова называть. */
-export function ChainSettings({ timeSec, onTime, category, onCategory }: ChainSettingsProps) {
+export function ChainSettings({ timeSec, onTime, category, onCategory, players }: ChainSettingsProps) {
   const change = (sec: number) => onTime(clampTime(sec));
   return (
     <>
@@ -72,6 +74,11 @@ export function ChainSettings({ timeSec, onTime, category, onCategory }: ChainSe
             </button>
           ))}
         </div>
+        {players > 2 && (
+          <p className="text-base text-text-secondary" data-testid="chain-length">
+            Вас {players}, партия займёт до {formatTimeChoice(Math.ceil((players * timeSec) / 60) * 60)}.
+          </p>
+        )}
       </div>
 
       <CategoryPicker value={category} onChange={onCategory} />

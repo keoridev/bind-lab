@@ -12,10 +12,15 @@ interface Topic {
 
 const topics = new Map<string, Topic>();
 let presenceRef = 0;
+let broadcasts = 0;
 
 export function resetFakeRealtime(): void {
   topics.clear();
+  broadcasts = 0;
 }
+
+/** Сколько broadcast-сообщений отправили все компьютеры. */
+export const broadcastCount = () => broadcasts;
 
 function decode(raw: string | ArrayBuffer): Message {
   if (typeof raw === "string") return JSON.parse(raw) as Message;
@@ -83,6 +88,7 @@ export class FakeWebSocket {
         socket.push([null, null, topic, "presence_diff", { joins: { [key]: next }, leaves: old ? { [key]: old } : {} }]);
       }
     } else if (event === "broadcast") {
+      broadcasts += 1;
       for (const [socket, self] of room.sockets) {
         if (socket !== this || self) socket.push([null, null, topic, "broadcast", payload]);
       }
