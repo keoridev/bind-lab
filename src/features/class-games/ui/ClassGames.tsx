@@ -13,7 +13,7 @@ import {
   PlayerChip,
 } from "@/features/word-duel";
 import { createFreeRoomCode, findRoom, isSupabaseConfigured } from "@/shared/api";
-import { bigParty, cn, dedupePlayerNames, forgetSeat, soundSynth } from "@/shared/lib";
+import { bigParty, cn, dedupePlayerNames, forgetSeat, soundSynth, useCalmSpace } from "@/shared/lib";
 import { ConnectionHelp } from "@/shared/ui";
 import { type ClassRound, finalSpreadMs } from "../model/classRoom";
 import { CLASS_GAME_META, CLASS_GAMES, type ClassGameId, isClassGame, treeGoal } from "../model/games";
@@ -426,6 +426,7 @@ function PlayedRound({ game, round, playerId, rows, total, together, watching, s
   const [record, setRecord] = useState<"new" | number | null>(null);
   const recordGame = useSessionStore((s) => s.recordGame);
   const over = timeOver || stopped || (game === "tree" && total >= round.goal);
+  useCalmSpace(over);
   const mine = rows.find((r) => r.id === playerId)?.score ?? 0;
 
   useEffect(() => {

@@ -36,6 +36,7 @@ import {
   soundSynth,
   writeSeat,
   writeSharedNick,
+  useCalmSpace,
   useTypeAnywhere,
 } from "@/shared/lib";
 import {
@@ -651,6 +652,7 @@ export function WordRaceGame() {
   // Гонка началась или закончилась: показываем её с начала, даже если страница была прокручена
   const rootRef = useRef<HTMLDivElement>(null);
   useTypeAnywhere(rootRef, phase === "playing" && !spectating);
+  useCalmSpace(phase === "finished");
   useEffect(() => {
     if (phase === "countdown" || phase === "finished") rootRef.current?.scrollIntoView({ block: "start" });
   }, [phase]);
