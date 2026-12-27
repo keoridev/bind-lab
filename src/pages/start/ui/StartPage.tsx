@@ -55,7 +55,7 @@ export function StartPage() {
         )}
       >
        <div>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1 className="hand text-3xl font-extrabold sm:text-4xl">
           {isNew ? "Привет! Научимся печатать" : next ? "С возвращением!" : "Все уроки пройдены!"}
         </h1>
         <p className="mt-2 text-lg text-text-secondary">

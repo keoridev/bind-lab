@@ -32,6 +32,10 @@ function contrast(a: string, b: string): number {
 const themes = {
   light: readBlock(":root"),
   dark: readBlock('[data-theme="dark"]'),
+  notebook: readBlock('[data-palette="notebook"]'),
+  board: readBlock('[data-palette="board"]'),
+  "bw-light": readBlock('[data-palette="bw-light"]'),
+  "bw-dark": readBlock('[data-palette="bw-dark"]'),
 };
 
 describe.each(Object.entries(themes))("тема %s", (_name, vars) => {
@@ -77,8 +81,6 @@ describe.each(Object.entries(themes))("тема %s", (_name, vars) => {
   );
 });
 
-it("в обеих темах одинаковый набор переменных", () => {
-  expect(Object.keys(themes.dark).sort()).toEqual(
-    Object.keys(themes.light).sort()
-  );
+it.each(Object.entries(themes))("в теме %s полный набор переменных", (_name, vars) => {
+  expect(Object.keys(vars).sort()).toEqual(Object.keys(themes.light).sort());
 });

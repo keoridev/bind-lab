@@ -28,7 +28,7 @@
     <td width="50%"><img src="docs/screenshots/fixcode.png" alt="Задача «Почини код» с редактором и предпросмотром"><br><b>Код.</b> Правишь код и сразу видишь страницу.</td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/typing-night.png" alt="Урок печати в тёмной теме"><br><b>Тёмная тема.</b> Есть ещё чёрно-белые и другие палитры.</td>
+    <td colspan="2"><img src="docs/screenshots/typing-night.png" alt="Урок печати в тёмной теме"><br><b>Тёмная тема.</b> Есть ещё «Тетрадь», «Доска» и чёрно-белые.</td>
   </tr>
 </table>
 

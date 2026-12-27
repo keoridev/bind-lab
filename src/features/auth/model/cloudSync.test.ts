@@ -52,7 +52,7 @@ describe("оформление и аккаунт", () => {
   });
 
   it("после первого входа выбор на компьютере главнее любой темы из аккаунта", async () => {
-    cloud.profile = { palette: "nord", radius: "sm", font: "mono" };
+    cloud.profile = { palette: "board", radius: "sm", font: "mono" };
     await pullAndMergeFromCloud("u1");
     applyPalette("mono-light");
     await pullAndMergeFromCloud("u1");
@@ -68,10 +68,24 @@ describe("оформление и аккаунт", () => {
   });
 
   it("на новом компьютере тема приходит из аккаунта", async () => {
-    cloud.profile = { palette: "nord", radius: "sm", font: "mono" };
+    cloud.profile = { palette: "board", radius: "sm", font: "mono" };
     await pullAndMergeFromCloud("u1");
-    expect(document.documentElement.dataset.palette).toBe("nord");
-    expect(savedLook()).toMatchObject({ palette: "nord", radius: "sm", font: "mono" });
+    expect(document.documentElement.dataset.palette).toBe("board");
+    expect(savedLook()).toMatchObject({ palette: "board", radius: "sm", font: "mono" });
+  });
+
+  it("убранная тема из аккаунта заменяется похожей", async () => {
+    cloud.profile = { palette: "terminal", radius: "md", font: "sans" };
+    await pullAndMergeFromCloud("u1");
+    expect(document.documentElement.dataset.palette).toBe("board");
+    expect(savedLook()).toMatchObject({ palette: "board" });
+  });
+
+  it("незнакомая тема из аккаунта ничего не меняет", async () => {
+    applyPalette("notebook");
+    cloud.profile = { palette: "неизвестная", radius: "md", font: "sans" };
+    await pullAndMergeFromCloud("u1");
+    expect(document.documentElement.dataset.palette).toBe("notebook");
   });
 
   it("если аккаунт не загрузился, в облако ничего не пишется", async () => {

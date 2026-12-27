@@ -6,14 +6,8 @@ export type PaletteId =
   | "mono-dark"
   | "bw-light"
   | "bw-dark"
-  | "paper"
-  | "matcha"
-  | "carbon"
-  | "nord"
-  | "rose-pine"
-  | "dracula"
-  | "catppuccin"
-  | "terminal";
+  | "notebook"
+  | "board";
 
 export type RadiusPreset = "none" | "sm" | "md";
 export type FontPreset = "sans" | "mono";
@@ -26,104 +20,83 @@ export interface ThemePreset {
   cssPalette: string;
   swatches: {
     bg: string;
-    card: string;
+    header: string;
     accent: string;
     text: string;
   };
 }
 
+/** Три пары «светлая и тёмная». Каждая повторяет настоящую вещь, поэтому их немного. */
 export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: "mono-light",
     name: "Санта днём",
     mode: "light",
     cssPalette: "",
-    swatches: { bg: "#ffffff", card: "#ffffff", accent: "#b5121b", text: "#2a1012" },
+    swatches: { bg: "#ffffff", header: "#ad111a", accent: "#b5121b", text: "#2a1012" },
   },
   {
     id: "mono-dark",
     name: "Санта ночью",
     mode: "dark",
     cssPalette: "",
-    swatches: { bg: "#25070b", card: "#3b1016", accent: "#e0303a", text: "#fff7f6" },
+    swatches: { bg: "#25070b", header: "#ad111a", accent: "#ffa3a7", text: "#fff7f6" },
+  },
+  {
+    id: "notebook",
+    name: "Тетрадь",
+    mode: "light",
+    cssPalette: "notebook",
+    swatches: { bg: "#ffffff", header: "#1f4fa8", accent: "#1f4fa8", text: "#14234a" },
+  },
+  {
+    id: "board",
+    name: "Доска",
+    mode: "dark",
+    cssPalette: "board",
+    swatches: { bg: "#1d3a2f", header: "#7a4a22", accent: "#ffe07a", text: "#f8f8ef" },
   },
   {
     id: "bw-light",
-    name: "Чёрно-белая",
+    name: "Белая",
     mode: "light",
     cssPalette: "bw-light",
-    swatches: { bg: "#ffffff", card: "#ffffff", accent: "#000000", text: "#000000" },
+    swatches: { bg: "#ffffff", header: "#ffffff", accent: "#000000", text: "#000000" },
   },
   {
     id: "bw-dark",
     name: "Чёрная",
     mode: "dark",
     cssPalette: "bw-dark",
-    swatches: { bg: "#000000", card: "#0a0a0a", accent: "#ffffff", text: "#ffffff" },
-  },
-  {
-    id: "paper",
-    name: "Paper",
-    mode: "light",
-    cssPalette: "paper",
-    swatches: { bg: "#f5f2eb", card: "#faf8f3", accent: "#2c2620", text: "#1f1c18" },
-  },
-  {
-    id: "matcha",
-    name: "Matcha",
-    mode: "light",
-    cssPalette: "matcha",
-    swatches: { bg: "#f2f5ef", card: "#f9fbf7", accent: "#2d5a27", text: "#182217" },
-  },
-  {
-    id: "carbon",
-    name: "Carbon",
-    mode: "dark",
-    cssPalette: "carbon",
-    swatches: { bg: "#1c1c1e", card: "#28282c", accent: "#f66e0d", text: "#f5e6c8" },
-  },
-  {
-    id: "nord",
-    name: "Nord",
-    mode: "dark",
-    cssPalette: "nord",
-    swatches: { bg: "#242933", card: "#2e3440", accent: "#88c0d0", text: "#eceff4" },
-  },
-  {
-    id: "rose-pine",
-    name: "Rosé Pine",
-    mode: "dark",
-    cssPalette: "rose-pine",
-    swatches: { bg: "#191724", card: "#26233a", accent: "#ebbcba", text: "#e0def4" },
-  },
-  {
-    id: "dracula",
-    name: "Dracula",
-    mode: "dark",
-    cssPalette: "dracula",
-    swatches: { bg: "#1e1f29", card: "#282a36", accent: "#bd93f9", text: "#f8f8f2" },
-  },
-  {
-    id: "catppuccin",
-    name: "Catppuccin",
-    mode: "dark",
-    cssPalette: "catppuccin",
-    swatches: { bg: "#181825", card: "#242436", accent: "#b4befe", text: "#cdd6f4" },
-  },
-  {
-    id: "terminal",
-    name: "Terminal",
-    mode: "dark",
-    cssPalette: "terminal",
-    swatches: { bg: "#060906", card: "#101710", accent: "#4ade80", text: "#dfffe0" },
+    swatches: { bg: "#000000", header: "#0a0a0a", accent: "#ffffff", text: "#ffffff" },
   },
 ];
+
+/** Темы, которых больше нет: у кого стояла такая, получает похожую. Тот же список в index.html. */
+export const RETIRED_PALETTES: Readonly<Record<string, PaletteId>> = {
+  paper: "notebook",
+  matcha: "notebook",
+  terminal: "board",
+  carbon: "mono-dark",
+  nord: "mono-dark",
+  "rose-pine": "mono-dark",
+  dracula: "mono-dark",
+  catppuccin: "mono-dark",
+};
 
 export const PALETTE_STORAGE_KEY = "bindlab-palette";
 export const RADIUS_STORAGE_KEY = "bindlab-radius";
 export const FONT_STORAGE_KEY = "bindlab-font";
 
 const VALID_PALETTES = new Set<string>(THEME_PRESETS.map((p) => p.id));
+
+/** Тема по сохранённому названию; убранная заменяется похожей, незнакомая — null. */
+export function resolvePalette(saved: string | null | undefined): PaletteId | null {
+  if (!saved) return null;
+  if (VALID_PALETTES.has(saved)) return saved as PaletteId;
+  return Object.hasOwn(RETIRED_PALETTES, saved) ? RETIRED_PALETTES[saved] : null;
+}
+
 const listeners = new Set<() => void>();
 
 function notify() {
@@ -136,13 +109,11 @@ function subscribe(listener: () => void) {
 }
 
 function readPaletteId(): PaletteId {
-  const attr = document.documentElement.dataset.palette;
-  if (attr && VALID_PALETTES.has(attr)) {
-    return attr as PaletteId;
-  }
+  const attr = resolvePalette(document.documentElement.dataset.palette);
+  if (attr) return attr;
   try {
-    const saved = localStorage.getItem(PALETTE_STORAGE_KEY);
-    if (saved && VALID_PALETTES.has(saved)) return saved as PaletteId;
+    const saved = resolvePalette(localStorage.getItem(PALETTE_STORAGE_KEY));
+    if (saved) return saved;
   } catch {
     // ignore
   }

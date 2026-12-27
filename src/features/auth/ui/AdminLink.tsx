@@ -29,7 +29,7 @@ export function AdminLink({ className }: { className?: string }) {
       onClick={() => navigate(ROUTES.ADMIN)}
       className={
         className ??
-        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-semibold text-text-primary hover:border-border-strong"
+        "inline-flex cursor-pointer items-center justify-center min-h-10 gap-2 rounded-lg border border-border-strong px-4 text-base font-semibold text-text-primary hover:bg-surface-hover"
       }
     >
       <ShieldCheck className="h-3.5 w-3.5" />

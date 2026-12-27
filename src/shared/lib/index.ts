@@ -36,6 +36,8 @@ export {
   useAppearance,
   type FontPreset,
   type PaletteId,
+  resolvePalette,
+  RETIRED_PALETTES,
   type RadiusPreset,
   type ThemePreset,
 } from "./appearance";

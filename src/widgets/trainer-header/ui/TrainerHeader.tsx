@@ -127,7 +127,7 @@ export function TrainerHeader({
             title="На главную"
             className="flex shrink-0 cursor-pointer items-center gap-2 pr-1 max-[1199px]:mr-auto"
           >
-            <span className="text-xl font-extrabold tracking-tight text-text-primary">
+            <span className="hand text-xl font-extrabold text-text-primary">
               BindLab
             </span>
           </button>

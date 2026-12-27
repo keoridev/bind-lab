@@ -65,7 +65,9 @@ async function open(name: string, url: string, saved: Record<string, string> = {
     room: () => new URLSearchParams(search).get("room") ?? "",
     click: async (label) => {
       const button = [...box.querySelectorAll("button")].find((b) =>
-        typeof label === "string" ? b.textContent?.trim() === label : label.test(b.textContent ?? "")
+        typeof label === "string"
+          ? b.textContent?.trim() === label || b.getAttribute("aria-label") === label
+          : label.test(b.textContent ?? "")
       );
       if (!button) throw new Error(`Нет кнопки ${String(label)}: ${box.textContent}`);
       await act(async () => button.click());
@@ -278,9 +280,9 @@ describe.each(["race", "chain", "party", "class"] as const)("ведущий уб
     sessionStorage.clear();
     await wait(1500);
     expect(bee.text()).not.toContain("Убрать");
-    await host.click("Убрать");
+    await host.click("Убрать игрока Лиса");
     toastInfo.mockClear();
-    await host.click("Точно?");
+    await host.click("Точно убрать игрока Лиса?");
     await wait(1000);
     const KICKED = [[expect.stringContaining("Ведущий убрал тебя из комнаты")]];
     expect(toastInfo.mock.calls).toEqual(KICKED);
@@ -332,8 +334,8 @@ describe.each(["race", "chain", "party", "class"] as const)("ведущий уб
     sessionStorage.clear();
     const last = await open("Бобр", url);
     await wait(1000);
-    await host.click("Убрать");
-    await host.click("Точно?");
+    await host.click("Убрать игрока Лиса");
+    await host.click("Точно убрать игрока Лиса?");
     await fox.close();
     await host.close();
     await wait(10_000);

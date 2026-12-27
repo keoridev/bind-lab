@@ -16,7 +16,7 @@ import {
   FONT_STORAGE_KEY,
   PALETTE_STORAGE_KEY,
   RADIUS_STORAGE_KEY,
-  type PaletteId,
+  resolvePalette,
 } from "@/shared/lib";
 
 function mergeSpeedRecords(
@@ -68,12 +68,13 @@ function readLocalAppearance(): { palette?: string; radius?: string; font?: stri
 /** Берёт оформление из аккаунта, но только при первом входе на этом компьютере. */
 function adoptAppearance(userId: string, profile: Record<string, unknown> | null): void {
   if (stored(LOOK_OWNER_KEY) !== userId && profile) {
-    const { palette, radius, font } = profile;
+    const { radius, font } = profile;
+    const palette = typeof profile.palette === "string" ? resolvePalette(profile.palette) : null;
     // Обычное оформление в аккаунте значит «не выбирали»: своё на компьютере остаётся
     const wins = (key: string, value: unknown, usual: string) =>
       value !== usual || stored(key) === null;
-    if (typeof palette === "string" && wins(PALETTE_STORAGE_KEY, palette, "mono-light")) {
-      applyPalette(palette as PaletteId);
+    if (palette && wins(PALETTE_STORAGE_KEY, palette, "mono-light")) {
+      applyPalette(palette);
     }
     if (
       (radius === "none" || radius === "sm" || radius === "md") &&

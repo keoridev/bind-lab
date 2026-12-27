@@ -27,6 +27,21 @@
         } catch (e) {}
         try {
           var palette = localStorage.getItem("bindlab-palette");
+          // Убранные темы: ставим похожую (тот же список в shared/lib/appearance.ts)
+          var retired = {
+            paper: "notebook",
+            matcha: "notebook",
+            terminal: "board",
+            carbon: "mono-dark",
+            nord: "mono-dark",
+            "rose-pine": "mono-dark",
+            dracula: "mono-dark",
+            catppuccin: "mono-dark",
+          };
+          if (retired[palette]) {
+            palette = retired[palette];
+            localStorage.setItem("bindlab-palette", palette);
+          }
           if (
             palette &&
             palette !== "mono-light" &&

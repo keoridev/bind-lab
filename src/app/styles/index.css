@@ -1,5 +1,6 @@
 @import "@fontsource-variable/golos-text";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/shantell-sans";
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -12,6 +13,8 @@
 @theme {
   --font-sans: "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  /* Почерк: заголовки и всё нарисованное */
+  --font-hand: "Shantell Sans Variable", "Golos Text Variable", ui-sans-serif, sans-serif;
 }
 
 @theme inline {
@@ -285,300 +288,110 @@
   --bl-shadow-card: none;
 }
 
-/* 3. Paper — тёплая книжная светлая */
-[data-palette="paper"] {
+/* Тетрадь в клетку: синяя обложка, синяя ручка, ошибки красной пастой */
+[data-palette="notebook"] {
   color-scheme: light;
-  --bl-bg-primary: #f5f2eb;
-  --bl-bg-elevated: #ede8dd;
-  --bl-bg-card: #faf8f3;
-  --bl-surface-hover: #e5dfd1;
-  --bl-border-subtle: #dcd4c3;
-  --bl-border-strong: #bfb49d;
-  --bl-text-primary: #1f1c18;
-  --bl-text-secondary: #575046;
-  --bl-text-muted: #786f62;
-  --bl-text-faint: #a69d8e;
-  --bl-accent: #2c2620;
-  --bl-accent-hover: #423930;
-  --bl-accent-soft: #2c2620;
-  --bl-accent-pale: #423930;
-  --bl-accent-faint: #1f1c18;
-  --bl-success: #1b6b3a;
-  --bl-success-strong: #14532d;
-  --bl-error: #b83227;
-  --bl-warning: #9a4d09;
+  --bl-bg-primary: #f6f9ff;
+  --bl-bg-elevated: #edf3fd;
+  --bl-bg-card: #ffffff;
+  --bl-surface-hover: #e1eafa;
+  --bl-border-subtle: #cfdcf0;
+  --bl-border-strong: #869fc9;
+  --bl-text-primary: #14234a;
+  --bl-text-secondary: #3b4a70;
+  --bl-text-muted: #4c5a7e;
+  --bl-text-faint: #566387;
+  --bl-accent: #1f4fa8;
+  --bl-accent-hover: #173d85;
+  --bl-accent-soft: #1f4fa8;
+  --bl-accent-pale: #173d85;
+  --bl-accent-faint: #14234a;
+  --bl-success: #17693a;
+  --bl-success-strong: #135c2e;
+  --bl-error: #c2201f;
+  --bl-warning: #855000;
   --bl-on-success: #ffffff;
-  --bl-topic-typing: #2c2620;
-  --bl-topic-notepad: #9a4d09;
-  --bl-topic-windows: #1d5b79;
-  --bl-topic-browser: #1b6b3a;
-  --bl-topic-mouse: #b83227;
-  --bl-topic-touchpad: #5b4675;
-  --bl-topic-typing-ink: #2c2620;
-  --bl-topic-notepad-ink: #9a4d09;
-  --bl-topic-windows-ink: #1d5b79;
-  --bl-topic-browser-ink: #1b6b3a;
-  --bl-topic-mouse-ink: #b83227;
-  --bl-topic-touchpad-ink: #5b4675;
+
+  --bl-topic-typing: #1f4fa8;
+  --bl-topic-notepad: #1f4fa8;
+  --bl-topic-windows: #1f4fa8;
+  --bl-topic-browser: #1f4fa8;
+  --bl-topic-mouse: #1f4fa8;
+  --bl-topic-touchpad: #1f4fa8;
+  --bl-topic-fixcode: #1f4fa8;
+
+  --bl-topic-typing-ink: #1f4fa8;
+  --bl-topic-notepad-ink: #1f4fa8;
+  --bl-topic-windows-ink: #1f4fa8;
+  --bl-topic-browser-ink: #1f4fa8;
+  --bl-topic-mouse-ink: #1f4fa8;
+  --bl-topic-touchpad-ink: #1f4fa8;
+  --bl-topic-fixcode-ink: #1f4fa8;
+
+  --bl-finger-lp: #dc2626;
+  --bl-finger-lr: #ea580c;
+  --bl-finger-lm: #ca8a04;
+  --bl-finger-li: #16a34a;
+  --bl-finger-ri: #0891b2;
+  --bl-finger-rm: #2563eb;
+  --bl-finger-rr: #7c3aed;
+  --bl-finger-rp: #db2777;
+  --bl-finger-thumb: #71717a;
+
+  --bl-shadow-card: none;
 }
 
-/* 4. Matcha — спокойный оливково-кремовый светлый */
-[data-palette="matcha"] {
-  color-scheme: light;
-  --bl-bg-primary: #f2f5ef;
-  --bl-bg-elevated: #e8eee3;
-  --bl-bg-card: #f9fbf7;
-  --bl-surface-hover: #dde7d5;
-  --bl-border-subtle: #cfdcca;
-  --bl-border-strong: #adc2a5;
-  --bl-text-primary: #182217;
-  --bl-text-secondary: #435440;
-  --bl-text-muted: #62755e;
-  --bl-text-faint: #92a48e;
-  --bl-accent: #2d5a27;
-  --bl-accent-hover: #21441c;
-  --bl-accent-soft: #2d5a27;
-  --bl-accent-pale: #1e3d1a;
-  --bl-accent-faint: #142a11;
-  --bl-success: #166534;
-  --bl-success-strong: #14532d;
-  --bl-error: #b91c1c;
-  --bl-warning: #a16207;
-  --bl-on-success: #ffffff;
-  --bl-topic-typing: #2d5a27;
-  --bl-topic-notepad: #854d0e;
-  --bl-topic-windows: #0f766e;
-  --bl-topic-browser: #15803d;
-  --bl-topic-mouse: #c2410c;
-  --bl-topic-touchpad: #4d7c0f;
-  --bl-topic-typing-ink: #2d5a27;
-  --bl-topic-notepad-ink: #854d0e;
-  --bl-topic-windows-ink: #0f766e;
-  --bl-topic-browser-ink: #15803d;
-  --bl-topic-mouse-ink: #c2410c;
-  --bl-topic-touchpad-ink: #4d7c0f;
-}
-
-/* 5. Carbon — культовая Monkeytype: уголь + янтарный оранжевый */
-[data-palette="carbon"] {
+/* Школьная доска: мел по зелёному, деревянная рама */
+[data-palette="board"] {
   color-scheme: dark;
-  --bl-bg-primary: #1c1c1e;
-  --bl-bg-elevated: #232326;
-  --bl-bg-card: #28282c;
-  --bl-surface-hover: #323238;
-  --bl-border-subtle: #38383f;
-  --bl-border-strong: #4e4e57;
-  --bl-text-primary: #f5e6c8;
-  --bl-text-secondary: #b8aa92;
-  --bl-text-muted: #8a7f6d;
-  --bl-text-faint: #5e564a;
-  --bl-accent: #c25114;
-  --bl-accent-hover: #a8430e;
-  --bl-accent-soft: #f66e0d;
-  --bl-accent-pale: #ff9c52;
-  --bl-accent-faint: #f5e6c8;
-  --bl-success: #86efac;
-  --bl-success-strong: #4ade80;
-  --bl-error: #f87171;
-  --bl-warning: #fbbf24;
-  --bl-on-success: #0b2415;
-  --bl-topic-typing: #f66e0d;
-  --bl-topic-notepad: #f5c06f;
-  --bl-topic-windows: #7dd3fc;
-  --bl-topic-browser: #86efac;
-  --bl-topic-mouse: #fb923c;
-  --bl-topic-touchpad: #e2c290;
-  --bl-topic-typing-ink: #f66e0d;
-  --bl-topic-notepad-ink: #f5c06f;
-  --bl-topic-windows-ink: #7dd3fc;
-  --bl-topic-browser-ink: #86efac;
-  --bl-topic-mouse-ink: #fb923c;
-  --bl-topic-touchpad-ink: #e2c290;
-}
+  --bl-bg-primary: #1d3a2f;
+  --bl-bg-elevated: #234437;
+  --bl-bg-card: #28493c;
+  --bl-surface-hover: #345c4c;
+  --bl-border-subtle: #40685a;
+  --bl-border-strong: #86aa99;
+  --bl-text-primary: #f8f8ef;
+  --bl-text-secondary: #dfe8de;
+  --bl-text-muted: #c0d1c5;
+  --bl-text-faint: #b4c7ba;
+  --bl-accent: #8a5527;
+  --bl-accent-hover: #734519;
+  --bl-accent-soft: #ffe07a;
+  --bl-accent-pale: #ffecae;
+  --bl-accent-faint: #f8f8ef;
+  --bl-success: #8be8a4;
+  --bl-success-strong: #5fcf80;
+  --bl-error: #ffaca0;
+  --bl-warning: #ffd069;
+  --bl-on-success: #052e16;
 
-/* 6. Nord — скандинавский полярный графит */
-[data-palette="nord"] {
-  color-scheme: dark;
-  --bl-bg-primary: #242933;
-  --bl-bg-elevated: #2b313d;
-  --bl-bg-card: #2e3440;
-  --bl-surface-hover: #3b4252;
-  --bl-border-subtle: #3e4656;
-  --bl-border-strong: #4c566a;
-  --bl-text-primary: #eceff4;
-  --bl-text-secondary: #c2cbd9;
-  --bl-text-muted: #939fb3;
-  --bl-text-faint: #677287;
-  --bl-accent: #4c6d94;
-  --bl-accent-hover: #3f5d80;
-  --bl-accent-soft: #88c0d0;
-  --bl-accent-pale: #a3d4e2;
-  --bl-accent-faint: #eceff4;
-  --bl-success: #a3be8c;
-  --bl-success-strong: #8fbcbb;
-  --bl-error: #bf616a;
-  --bl-warning: #ebcb8b;
-  --bl-on-success: #1b2419;
-  --bl-topic-typing: #88c0d0;
-  --bl-topic-notepad: #ebcb8b;
-  --bl-topic-windows: #81a1c1;
-  --bl-topic-browser: #a3be8c;
-  --bl-topic-mouse: #d08770;
-  --bl-topic-touchpad: #b48ead;
-  --bl-topic-typing-ink: #88c0d0;
-  --bl-topic-notepad-ink: #ebcb8b;
-  --bl-topic-windows-ink: #81a1c1;
-  --bl-topic-browser-ink: #a3be8c;
-  --bl-topic-mouse-ink: #d08770;
-  --bl-topic-touchpad-ink: #b48ead;
-}
+  --bl-topic-typing: #ffe07a;
+  --bl-topic-notepad: #ffe07a;
+  --bl-topic-windows: #ffe07a;
+  --bl-topic-browser: #ffe07a;
+  --bl-topic-mouse: #ffe07a;
+  --bl-topic-touchpad: #ffe07a;
+  --bl-topic-fixcode: #ffe07a;
 
-/* 7. Rosé Pine — глубокий тёмный с тёплой розой и золотом */
-[data-palette="rose-pine"] {
-  color-scheme: dark;
-  --bl-bg-primary: #191724;
-  --bl-bg-elevated: #1f1d2e;
-  --bl-bg-card: #26233a;
-  --bl-surface-hover: #312d49;
-  --bl-border-subtle: #393552;
-  --bl-border-strong: #524f67;
-  --bl-text-primary: #e0def4;
-  --bl-text-secondary: #b4b0cc;
-  --bl-text-muted: #908caa;
-  --bl-text-faint: #6e6a86;
-  --bl-accent: #9c4a62;
-  --bl-accent-hover: #873d53;
-  --bl-accent-soft: #ebbcba;
-  --bl-accent-pale: #f5d2d0;
-  --bl-accent-faint: #e0def4;
-  --bl-success: #9ccfd8;
-  --bl-success-strong: #7ebbc6;
-  --bl-error: #eb6f92;
-  --bl-warning: #f6c177;
-  --bl-on-success: #162229;
-  --bl-topic-typing: #ebbcba;
-  --bl-topic-notepad: #f6c177;
-  --bl-topic-windows: #9ccfd8;
-  --bl-topic-browser: #31748f;
-  --bl-topic-mouse: #eb6f92;
-  --bl-topic-touchpad: #c4a7e7;
-  --bl-topic-typing-ink: #ebbcba;
-  --bl-topic-notepad-ink: #f6c177;
-  --bl-topic-windows-ink: #9ccfd8;
-  --bl-topic-browser-ink: #9ccfd8;
-  --bl-topic-mouse-ink: #eb6f92;
-  --bl-topic-touchpad-ink: #c4a7e7;
-}
+  --bl-topic-typing-ink: #ffe07a;
+  --bl-topic-notepad-ink: #ffe07a;
+  --bl-topic-windows-ink: #ffe07a;
+  --bl-topic-browser-ink: #ffe07a;
+  --bl-topic-mouse-ink: #ffe07a;
+  --bl-topic-touchpad-ink: #ffe07a;
+  --bl-topic-fixcode-ink: #ffe07a;
 
-/* 8. Dracula — классический редакторский тёмный */
-[data-palette="dracula"] {
-  color-scheme: dark;
-  --bl-bg-primary: #1e1f29;
-  --bl-bg-elevated: #242632;
-  --bl-bg-card: #282a36;
-  --bl-surface-hover: #343746;
-  --bl-border-subtle: #3c3f52;
-  --bl-border-strong: #525770;
-  --bl-text-primary: #f8f8f2;
-  --bl-text-secondary: #bfc4d8;
-  --bl-text-muted: #8b92b2;
-  --bl-text-faint: #6272a4;
-  --bl-accent: #6d4ec2;
-  --bl-accent-hover: #5b3eb0;
-  --bl-accent-soft: #bd93f9;
-  --bl-accent-pale: #d7beff;
-  --bl-accent-faint: #f8f8f2;
-  --bl-success: #50fa7b;
-  --bl-success-strong: #39d663;
-  --bl-error: #ff6e6e;
-  --bl-warning: #f1fa8c;
-  --bl-on-success: #0d2414;
-  --bl-topic-typing: #bd93f9;
-  --bl-topic-notepad: #f1fa8c;
-  --bl-topic-windows: #8be9fd;
-  --bl-topic-browser: #50fa7b;
-  --bl-topic-mouse: #ffb86c;
-  --bl-topic-touchpad: #ff79c6;
-  --bl-topic-typing-ink: #bd93f9;
-  --bl-topic-notepad-ink: #f1fa8c;
-  --bl-topic-windows-ink: #8be9fd;
-  --bl-topic-browser-ink: #50fa7b;
-  --bl-topic-mouse-ink: #ffb86c;
-  --bl-topic-touchpad-ink: #ff79c6;
-}
+  --bl-finger-lp: #f87171;
+  --bl-finger-lr: #fb923c;
+  --bl-finger-lm: #facc15;
+  --bl-finger-li: #4ade80;
+  --bl-finger-ri: #22d3ee;
+  --bl-finger-rm: #60a5fa;
+  --bl-finger-rr: #a78bfa;
+  --bl-finger-rp: #f472b6;
+  --bl-finger-thumb: #a1a1aa;
 
-/* 9. Catppuccin Mocha — мягкий пастельный тёмный */
-[data-palette="catppuccin"] {
-  color-scheme: dark;
-  --bl-bg-primary: #181825;
-  --bl-bg-elevated: #1e1e2e;
-  --bl-bg-card: #242436;
-  --bl-surface-hover: #313244;
-  --bl-border-subtle: #3a3c52;
-  --bl-border-strong: #50536e;
-  --bl-text-primary: #cdd6f4;
-  --bl-text-secondary: #a6adc8;
-  --bl-text-muted: #8990ad;
-  --bl-text-faint: #6c7086;
-  --bl-accent: #5c54b8;
-  --bl-accent-hover: #4d45a3;
-  --bl-accent-soft: #b4befe;
-  --bl-accent-pale: #d1d8ff;
-  --bl-accent-faint: #cdd6f4;
-  --bl-success: #a6e3a1;
-  --bl-success-strong: #87d182;
-  --bl-error: #f38ba8;
-  --bl-warning: #f9e2af;
-  --bl-on-success: #162417;
-  --bl-topic-typing: #89b4fa;
-  --bl-topic-notepad: #f9e2af;
-  --bl-topic-windows: #94e2d5;
-  --bl-topic-browser: #a6e3a1;
-  --bl-topic-mouse: #fab387;
-  --bl-topic-touchpad: #cba6f7;
-  --bl-topic-typing-ink: #89b4fa;
-  --bl-topic-notepad-ink: #f9e2af;
-  --bl-topic-windows-ink: #94e2d5;
-  --bl-topic-browser-ink: #a6e3a1;
-  --bl-topic-mouse-ink: #fab387;
-  --bl-topic-touchpad-ink: #cba6f7;
-}
-
-/* 10. Terminal — чистый чёрный + фосфорно-зелёный */
-[data-palette="terminal"] {
-  color-scheme: dark;
-  --bl-bg-primary: #060906;
-  --bl-bg-elevated: #0b110b;
-  --bl-bg-card: #101710;
-  --bl-surface-hover: #182418;
-  --bl-border-subtle: #1e2f1e;
-  --bl-border-strong: #2d4a2d;
-  --bl-text-primary: #dfffe0;
-  --bl-text-secondary: #8fbc90;
-  --bl-text-muted: #5d855f;
-  --bl-text-faint: #3b593d;
-  --bl-accent: #15803d;
-  --bl-accent-hover: #166534;
-  --bl-accent-soft: #4ade80;
-  --bl-accent-pale: #86efac;
-  --bl-accent-faint: #dfffe0;
-  --bl-success: #4ade80;
-  --bl-success-strong: #22c55e;
-  --bl-error: #f87171;
-  --bl-warning: #facc15;
-  --bl-on-success: #041c0c;
-  --bl-topic-typing: #4ade80;
-  --bl-topic-notepad: #a3e635;
-  --bl-topic-windows: #34d399;
-  --bl-topic-browser: #22c55e;
-  --bl-topic-mouse: #86efac;
-  --bl-topic-touchpad: #4ade80;
-  --bl-topic-typing-ink: #4ade80;
-  --bl-topic-notepad-ink: #a3e635;
-  --bl-topic-windows-ink: #34d399;
-  --bl-topic-browser-ink: #22c55e;
-  --bl-topic-mouse-ink: #86efac;
-  --bl-topic-touchpad-ink: #4ade80;
+  --bl-shadow-card: none;
 }
 
 /* ==========================================================================
@@ -671,6 +484,81 @@ body {
   --bl-warning: #ffe08a;
 }
 
+/* Обложка тетради и рама доски */
+[data-palette="notebook"] .bl-header {
+  --bl-bg-card: #1f4fa8;
+  --bl-bg-elevated: #1f4fa8;
+  --bl-surface-hover: #173d85;
+  --bl-border-subtle: #4a74c0;
+  --bl-border-strong: #a9c0ea;
+  --bl-text-primary: #ffffff;
+  --bl-text-secondary: #eef3ff;
+  --bl-text-muted: #dfe8ff;
+  --bl-text-faint: #dfe8ff;
+  --bl-accent-soft: #ffffff;
+  --bl-success: #d2ffdf;
+  --bl-warning: #ffe08a;
+}
+[data-palette="board"] .bl-header {
+  --bl-bg-card: #7a4a22;
+  --bl-bg-elevated: #7a4a22;
+  --bl-surface-hover: #603815;
+  --bl-border-subtle: #9a6a40;
+  --bl-border-strong: #d3ab86;
+  --bl-text-primary: #ffffff;
+  --bl-text-secondary: #fff3e6;
+  --bl-text-muted: #ffe8d2;
+  --bl-text-faint: #ffe8d2;
+  --bl-accent-soft: #ffffff;
+  --bl-success: #d2ffdf;
+  --bl-warning: #ffe08a;
+}
+/* Клетка только на обычных страницах: под заданиями она мешала бы читать */
+[data-palette="notebook"] .min-h-screen.bg-bg-primary {
+  background-image:
+    linear-gradient(#e3ebf8 1px, transparent 1px),
+    linear-gradient(90deg, #e3ebf8 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Почерк и фломастеры */
+.hand {
+  font-family: var(--font-hand);
+}
+:root {
+  --hero: #ad111a;
+  --pen-red: #e8323c;
+  --pen-yellow: #ffc53d;
+  --pen-green: #3fae63;
+  --pen-blue: #4a90e2;
+}
+[data-palette="notebook"] { --hero: #1f4fa8; }
+[data-palette="board"] {
+  --hero: #2f5f4c;
+  --pen-red: #ff8f86;
+  --pen-yellow: #ffe07a;
+  --pen-green: #8be8a4;
+  --pen-blue: #8fc7f5;
+}
+[data-palette="bw-light"],
+[data-palette="bw-dark"] {
+  --hero: #000000;
+  --pen-red: #8c8c8c;
+  --pen-yellow: #cfcfcf;
+  --pen-green: #a6a6a6;
+  --pen-blue: #999999;
+}
+[data-palette="bw-dark"] { --hero: #242424; }
+[data-palette^="bw-"] .profile-hero svg { filter: grayscale(1); }
+/* Рисунки закрашиваются один раз, при открытии страницы */
+.pen-stroke {
+  stroke-dasharray: 1;
+  animation: pen-draw 1.4s ease-out both;
+}
+@keyframes pen-draw {
+  from { stroke-dashoffset: 1; }
+}
+
 /* Гирлянда уровней: впереди — мигают, пройденные светят ровно */
 :root {
   --garland-wire: #8f0d15;
@@ -685,6 +573,12 @@ body {
   --garland-2: #fff3dc;
   --garland-3: #ff4650;
   --garland-4: #fff3dc;
+}
+[data-palette="notebook"] {
+  --garland-wire: #173d85;
+}
+[data-palette="board"] {
+  --garland-wire: #d3ab86;
 }
 [data-palette="bw-light"] {
   --garland-wire: #000000;
@@ -945,18 +839,6 @@ body {
   border-radius: 18px;
   font-weight: 600;
   box-shadow: var(--bl-shadow-card);
-}
-
-/* Календарь занятий: яркие кружки вместо серых квадратиков */
-:is([data-mode="kids"], [data-mode="teen"]) .kids-day {
-  border-radius: 9999px;
-  border-width: 2px;
-}
-:is([data-mode="kids"], [data-mode="teen"]) .kids-day[data-active="true"] {
-  border-color: #f59e0b;
-  background: linear-gradient(135deg, #fde68a, #fbbf24);
-  color: #78350f;
-  box-shadow: 0 3px 8px rgb(245 158 11 / 0.35);
 }
 
 /* Конфетти */

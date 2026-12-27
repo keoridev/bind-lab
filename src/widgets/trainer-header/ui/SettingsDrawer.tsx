@@ -1,3 +1,4 @@
+import { ThemePicture } from "./ThemePicture";
 import { AdminLink } from "@/features/auth";
 import { SystemCaptureToggle } from "@/features/system-keyboard";
 import { useEffect } from "react";
@@ -85,45 +86,33 @@ export function SettingsDrawer({
       </div>
 
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
-        {/* 1. Оформление: 10 тем + скругление + шрифт */}
+        {/* 1. Оформление: темы + скругление + шрифт */}
         <div>
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-text-muted">
-              Тема оформления
-            </span>
+          <div id="theme-title" className="mb-2 text-base font-bold">
+            Тема
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5">
+          <div role="group" aria-labelledby="theme-title" className="grid grid-cols-2 gap-2.5">
             {THEME_PRESETS.map((preset) => {
               const active = palette === preset.id;
               return (
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setPalette(preset.id)}
                   className={cn(
-                    "flex cursor-pointer items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-left text-xs transition-colors",
+                    "cursor-pointer rounded-lg p-1 text-left text-base transition-colors",
                     active
-                      ? "border-text-primary bg-surface-hover font-semibold text-text-primary"
-                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary"
+                      ? "bg-surface-hover font-bold text-text-primary"
+                      : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
                   )}
                 >
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-black/15"
-                      style={{ backgroundColor: preset.swatches.bg }}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: preset.swatches.accent }}
-                      />
-                    </span>
-                    <span className="truncate">{preset.name}</span>
+                  <ThemePicture swatches={preset.swatches} grid={preset.id === "notebook"} />
+                  <span className="flex min-h-8 items-center justify-between gap-1 px-1">
+                    {preset.name}
+                    {active && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   </span>
-                  {active && (
-                    <Check className="h-3 w-3 shrink-0 text-text-primary" />
-                  )}
                 </button>
               );
             })}
