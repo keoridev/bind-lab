@@ -56,10 +56,12 @@ import {
   isReload,
   PLAYER_NAME_MAX,
   playerIdOfTab,
+  readOpenGame,
   readSeat,
   cleanPlayerName,
   readSharedNick,
   soundSynth,
+  useOpenGame,
   useTypeAnywhere,
   writeSeat,
   writeSharedNick,
@@ -101,6 +103,7 @@ import { readTimeChoice, saveTimeChoice } from "../model/chainTime";
 import { plural, wordsLabel } from "../model/labels";
 import { defaultLocalName, LOCAL_MAX_PLAYERS, readLocalNames, saveLocalNames } from "../model/localNames";
 import { pickTeller, visitKey } from "../model/roomVisit";
+import { LISTEN_MS } from "../model/usePartyRoom";
 import { AwayNote } from "./AwayNote";
 import { ChainPlayerCard, ChainPlayerList } from "./ChainPlayers";
 import { ChainSettings } from "./ChainSettings";
@@ -113,6 +116,39 @@ const BACKUP_STEP_MS = 2500;
 const CROWD = 10;
 
 type ChainMode = "online" | "local" | "bot";
+
+/** Что запоминаем о партии, чтобы F5 из неё не выкинул. */
+interface KeptChain {
+  myId: string;
+  mode: ChainMode;
+  state: ChainGameState;
+  version: ChainVersion;
+  draft: string;
+  /** Сколько уже длится ход. */
+  elapsedMs: number;
+}
+
+/** Партия за одним компьютером или с ботом: время без страницы не считаем. */
+function keptSolo(myId: string): KeptChain | null {
+  const kept = readOpenGame<KeptChain>("chain")?.data;
+  if (!kept) return null;
+  const mine = (id: string) => (id === kept.myId ? myId : id);
+  const { state } = kept;
+  return {
+    ...kept,
+    state: {
+      ...state,
+      players: state.players.map((p) => ({ ...p, id: mine(p.id) })),
+      history: state.history.map((h) => ({ ...h, playerId: mine(h.playerId) })),
+      winnerId: state.winnerId && mine(state.winnerId),
+      loserId: state.loserId && mine(state.loserId),
+      turnStartedAtMs: Date.now() - kept.elapsedMs,
+    },
+  };
+}
+
+/** Партия и её первая буква: по ним видно, что барабан крутить уже не нужно. */
+const dropKeyOf = (g: ChainGameState) => `${g.players.map((p) => p.id).join("-")}-${g.currentLetter}`;
 
 export function WordChainGame() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -127,14 +163,15 @@ export function WordChainGame() {
     return seat !== null && (seat.host || isReload());
   });
   const [playerId] = useState<string>(playerIdOfTab);
+  const [kept] = useState(() => (initialRoomParam ? null : keptSolo(playerId)));
   const connRef = useRef<ChainRoomConnection | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const turnRef = useRef<HTMLDivElement>(null);
   /** Партия, в которой барабан с первой буквой уже остановился. */
-  const [settledDrop, setSettledDrop] = useState<string | null>(null);
+  const [settledDrop, setSettledDrop] = useState<string | null>(kept && dropKeyOf(kept.state));
 
   const [mode, setMode] = useState<ChainMode>(
-    initialRoomParam || isSupabaseConfigured ? "online" : "local",
+    kept?.mode ?? (initialRoomParam || isSupabaseConfigured ? "online" : "local"),
   );
   const [playerOneName, setPlayerOneName] = useState(
     () => cleanPlayerName(readSharedNick()),
@@ -169,10 +206,24 @@ export function WordChainGame() {
   const [linkRoom] = useState(() => (readSharedNick() !== "" ? initialRoomParam : ""));
 
   // Состояние матча
-  const [game, setGame] = useState<ChainGameState>(createLobbyChainState);
-  const [draft, setDraft] = useState("");
+  const [game, setGame] = useState<ChainGameState>(() => kept?.state ?? createLobbyChainState());
+  const [draft, setDraft] = useState(kept?.draft ?? "");
   const gameRef = useRef(game);
-  const versionRef = useRef<ChainVersion>(NO_VERSION);
+  const versionRef = useRef<ChainVersion>(kept?.version ?? NO_VERSION);
+  /** После F5 сначала слушаем комнату и до этого времени за других не решаем. */
+  const listenUntilRef = useRef(0);
+  useOpenGame(() => {
+    if (mode === "online" ? !inRoom || versionRef.current.rev === 0 : game.phase === "lobby") return null;
+    const data: KeptChain = {
+      myId: playerId,
+      mode,
+      state: gameRef.current,
+      version: versionRef.current,
+      draft,
+      elapsedMs: Date.now() - gameRef.current.turnStartedAtMs,
+    };
+    return { place: mode === "online" ? `chain:${roomCode}` : "chain", data };
+  });
   const peersRef = useRef<ChainPresencePeer[]>([]);
   const [absence] = useState(() => new Absence());
   const [banned, setBanned] = useState<Banned[]>([]);
@@ -245,7 +296,14 @@ export function WordChainGame() {
       setInRoom(true);
       writeSeat({ game: "chain", room: code, id: playerId, joinedAt, host: created || Boolean(seat?.host), spectator: false });
       setBanned([]);
-      showState(createLobbyChainState(), NO_VERSION);
+      const before = readOpenGame<KeptChain>(`chain:${code}`)?.data;
+      const mine = before?.myId === playerId ? before : null;
+      listenUntilRef.current = mine ? Infinity : 0;
+      showState(mine?.state ?? createLobbyChainState(), mine?.version ?? NO_VERSION);
+      if (mine) {
+        setDraft(mine.draft);
+        setSettledDrop(dropKeyOf(mine.state));
+      }
       setSearchParams({ game: "chain", room: code });
 
       const selfPeer: ChainPresencePeer = {
@@ -261,6 +319,7 @@ export function WordChainGame() {
       const conn = joinChainRoom(code, selfPeer, {
         onStatus: (ok, reason) => {
           setConnected(ok);
+          if (ok && listenUntilRef.current === Infinity) listenUntilRef.current = Date.now() + LISTEN_MS;
           setConnReason(ok ? undefined : reason);
         },
         onPresence: (found) => {
@@ -363,7 +422,7 @@ export function WordChainGame() {
   }, []);
 
   // Пока барабан крутится, первую букву нигде не показываем
-  const dropKey = `${game.players.map((p) => p.id).join("-")}-${game.currentLetter}`;
+  const dropKey = dropKeyOf(game);
   const letterShown = game.history.length > 0 || settledDrop === dropKey;
 
   // Партия началась: показываем, чей ход (на телефоне экран остаётся прокрученным к кнопке)
@@ -443,7 +502,7 @@ export function WordChainGame() {
       setNowTick(now);
 
       const cur = gameRef.current;
-      if (cur.phase !== "playing" || cur.turnStartedAtMs <= 0) return;
+      if (cur.phase !== "playing" || cur.turnStartedAtMs <= 0 || now < listenUntilRef.current) return;
       const active = cur.players[cur.activePlayerIndex];
       const remaining = active.timeLeftMs - (now - cur.turnStartedAtMs);
 
@@ -1124,6 +1183,7 @@ export function WordChainGame() {
                   <LetterDrop
                     key={dropKey}
                     letter={game.currentLetter}
+                    settled={settledDrop === dropKey}
                     onSettled={() => setSettledDrop(dropKey)}
                   />
                 ) : (
@@ -1379,9 +1439,12 @@ const DROP_LETTERS = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ";
 /** «Барабан»: в начале партии буквы мелькают ~1 секунду и останавливаются на выпавшей. */
 function LetterDrop({
   letter,
+  settled,
   onSettled,
 }: {
   letter: string;
+  /** Уже выпала раньше, до обновления страницы: второй раз не крутим. */
+  settled: boolean;
   onSettled: () => void;
 }) {
   const onSettledRef = useRef(onSettled);
@@ -1389,10 +1452,11 @@ function LetterDrop({
     onSettledRef.current = onSettled;
   });
 
-  const [shown, setShown] = useState<string>(() => DROP_LETTERS[0]);
-  const [done, setDone] = useState(false);
+  const [shown, setShown] = useState<string>(() => (settled ? letter : DROP_LETTERS[0]));
+  const [done, setDone] = useState(settled);
 
   useEffect(() => {
+    if (done) return;
     let ticks = 0;
     const id = window.setInterval(() => {
       ticks += 1;
@@ -1406,7 +1470,7 @@ function LetterDrop({
       setShown(DROP_LETTERS[Math.floor(Math.random() * DROP_LETTERS.length)]);
     }, 80);
     return () => window.clearInterval(id);
-  }, [letter]);
+  }, [letter, done]);
 
   return (
     <div

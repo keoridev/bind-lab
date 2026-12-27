@@ -31,12 +31,15 @@ import {
   PLAYER_NAME_MAX,
   activeProfile,
   playerIdOfTab,
+  isReload,
+  readOpenGame,
   readSeat,
   readSharedNick,
   soundSynth,
   writeSeat,
   writeSharedNick,
   useCalmSpace,
+  useOpenGame,
   useTypeAnywhere,
 } from "@/shared/lib";
 import {
@@ -100,6 +103,28 @@ const BOT_SPEED_WPM: Record<BotDifficulty, { label: string; wpm: number }> = {
   fast: { label: "Быстрый", wpm: 42 },
   pro: { label: "Чемпион", wpm: 62 },
 };
+
+/** Одна цифра обратного отсчёта. */
+const COUNT_MS = 750;
+
+/** Что запоминаем о гонке, чтобы F5 из неё не выкинул. */
+interface KeptRace {
+  myId: string;
+  mode: GameMode;
+  botDiff: BotDifficulty;
+  config: DuelRoundConfig;
+  phase: DuelPhase;
+  countdown: number;
+  elapsedMs: number;
+  players: Record<string, DuelPlayerState>;
+  racers: string[];
+  wordIdx: number;
+  typed: string;
+  totalKeystrokes: number;
+  correctChars: number;
+  /** Гонка, за которую команду уже наградили. */
+  awarded: number;
+}
 
 /** Сохранённое имя (общее с «Цепочкой слов»). «Игрок» и пустое имя не считаются. */
 function readNick(): string {
@@ -349,6 +374,81 @@ export function WordRaceGame() {
     [nickname, botDiff, playerId],
   );
 
+  /** Обновили страницу: продолжаем гонку с того же места. */
+  const teamAwardRef = useRef(0);
+  const resume = useCallback(
+    (kept: KeptRace, awayMs: number) => {
+      const { config } = kept;
+      const mine = (id: string) => (id === kept.myId ? playerId : id);
+      const all = Object.fromEntries(
+        Object.values(kept.players).map((p) => [mine(p.id), { ...p, id: mine(p.id) }]),
+      );
+      const roundWords = generateRoundWords(config.packId, config.wordCount, config.seed);
+      roundRef.current = config;
+      progressRef.current = all;
+      teamAwardRef.current = kept.awarded;
+      setGameMode(kept.mode);
+      setBotDiff(kept.botDiff);
+      setRoundId(config.seed);
+      setRoundTeams(config.teams ?? null);
+      setPackId(config.packId);
+      setWordCount(config.wordCount);
+      setWords(roundWords);
+      setPlayers(all);
+      setRacers(kept.racers.map(mine));
+      setWordIdx(kept.wordIdx);
+      setTyped(kept.typed);
+      setTotalKeystrokes(kept.totalKeystrokes);
+      setCorrectChars(kept.correctChars);
+      setWrongInput(!(roundWords[kept.wordIdx] ?? "").startsWith(kept.typed));
+      setNeedsFix(false);
+      const beforeStart = kept.phase === "countdown" ? kept.countdown * COUNT_MS - awayMs : 0;
+      if (beforeStart > 0) {
+        startTimeRef.current = 0;
+        setCountdown(Math.ceil(beforeStart / COUNT_MS));
+        setPhase("countdown");
+        return;
+      }
+      // Отсчёт мог закончиться, пока страница открывалась
+      const elapsedMs = kept.phase === "countdown" ? -beforeStart : kept.elapsedMs + awayMs;
+      startTimeRef.current = performance.now() - elapsedMs;
+      setCountdown(0);
+      setPhase(kept.phase === "countdown" ? "playing" : kept.phase);
+      requestAnimationFrame(() => inputRef.current?.focus());
+    },
+    [playerId],
+  );
+  useOpenGame(() => {
+    const config = roundRef.current;
+    if (!config || phase === "lobby" || (gameMode === "friend" && !inRoom)) return null;
+    const data: KeptRace = {
+      myId: playerId,
+      mode: gameMode,
+      botDiff,
+      config,
+      phase,
+      countdown,
+      elapsedMs: startTimeRef.current > 0 ? performance.now() - startTimeRef.current : 0,
+      players,
+      racers,
+      wordIdx,
+      typed,
+      totalKeystrokes,
+      correctChars,
+      awarded: teamAwardRef.current,
+    };
+    return { place: gameMode === "bot" ? "race" : `race:${roomCode}`, data };
+  });
+  useEffect(() => {
+    // С ботом соперник ждёт: время без страницы не считаем
+    const kept = initialRoom ? null : readOpenGame<KeptRace>("race");
+    if (!kept) return;
+    const id = window.setTimeout(() => resume(kept.data, 0), 0);
+    return () => window.clearTimeout(id);
+    // Только при открытии страницы
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   /** Проверяет имя, код и связь. Возвращает чистый код или null (с подсказкой ребёнку). */
   const validateJoin = useCallback(
     (rawCode: string): string | null => {
@@ -415,6 +515,8 @@ export function WordRaceGame() {
       progressRef.current = {};
       setInRoom(true);
       setPhase("lobby");
+      const kept = readOpenGame<KeptRace>(`race:${code}`);
+      if (kept?.data.myId === playerId) resume(kept.data, kept.awayMs);
 
       const setLeader = (next: DuelPlayerState | null) => {
         window.clearTimeout(leaderTimerRef.current);
@@ -583,7 +685,7 @@ export function WordRaceGame() {
       });
       connRef.current = conn;
     },
-    [nickname, beginRound, leaveRoom, recordGame, setSearchParams, playerId, presenceMeta],
+    [nickname, beginRound, resume, leaveRoom, recordGame, setSearchParams, playerId, presenceMeta],
   );
 
   /**
@@ -634,7 +736,9 @@ export function WordRaceGame() {
     autoJoinedRef.current = true;
     const id = window.setTimeout(() => {
       // Создатель обновил страницу: возвращаем его ведущим, даже если комната уже пуста
-      if (readOwnedRoom()?.code === linkRoom || readSeat("race", linkRoom)?.host) openRoom(linkRoom, true);
+      const seat = readSeat("race", linkRoom);
+      if (readOwnedRoom()?.code === linkRoom || seat?.host) openRoom(linkRoom, true);
+      else if (seat && isReload()) openRoom(linkRoom);
       else void connectToRoom(linkRoom);
     }, 0);
     return () => window.clearTimeout(id);
@@ -669,7 +773,7 @@ export function WordRaceGame() {
       } else {
         setCountdown((c) => c - 1);
       }
-    }, 750);
+    }, COUNT_MS);
     return () => window.clearTimeout(id);
   }, [phase, countdown]);
 
@@ -863,7 +967,6 @@ export function WordRaceGame() {
   const teamsDone = roundTeams !== null && racing.length === 0 && board.length > 1;
 
   // Все допечатали: победившей команде — праздник и наклейка
-  const teamAwardRef = useRef(0);
   useEffect(() => {
     const seed = roundRef.current?.seed ?? 0;
     if (!teamsDone || phase !== "finished" || teamAwardRef.current === seed) return;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type ChainVersion, compareVersions, NO_VERSION, pickTeller, visitKey } from "@/features/word-chain";
 import { LEADER_GRACE_MS, pickLeader } from "@/features/word-duel";
 import type { Banned } from "@/shared/api";
-import { isReload, playerIdOfTab, readSeat, writeSeat } from "@/shared/lib";
+import { isReload, playerIdOfTab, readOpenGame, readSeat, useOpenGame, writeSeat } from "@/shared/lib";
 import { type ClassGameId, isClassGame, treeGoal } from "./games";
 import {
   type ClassPeer,
@@ -15,6 +15,14 @@ import {
 import { newSeed } from "./random";
 
 export const COUNTDOWN_MS = 3_000;
+/** Что запоминаем о комнате: после F5 её может быть некому рассказать. */
+interface KeptRoom {
+  myId: string;
+  state: ClassState;
+  version: ChainVersion;
+  scores: Scores;
+  names: Record<string, string>;
+}
 const LOBBY: ClassState = { game: "tree", round: null };
 
 /** Комната игр классом: связь, ведущий, выбранная игра и счёт раунда. */
@@ -119,7 +127,11 @@ export function useClassRoom(linkRoom: string, onKicked: () => void) {
       };
       setLead(me.host ? me : null);
       // Новая комната сразу с выбранной игрой; вошедшие узнают её от ведущего
-      show({ game, round: null }, asHost ? { rev: 1, by: myId, forced: false } : NO_VERSION);
+      const kept = readOpenGame<KeptRoom>(`class:${room}`)?.data;
+      if (kept?.myId === myId) {
+        show(kept.state, kept.version);
+        addScores(kept.scores, kept.names);
+      } else show({ game, round: null }, asHost ? { rev: 1, by: myId, forced: false } : NO_VERSION);
 
       connRef.current = joinClassRoom(room, me, {
         onStatus: (ok, why) => {
@@ -175,6 +187,18 @@ export function useClassRoom(linkRoom: string, onKicked: () => void) {
     },
     [myId, show, sendCurrent, addScores],
   );
+
+  useOpenGame(() => {
+    if (!code || versionRef.current.rev === 0) return null;
+    const data: KeptRoom = {
+      myId,
+      state: stateRef.current,
+      version: versionRef.current,
+      scores: scoresRef.current,
+      names: namesRef.current,
+    };
+    return { place: `class:${code}`, data };
+  });
 
   const leave = useCallback(() => {
     connRef.current?.leave();

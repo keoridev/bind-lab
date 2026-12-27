@@ -91,6 +91,18 @@ async function open(name: string, url: string, saved: Record<string, string> = {
   };
 }
 
+const KEPT = "bindlab-open-game";
+/** F5: React игру не закрывает, вкладка просто открывается заново с тем же хранилищем. */
+async function refresh(c: Computer, name: string, url: string): Promise<Computer> {
+  window.dispatchEvent(new Event("pagehide"));
+  const tab = { ...sessionStorage } as Record<string, string>;
+  const disk = { ...localStorage } as Record<string, string>;
+  await c.close();
+  expect(sessionStorage.getItem(KEPT)).toBeNull();
+  for (const [key, value] of Object.entries(tab)) sessionStorage.setItem(key, value);
+  return open(name, url, disk);
+}
+
 const CREATE = { race: /Я веду урок/, chain: /Создать/, party: /Создать комнату/, class: /Создать комнату/ };
 /** Комната игр классом создаётся со страницы любой из них. */
 const PAGE = { race: "race", chain: "chain", party: "party", class: "typo" };
@@ -700,5 +712,100 @@ describe("игры классом", () => {
     await wait(1500);
     expect(bee.text()).toContain(`Ты в комнате ${host.room()}`);
     expect(host.text()).toContain("Ёжик");
+  });
+});
+
+describe("обновили страницу посреди игры", () => {
+  const toys = () =>
+    (JSON.parse(localStorage.getItem("bindlab-progress-v3")!) as { state: { gameStats: { treeToys: number; treesDone: number } } })
+      .state.gameStats;
+
+  it("ёлка одному: игрушки и время на месте, а на итогах второй раз не считаются", async () => {
+    const url = "/games?game=tree";
+    let me = await open("Сова", url);
+    await me.click("Играть одному");
+    await wait(3000);
+    const hang = async (times: number) => {
+      for (let i = 0; i < times; i++) await me.fill(me.find("[data-testid=tree-word]"), 'input[aria-label="Печатай слово сюда"]');
+      await wait(250);
+    };
+    await hang(4);
+    const clock = () => {
+      const [min, sec] = me.find("[role=timer]").split(":").map(Number);
+      return min * 60 + sec;
+    };
+    const before = clock();
+    me = await refresh(me, "Сова", url);
+    expect(me.text()).toContain("Твоих игрушек: 4");
+    expect(before - clock()).toBeLessThanOrEqual(2);
+    expect(clock()).toBeLessThanOrEqual(before);
+    await hang(8);
+    expect(me.text()).toContain("Ёлка наряжена!");
+    me = await refresh(me, "Сова", url);
+    expect(me.text()).toContain("Ёлка наряжена!");
+    expect(toys()).toMatchObject({ treeToys: 12, treesDone: 1 });
+    // Вышли сами: дальше игра начинается с начала
+    await me.click("Другая игра");
+    expect(me.text()).toContain("Введи код");
+    expect(sessionStorage.getItem(KEPT)).toBeNull();
+  });
+
+  it("гонка с ботом продолжается с того же слова", async () => {
+    const url = "/games?game=race";
+    let me = await open("Сова", url);
+    await me.click("Против бота");
+    await me.click(/Начать гонку/);
+    await wait(2500);
+    for (let i = 0; i < 3; i++) await me.fill(`${me.firstWord().trim()} `, "input[type=text]");
+    await wait(250);
+    const word = me.firstWord();
+    expect(me.text()).toContain("3 из 15");
+    me = await refresh(me, "Сова", url);
+    expect(me.text()).toContain("3 из 15");
+    expect(me.firstWord()).toBe(word);
+  });
+
+  it("цепочка с ботом: та же буква и те же игроки", async () => {
+    const url = "/games?game=chain";
+    let me = await open("Сова", url);
+    await me.click("Против бота");
+    await me.click("Начать игру");
+    await wait(6000);
+    const letter = me.text().match(/Слово на букву([А-Я])/)?.[1];
+    me = await refresh(me, "Сова", url);
+    expect(me.text()).toContain("Бот-словесник");
+    expect(me.text().match(/Слово на букву([А-Я])/)?.[1]).toBe(letter);
+  });
+
+  it("падающие слова ждут на паузе", async () => {
+    const url = "/games?game=fall";
+    let me = await open("Сова", url);
+    await me.click("Играть");
+    await wait(2000);
+    me = await refresh(me, "Сова", url);
+    expect(me.text()).toContain("Играть дальше");
+    me = await refresh(me, "Сова", url);
+    expect(me.text()).toContain("Играть дальше");
+  });
+
+  it.each(["race", "class"] as const)("комната %s: ведущий один, рассказать об игре некому", async (game) => {
+    stubLocks();
+    const host = await open("Сова", `/games?game=${PAGE[game]}`);
+    await host.click(CREATE[game]);
+    await wait(1500);
+    await host.click(game === "race" ? new RegExp(START) : /Начать, играют/);
+    await wait(4000);
+    const shown = game === "race" ? "Печатай текст" : "Тут ошибка";
+    expect(host.text()).toContain(shown);
+    const back = await refresh(host, "Сова", `/games?game=${game}&room=${host.room()}`);
+    await wait(1500);
+    expect(back.text()).toContain(shown);
+  });
+
+  it("игра, с которой страница не открывается, не держит вкладку вечно", async () => {
+    const saved = JSON.stringify({ place: "race", at: Date.now(), tries: 3, data: { config: null } });
+    sessionStorage.setItem(KEPT, saved);
+    const me = await open("Сова", "/games?game=race");
+    expect(me.text()).toContain("Как тебя зовут?");
   });
 });

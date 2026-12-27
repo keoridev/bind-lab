@@ -1,8 +1,8 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { CLASS_GAME_META, NameField, usePlayerName } from "@/features/class-games";
 import { isValidRoomCode, normalizeRoomCode, ReturnToRoom } from "@/features/word-duel";
 import { findRoom, isSupabaseConfigured } from "@/shared/api";
-import { forgetSeat, type RoomGame } from "@/shared/lib";
+import { dropOpenGame, forgetSeat, type RoomGame } from "@/shared/lib";
 
 interface HubGame {
   id: string;
@@ -39,6 +39,8 @@ export function GamesHub({ onPick, onEnter }: GamesHubProps) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
+  // Выбирают новую игру: старую продолжать не нужно
+  useEffect(dropOpenGame, []);
 
   const join = async (e: FormEvent) => {
     e.preventDefault();

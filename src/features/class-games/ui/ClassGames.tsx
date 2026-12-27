@@ -13,12 +13,13 @@ import {
   PlayerChip,
 } from "@/features/word-duel";
 import { createFreeRoomCode, findRoom, isSupabaseConfigured } from "@/shared/api";
-import { bigParty, cn, dedupePlayerNames, forgetSeat, soundSynth, useCalmSpace } from "@/shared/lib";
+import { bigParty, cn, dedupePlayerNames, forgetSeat, readOpenGame, soundSynth, useCalmSpace, useOpenGame } from "@/shared/lib";
 import { ConnectionHelp } from "@/shared/ui";
 import { type ClassRound, finalSpreadMs } from "../model/classRoom";
 import { CLASS_GAME_META, CLASS_GAMES, type ClassGameId, isClassGame, treeGoal } from "../model/games";
 import { newSeed } from "../model/random";
 import { COUNTDOWN_MS, useClassRoom } from "../model/useClassRoom";
+import { countOnce } from "../model/roundSave";
 import { usePlayerName } from "../model/usePlayerName";
 import { NameField } from "./NameField";
 import { BIG_BUTTON, PLAIN_BUTTON, SMALL_BUTTON, Steps } from "./parts";
@@ -30,6 +31,22 @@ type BestKey = "wordsBest" | "snowBest" | "typoBest" | "keysBest" | "snowmanBest
 
 function Picture({ game, className }: { game: ClassGameId; className: string }) {
   return <img src={CLASS_GAME_META[game].picture} alt="" className={cn("shrink-0", className)} />;
+}
+
+interface Solo {
+  game: ClassGameId;
+  round: ClassRound;
+  score: number;
+}
+/** Номер игрока в одиночной игре: он один и тот же, поэтому после F5 найдётся и сам раунд. */
+const SOLO_ID = "solo";
+
+/** Обновили страницу посреди игры: продолжаем, а время без страницы не считаем. */
+function keptSolo(game: ClassGameId): Solo | null {
+  const kept = readOpenGame<Solo & { elapsedMs: number }>(`solo:${game}`);
+  if (!kept) return null;
+  const { round, score, elapsedMs } = kept.data;
+  return { game, score, round: { ...round, startedAtMs: Date.now() - elapsedMs } };
 }
 
 /** Шесть игр: каждую можно пройти одному или всем классом. Комната одна на все игры. */
@@ -47,7 +64,12 @@ export function ClassGames() {
   const field = usePlayerName();
   const [checking, setChecking] = useState(false);
   const [joinError, setJoinError] = useState("");
-  const [solo, setSolo] = useState<{ game: ClassGameId; round: ClassRound; score: number } | null>(null);
+  const [solo, setSolo] = useState<Solo | null>(() => (linkRoom ? null : keptSolo(picked)));
+  useOpenGame(() =>
+    solo && !room.code
+      ? { place: `solo:${solo.game}`, data: { ...solo, elapsedMs: Date.now() - solo.round.startedAtMs } }
+      : null,
+  );
 
   const enter = useCallback(
     (code: string, nick: string, host: boolean, game?: ClassGameId) => {
@@ -121,14 +143,14 @@ export function ClassGames() {
     if (choosing) document.documentElement.scrollTop = 0;
   }, [choosing]);
   const rows = useMemo<ScoreRow[]>(() => {
-    if (!room.code) return solo ? [{ id: myId, name: "", score: solo.score }] : [];
+    if (!room.code) return solo ? [{ id: SOLO_ID, name: "", score: solo.score }] : [];
     const out = new Set(room.banned.map((b) => b.id));
     const ids = new Set([...room.peers.filter((p) => !p.spectator).map((p) => p.id), ...Object.keys(room.scores)]);
     return [...ids]
       .filter((id) => !out.has(id))
       .map((id) => ({ id, name: names[id] ?? room.names[id] ?? "Игрок", score: room.scores[id] ?? 0 }))
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-  }, [room.code, room.peers, room.scores, room.names, room.banned, names, solo, myId]);
+  }, [room.code, room.peers, room.scores, room.names, room.banned, names, solo]);
   const total = rows.reduce((sum, r) => sum + r.score, 0);
 
   if (!room.code && linkRoom && searchParams.get("room")) {
@@ -202,7 +224,7 @@ export function ClassGames() {
           key={round.id}
           game={game}
           round={round}
-          playerId={myId}
+          playerId={room.code ? myId : SOLO_ID}
           rows={rows}
           total={total}
           together={Boolean(room.code)}
@@ -435,13 +457,10 @@ function PlayedRound({ game, round, playerId, rows, total, together, watching, s
   }, [endsAt]);
 
   const recorded = useRef(false);
-  const treeRecorded = useRef(false);
   const treeDone = game === "tree" && over && witnessed && !watching && total >= round.goal;
   useEffect(() => {
-    if (!treeDone || treeRecorded.current) return;
-    treeRecorded.current = true;
-    recordGame({ treesDone: 1 });
-  }, [treeDone, recordGame]);
+    if (treeDone && countOnce(`${round.id}:${playerId}:tree`)) recordGame({ treesDone: 1 });
+  }, [treeDone, round.id, playerId, recordGame]);
 
   // Последние значения для итогов: сам итог подводится один раз
   const latest = useRef({ rows, total, mine, onScore });
@@ -457,8 +476,9 @@ function PlayedRound({ game, round, playerId, rows, total, together, watching, s
       // Свой счёт уже известен: записываем сразу, пока ведущий не начал новую игру
       if (!recorded.current) {
         recorded.current = true;
-        if (game === "tree") recordGame({ treeToys: score });
-        else {
+        if (game === "tree") {
+          if (countOnce(`${round.id}:${playerId}:toys`)) recordGame({ treeToys: score });
+        } else {
           const key = `${game}Best` as BestKey;
           const best = useSessionStore.getState().gameStats[key];
           before = score > best ? "new" : best;
@@ -486,7 +506,7 @@ function PlayedRound({ game, round, playerId, rows, total, together, watching, s
       window.clearTimeout(begin);
       window.clearTimeout(id);
     };
-  }, [over, witnessed, watching, together, game, round.goal, recordGame]);
+  }, [over, witnessed, watching, together, game, round.goal, round.id, playerId, recordGame]);
 
   if (over) {
     return (

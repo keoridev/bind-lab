@@ -19,3 +19,18 @@ export function writeRound(key: string, score: number, data: unknown): void {
     // без хранилища после F5 раунд начнётся с нуля
   }
 }
+
+const COUNTED_KEY = profileKey("bindlab-class-counted");
+
+/** Игрушки складываются, поэтому после F5 на итогах тот же раунд второй раз не считаем. */
+export function countOnce(mark: string): boolean {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COUNTED_KEY) ?? "[]") as unknown;
+    const list = Array.isArray(raw) ? raw : [];
+    if (list.includes(mark)) return false;
+    localStorage.setItem(COUNTED_KEY, JSON.stringify([...list.slice(-19), mark]));
+  } catch {
+    // без хранилища считаем как есть
+  }
+  return true;
+}

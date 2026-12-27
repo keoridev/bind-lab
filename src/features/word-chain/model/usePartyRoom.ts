@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LEADER_GRACE_MS, pickLeader } from "@/features/word-duel";
 import type { Banned } from "@/shared/api";
-import { isReload, playerIdOfTab, readSeat, writeSeat } from "@/shared/lib";
+import { isReload, playerIdOfTab, readOpenGame, readSeat, useOpenGame, writeSeat } from "@/shared/lib";
 import { Absence, goneLimit } from "./absence";
 import { pickRandomStartingLetter } from "./chainEngine";
 import { type ChainVersion, compareVersions, NO_VERSION } from "./chainSync";
@@ -25,6 +25,8 @@ import { pickTeller, visitKey } from "./roomVisit";
 const LATE_WORD_MS = 1_200;
 /** Ведущий завис: через столько ход закрывает следующий по старшинству. */
 const BACKUP_MS = 6_000;
+/** После F5 сначала слушаем комнату: вдруг без нас ход уже сделали. */
+export const LISTEN_MS = 1_200;
 /** Слово потерялось в пути — отправляем ещё раз. */
 const RESEND_MS = 1_500;
 
@@ -63,6 +65,8 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
   const welcomeTimerRef = useRef<number | undefined>(undefined);
   const stateRef = useRef(state);
   const versionRef = useRef<ChainVersion>(NO_VERSION);
+  /** До этого времени ходы не закрываем. */
+  const listenUntilRef = useRef(0);
   const onKickedRef = useRef(onKicked);
   useEffect(() => {
     onKickedRef.current = onKicked;
@@ -131,11 +135,15 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
         setLeader(next);
       };
       setLead(me.host ? me : null);
-      show(createPartyLobby(), NO_VERSION);
+      const kept = readOpenGame<{ myId: string; state: PartyState; version: ChainVersion }>(`party:${room}`)?.data;
+      const mine = kept?.myId === myId ? kept : null;
+      listenUntilRef.current = mine ? Infinity : 0;
+      show(mine?.state ?? createPartyLobby(), mine?.version ?? NO_VERSION);
 
       connRef.current = joinPartyRoom(room, me, {
         onStatus: (ok, why) => {
           setConnected(ok);
+          if (ok && listenUntilRef.current === Infinity) listenUntilRef.current = Date.now() + LISTEN_MS;
           setReason(ok ? undefined : why);
         },
         onPresence: (list) => {
@@ -181,6 +189,12 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
     [myId, absence, show, sendCurrent, receiveWord],
   );
 
+  useOpenGame(() =>
+    code && versionRef.current.rev > 0
+      ? { place: `party:${code}`, data: { myId, state: stateRef.current, version: versionRef.current } }
+      : null,
+  );
+
   const leave = useCallback(() => {
     connRef.current?.leave();
     connRef.current = null;
@@ -212,6 +226,7 @@ export function usePartyRoom(linkRoom: string, onKicked: () => void) {
       const player = activeParty(s);
       if (!player) return;
       const now = Date.now();
+      if (now < listenUntilRef.current) return;
       const over = now - s.turnStartedAtMs - turnLimitMs(s);
 
       const pending = pendingRef.current;

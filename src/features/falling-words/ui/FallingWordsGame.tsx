@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { Heart, Pause, Play, RotateCcw, Snowflake } from "lucide-react";
 import { useSessionStore } from "@/entities/session";
 import { Segmented, WORD_PACKS } from "@/features/word-duel";
-import { bigParty, burst, cn, soundSynth } from "@/shared/lib";
+import { bigParty, burst, cn, readOpenGame, soundSynth, useOpenGame } from "@/shared/lib";
 import {
   comboFactor,
   type Drop,
@@ -39,11 +39,33 @@ interface Pop {
 /** На узком экране слова на пяти дорожках налезли бы друг на друга. */
 const lanesFor = (width: number) => (width < 560 ? 3 : 5);
 
+interface Result {
+  state: FallState;
+  record: boolean;
+}
+/** Что запоминаем, чтобы F5 не выкинул из игры. */
+interface KeptFall {
+  pack: FallPackId;
+  speed: FallSpeedId;
+  /** Идёт игра. */
+  state: FallState | null;
+  result: Result | null;
+}
+
 export function FallingWordsGame() {
-  const [pack, setPack] = useState<FallPackId>("words");
-  const [speed, setSpeed] = useState<FallSpeedId>("calm");
-  const [round, setRound] = useState(0);
-  const [result, setResult] = useState<{ state: FallState; record: boolean } | null>(null);
+  const [kept] = useState(() => readOpenGame<KeptFall>("fall")?.data ?? null);
+  const [pack, setPack] = useState<FallPackId>(kept?.pack ?? "words");
+  const [speed, setSpeed] = useState<FallSpeedId>(kept?.speed ?? "calm");
+  const [round, setRound] = useState(kept ? 1 : 0);
+  const [result, setResult] = useState<Result | null>(kept?.result ?? null);
+  /** Игра, которую продолжаем после F5. Следующая начнётся с начала. */
+  const [resumed, setResumed] = useState(kept?.state ?? null);
+  const liveRef = useRef<FallState | null>(null);
+  useOpenGame(() => {
+    if (round === 0) return null;
+    const data: KeptFall = { pack, speed, state: result ? null : liveRef.current, result };
+    return data.state || data.result ? { place: "fall", data } : null;
+  });
   const best = useSessionStore((s) => s.gameStats.fallBestScore);
   const recordGame = useSessionStore((s) => s.recordGame);
   const recordKeyStats = useSessionStore((s) => s.recordKeyStats);
@@ -64,11 +86,25 @@ export function FallingWordsGame() {
 
   const start = () => {
     setResult(null);
+    setResumed(null);
     setRound((n) => n + 1);
   };
 
   if (round > 0 && !result) {
-    return <FallField key={round} pack={pack} speed={speed} onFinish={finish} onExit={() => setRound(0)} />;
+    return (
+      <FallField
+        key={round}
+        pack={pack}
+        speed={speed}
+        resumed={resumed}
+        liveRef={liveRef}
+        onFinish={finish}
+        onExit={() => {
+          setResumed(null);
+          setRound(0);
+        }}
+      />
+    );
   }
 
   if (result) {
@@ -182,21 +218,29 @@ export function FallingWordsGame() {
 interface FallFieldProps {
   pack: FallPackId;
   speed: FallSpeedId;
+  resumed: FallState | null;
+  /** Сюда игра кладёт себя после каждого шага: отсюда её запоминают. */
+  liveRef: RefObject<FallState | null>;
   onFinish: (state: FallState) => void;
   onExit: () => void;
 }
 
-function FallField({ pack, speed, onFinish, onExit }: FallFieldProps) {
+function FallField({ pack, speed, resumed, liveRef, onFinish, onExit }: FallFieldProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const nodesRef = useRef(new Map<number, HTMLElement>());
-  const [view, setView] = useState<FallState>(() => startFall(pack, speed, lanesFor(window.innerWidth)));
+  const [view, setView] = useState<FallState>(() => resumed ?? startFall(pack, speed, lanesFor(window.innerWidth)));
   const stateRef = useRef(view);
-  const [paused, setPaused] = useState(false);
+  // После F5 ждём, пока ребёнок сам нажмёт «Играть дальше»
+  const [paused, setPaused] = useState(resumed !== null);
   const [pops, setPops] = useState<Pop[]>([]);
   const [wrong, setWrong] = useState(0);
   const [layoutHint, setLayoutHint] = useState(false);
+
+  useEffect(() => {
+    liveRef.current = stateRef.current;
+  }, [liveRef]);
 
   const place = useCallback((drop: Drop, node: HTMLElement) => {
     const height = fieldRef.current?.clientHeight ?? 0;
@@ -208,6 +252,7 @@ function FallField({ pack, speed, onFinish, onExit }: FallFieldProps) {
     ({ state, effects }: FallStep, redraw: boolean) => {
       const before = stateRef.current;
       stateRef.current = state;
+      liveRef.current = state;
       for (const e of effects) {
         if (e.kind === "caught") {
           const field = fieldRef.current;
@@ -239,7 +284,7 @@ function FallField({ pack, speed, onFinish, onExit }: FallFieldProps) {
       if (redraw || effects.length > 0) setView(state);
       if (state.phase === "finished" && before.phase !== "finished") onFinish(state);
     },
-    [onFinish],
+    [onFinish, liveRef],
   );
 
   // Парашюты двигаем напрямую, без перерисовки React: на слабых школьных компьютерах так плавнее
