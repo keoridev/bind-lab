@@ -33,12 +33,12 @@ describe("наклейки", () => {
   it("даются за урок, серию дней, скорость и игры", () => {
     expect(ids({ completedLevelIds: ["typ_space"], maxCombo: 1 })).toEqual(["first_step", "clean_1"]);
     // 1–3 марта 2026: воскресенье, понедельник, вторник
-    expect(ids({ activityDates: ["2026-03-01", "2026-03-02", "2026-03-03"] })).toEqual(["streak_3", "day_weekend", "days_2", "meme_medved"]);
-    expect(ids({ activityDates: ["2026-12-31"] })).toEqual(["new_year"]);
+    expect(ids({ activityDates: ["2026-03-01", "2026-03-02", "2026-03-03"] })).toEqual(["streak_3", "day_weekend", "days_2", "day_march", "meme_medved"]);
+    expect(ids({ activityDates: ["2026-12-31"] })).toEqual(["new_year", "day_dec31"]);
     // Быстрый урок из одного слова не в счёт, только проверка скорости
     expect(ids({ typingStats: { ...base.typingStats, bestCpm: 400 } })).toEqual([]);
     const record = { wpm: 32, cpm: 160, cps: 2.7, accuracy: 98 };
-    expect(ids({ speedTestRecords: { words: record } })).toEqual(["speed_50", "speed_100", "speed_150", "meme_chipmunk", "meme_stonks"]);
+    expect(ids({ speedTestRecords: { words: record } })).toEqual(["speed_50", "speed_100", "speed_150", "meme_chipmunk", "meme_stonks", "meme_snail"]);
     expect(ids({ gameStats: { ...EMPTY_GAME_STATS, raceFinishes: 1, raceWins: 1 } })).toEqual(["race_finish", "race_win"]);
   });
 
@@ -49,6 +49,8 @@ describe("наклейки", () => {
     expect(day("2026-11-13")).toEqual(["day_friday13"]);
     expect(day("2026-11-12")).toEqual([]);
     expect(day("2027-01-01")).toEqual(["day_jan1"]);
+    expect(day("2026-12-31")).toEqual(["day_dec31"]);
+    expect(day("2027-03-08")).toEqual([]);
     expect(day("2027-04-01")).toEqual(["meme_clown"]);
     expect(day("2027-04-12")).toEqual(["day_space"]);
     expect(day("2027-08-31")).toEqual(["day_summer"]);
@@ -73,6 +75,18 @@ describe("наклейки", () => {
     expect(got(100).sort()).toEqual(["collector", "collector_100", "collector_50", "meme_frog_gold"]);
     expect(got(150)).toContain("collector_150");
     expect(computeStickers(base).find((s) => s.id === "art_all")?.goal).toBe(coloringPages.length);
+  });
+
+  it("за возвращение после обрыва связи", () => {
+    expect(ids({ gameStats: { ...EMPTY_GAME_STATS, comebacks: 1 } })).toEqual(["back_1"]);
+    expect(computeStickers(base).find((s) => s.id === "back_1")?.page).toBe("games");
+  });
+
+  it("каждую можно получить: уроков, раскрасок и наклеек хватает", () => {
+    const list = computeStickers(base);
+    const lessons = list.find((s) => s.id === "all_course")!.goal;
+    for (const s of list) if (/^Пройди \d+ урок(ов|а)?( |$|\.)/.test(s.how)) expect(s.goal, s.id).toBeLessThanOrEqual(lessons);
+    for (const s of list) if (s.id.startsWith("collector")) expect(s.goal).toBeLessThan(list.length);
   });
 
   it("упорство: много ошибок, но урок пройден", () => {
