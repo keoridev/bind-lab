@@ -23,6 +23,7 @@ export {
 } from "./model/chainRealtime";
 export {
   CHAIN_CATEGORIES,
+  commonNouns,
   type ChainCategory,
   findClosestSuggestion,
   getNextChainLetters,
@@ -32,5 +33,8 @@ export {
   pickBotChainWord,
   PLAYABLE_LETTERS,
 } from "./model/dictionary";
+export { type ChainVersion, compareVersions, NO_VERSION } from "./model/chainSync";
+export { pickTeller, visitKey } from "./model/roomVisit";
+export { AwayNote } from "./ui/AwayNote";
 export { ClassChainGame } from "./ui/ClassChainGame";
 export { WordChainGame } from "./ui/WordChainGame";

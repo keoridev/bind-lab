@@ -315,14 +315,9 @@ export function WordChainGame() {
         setJoinError(`Комнаты ${code} нет. Проверь цифры или создай свою.`);
         return;
       }
-      if (lookup.kind === "race") {
-        toast.info("Это комната «Гонки печати» — открываю её");
-        setSearchParams({ game: "race", room: code });
-        return;
-      }
-      if (lookup.kind === "party") {
-        toast.info("Это цепочка всем классом — открываю её");
-        setSearchParams({ game: "party", room: code });
+      if (lookup.kind !== null && lookup.kind !== "chain") {
+        toast.info("Это комната другой игры — открываю её");
+        setSearchParams({ game: lookup.kind, room: code });
         return;
       }
       openRoom(code);

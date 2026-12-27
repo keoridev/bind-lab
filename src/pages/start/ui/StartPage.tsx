@@ -87,7 +87,7 @@ export function StartPage() {
             <span className="mt-0.5 block text-base">
               {next
                 ? `${TOPIC_META[next.topic].title}: ${next.level.title}`
-                : "Цепочка слов, гонка и падающие слова"}
+                : "Десять игр: одному или всем классом"}
             </span>
           </span>
           <ArrowRight className="h-7 w-7 shrink-0" aria-hidden="true" />
@@ -133,7 +133,7 @@ export function StartPage() {
               <span className="min-w-0 flex-1">
                 <span className="block text-lg font-bold">Игры</span>
                 <span className="block text-base text-text-secondary">
-                  Гонка, цепочка и падающие слова: одному, вдвоём или всем классом
+                  Есть код от ведущего? Вводи его тут. Можно играть и одному
                 </span>
               </span>
             </button>

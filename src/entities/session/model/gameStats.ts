@@ -11,6 +11,15 @@ export interface GameStats {
   fallBestScore: number;
   /** Сколько раз возвращался в игру после обрыва связи. */
   comebacks: number;
+  /** Игрушки на общих ёлках и сколько ёлок наряжено целиком. */
+  treeToys: number;
+  treesDone: number;
+  /** Рекорды игр классом. */
+  wordsBest: number;
+  snowBest: number;
+  typoBest: number;
+  keysBest: number;
+  snowmanBest: number;
 }
 
 export const EMPTY_GAME_STATS: GameStats = {
@@ -24,6 +33,13 @@ export const EMPTY_GAME_STATS: GameStats = {
   fallBestCombo: 0,
   fallBestScore: 0,
   comebacks: 0,
+  treeToys: 0,
+  treesDone: 0,
+  wordsBest: 0,
+  snowBest: 0,
+  typoBest: 0,
+  keysBest: 0,
+  snowmanBest: 0,
 };
 
 const KEYS = Object.keys(EMPTY_GAME_STATS) as (keyof GameStats)[];
@@ -44,7 +60,7 @@ export function addGameResult(stats: GameStats, result: Partial<GameStats>): Gam
   const out = { ...stats };
   for (const key of KEYS) {
     const v = result[key] ?? 0;
-    out[key] = Math.min(LIMIT, key.startsWith("fallBest") ? Math.max(out[key], v) : out[key] + v);
+    out[key] = Math.min(LIMIT, key.includes("Best") ? Math.max(out[key], v) : out[key] + v);
   }
   return out;
 }

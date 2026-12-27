@@ -69,7 +69,7 @@ export function getWordPack(id: WordPackId): WordPack {
 }
 
 /** Детерминированный генератор (Mulberry32) — оба игрока получают одинаковый список слов. */
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a |= 0;

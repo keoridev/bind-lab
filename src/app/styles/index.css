@@ -1363,3 +1363,10 @@ body {
   from { transform: translateY(-34px) rotate(-5deg); }
   to { transform: translateY(34px) rotate(5deg); }
 }
+
+/* «Поймай снежинку»: снежинка медленно падает и у земли тает */
+.snow-drift { animation: snow-drift 8s linear forwards; }
+@keyframes snow-drift {
+  85% { opacity: 1; }
+  to { opacity: 0; transform: translateY(45cqh); }
+}

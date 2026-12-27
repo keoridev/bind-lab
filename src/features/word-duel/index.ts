@@ -11,12 +11,13 @@ export {
   normalizeRoomCode,
   ROOM_CODE_LENGTH,
   generateRoundWords,
+  mulberry32,
   getWordPack,
   WORD_PACKS,
   type WordPack,
   type WordPackId,
 } from "./model/wordPacks";
-export { LEADER_GRACE_MS, pickLeader } from "./model/raceRoom";
+export { LEADER_GRACE_MS, pickLeader, progressIntervalMs } from "./model/raceRoom";
 export { Avatar, PlayerChip, Segmented } from "./ui/LobbyParts";
 export { ReturnToRoom } from "./ui/ReturnToRoom";
 export { BannedList, KickButton, KickPanel } from "./ui/KickControls";

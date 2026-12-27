@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TOTAL_ALL_LEVELS } from "@/entities/level";
-import { halfWidthAt, TREE_CENTER, treeSlots } from "./treeSlots";
+import { halfWidthAt, TREE_CENTER, treeSlots } from "@/shared/lib/treeSlots";
 
 describe("treeSlots", () => {
   it.each([1, 10, TOTAL_ALL_LEVELS, 120])("%i игрушек: у каждой своё место на ветках", (n) => {

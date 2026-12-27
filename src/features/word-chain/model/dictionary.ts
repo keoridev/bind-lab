@@ -312,6 +312,9 @@ export function loadExtendedRussianDictionary(): Promise<number> {
   return extendedLoadPromise;
 }
 
+/** Простые слова, которые знают дети. */
+export const commonNouns = (): string[] => COMMON_NOUNS.map(normalizeChainWord);
+
 export function getDictionarySet(category: ChainCategory): Set<string> {
   return SETS_BY_CATEGORY[category];
 }

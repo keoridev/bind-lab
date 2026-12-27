@@ -20,6 +20,8 @@ interface Computer {
   /** Пропал и вернулся интернет. */
   /** Слово, которое сейчас печатают в гонке. */
   firstWord: () => string;
+  /** Текст внутри найденного места. */
+  find: (selector: string) => string;
   offline: () => void;
   online: () => void;
 }
@@ -83,12 +85,15 @@ async function open(name: string, url: string, saved: Record<string, string> = {
       box.remove();
     },
     firstWord: () => box.querySelector("[data-race-caret]")?.textContent ?? "",
+    find: (selector) => box.querySelector(selector)?.textContent ?? "",
     offline: () => goOffline(Socket),
     online: () => goOnline(Socket),
   };
 }
 
-const CREATE = { race: /Я веду урок/, chain: /Создать/, party: /Создать комнату/ };
+const CREATE = { race: /Я веду урок/, chain: /Создать/, party: /Создать комнату/, class: /Создать комнату/ };
+/** Комната игр классом создаётся со страницы любой из них. */
+const PAGE = { race: "race", chain: "chain", party: "party", class: "typo" };
 const START = "Начать гонку для всех";
 
 beforeEach(() => {
@@ -117,9 +122,9 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe.each(["race", "chain", "party"] as const)("комната игры %s", (game) => {
+describe.each(["race", "chain", "party", "class"] as const)("комната игры %s", (game) => {
   it.each(["по коду", "по ссылке"])("вход %s: связь держится, если имя уже сохранено", async (how) => {
-    const host = await open("Сова", `/games?game=${game}`);
+    const host = await open("Сова", `/games?game=${PAGE[game]}`);
     await host.click(CREATE[game]);
     const code = host.room();
     expect(code).toMatch(/^\d{4}$/);
@@ -247,10 +252,10 @@ function stubLocks() {
   });
 }
 
-describe.each(["race", "chain", "party"] as const)("ведущий убирает игрока, %s", (game) => {
+describe.each(["race", "chain", "party", "class"] as const)("ведущий убирает игрока, %s", (game) => {
   it("войти снова нельзя, пока ведущий не вернёт", async () => {
     stubLocks();
-    const host = await open("Сова", `/games?game=${game}`);
+    const host = await open("Сова", `/games?game=${PAGE[game]}`);
     await host.click(CREATE[game]);
     const url = `/games?game=${game}&room=${host.room()}`;
     sessionStorage.clear();
@@ -275,6 +280,8 @@ describe.each(["race", "chain", "party"] as const)("ведущий убирае�
     // Сам по коду
     toastInfo.mockClear();
     const enter = async () => {
+      // На общей странице игр имя берётся из памяти браузера, а в тесте она одна на всех
+      if (game === "class") await fox.fill("Лиса", "#class-player-name");
       await fox.fill(host.room(), 'input[inputmode="numeric"]');
       await fox.click("Войти");
       await wait(1500);
@@ -302,7 +309,7 @@ describe.each(["race", "chain", "party"] as const)("ведущий убирае�
 
   it("запрет не пропадает, когда ведущий вышел", async () => {
     stubLocks();
-    const host = await open("Сова", `/games?game=${game}`);
+    const host = await open("Сова", `/games?game=${PAGE[game]}`);
     await host.click(CREATE[game]);
     const url = `/games?game=${game}&room=${host.room()}`;
     sessionStorage.clear();
@@ -331,7 +338,7 @@ describe("вкладка закрылась посреди игры", () => {
   /** Комната на троих; «Лиса» закрывает вкладку и открывает сайт заново. */
   async function comeback(game: "race" | "chain" | "party", startLabel: RegExp, awayMs: number, option?: string) {
     stubLocks();
-    const host = await open("Сова", `/games?game=${game}`);
+    const host = await open("Сова", `/games?game=${PAGE[game]}`);
     await host.click(CREATE[game]);
     const url = `/games?game=${game}&room=${host.room()}`;
     const code = host.room();
@@ -383,9 +390,9 @@ describe("вкладка закрылась посреди игры", () => {
   });
 });
 
-describe.each(["race", "chain", "party"] as const)("обрыв связи, %s", (game) => {
+describe.each(["race", "chain", "party", "class"] as const)("обрыв связи, %s", (game) => {
   it("интернет вернулся: игрок сам снова в комнате", async () => {
-    const host = await open("Сова", `/games?game=${game}`);
+    const host = await open("Сова", `/games?game=${PAGE[game]}`);
     await host.click(CREATE[game]);
     const fox = await open("Лиса", `/games?game=${game}&room=${host.room()}`);
     await wait(1500);
@@ -564,5 +571,119 @@ describe("гонка команд", () => {
     expect(new Set(teams)).toEqual(new Set(["Снегири", "Синицы"]));
     await wait(3000);
     for (const c of [host, guest]) expect(c.text()).toContain("Скорость команды");
+  });
+});
+
+describe("игры классом", () => {
+  async function room() {
+    stubLocks();
+    const host = await open("Сова", "/games?game=typo");
+    await host.click(CREATE.class);
+    const url = `/games?game=class&room=${host.room()}`;
+    sessionStorage.clear();
+    const fox = await open("Лиса", url);
+    const device = localStorage.getItem("bindlab-player-id")!;
+    await wait(1500);
+    return { host, fox, url, device };
+  }
+  /** Печатает верный ответ на показанную опечатку. */
+  async function fix(c: Computer, times: number) {
+    const { TYPOS } = await import("@/features/class-games/model/typos");
+    for (let i = 0; i < times; i++) {
+      const pair = TYPOS.find(([wrong]) => c.find("[data-testid=typo-word]") === wrong)!;
+      await c.fill(pair[1], 'input[aria-label="Напечатай слово без ошибки"]');
+    }
+  }
+
+  it("игру меняет ведущий, заново никто не заходит, счёт видят все", async () => {
+    const { host, fox } = await room();
+    expect(fox.text()).toContain("Сейчас будет «Найди опечатку»");
+    expect(fox.text()).toContain("Ждём, когда Сова нажмёт");
+    await host.click("Снеговик тает");
+    expect(fox.text()).toContain("Сейчас будет «Снеговик тает»");
+    await host.click("Найди опечатку");
+    await host.click(/Начать, играют/);
+    await wait(3500);
+    await fix(fox, 3);
+    await fix(host, 1);
+    await wait(3000);
+    expect(host.find("[data-testid=scoreboard]")).toMatch(/1.*Лиса3.*2.*Сова1/);
+    await wait(64_000);
+    expect(fox.text()).toContain("Победа! Ты на первом месте");
+    expect(host.text()).toContain("Побеждает Лиса");
+    await host.click("Другая игра");
+    expect(fox.text()).toContain("Сейчас будет");
+  });
+
+  it("закрыл вкладку посреди раунда: счёт и место остаются", async () => {
+    const { host, fox, url, device } = await room();
+    await host.click(/Начать, играют/);
+    await wait(3500);
+    await fix(fox, 4);
+    await wait(1500);
+    const round = localStorage.getItem("bindlab-class-round")!;
+    const seat = localStorage.getItem("bindlab-room-seat")!;
+    await fox.close();
+    await wait(3000);
+    expect(host.find("[data-testid=scoreboard]")).toContain("Лиса4");
+    sessionStorage.clear();
+    const back = await open("Лиса", url, {
+      "bindlab-player-id": device,
+      "bindlab-class-round": round,
+      "bindlab-room-seat": seat,
+    });
+    await wait(2000);
+    expect(back.text()).toContain("Исправлено: 4");
+    await fix(back, 1);
+    await wait(1500);
+    expect(host.find("[data-testid=scoreboard]")).toMatch(/1.*Лиса5.*2.*Сова0/);
+  });
+
+  it("опоздавший сразу играет вместе со всеми", async () => {
+    const { host, fox, url } = await room();
+    await host.click(/Начать, играют/);
+    await wait(10_000);
+    await fix(fox, 2);
+    await wait(1500);
+    sessionStorage.clear();
+    const late = await open("Ёжик", url);
+    await wait(2000);
+    expect(late.text()).toContain("Напечатай правильно");
+    expect(late.find("[data-testid=scoreboard]")).toContain("Лиса2");
+  });
+
+  it("ёлку наряжают вместе: раунд кончается у всех, как только она готова", async () => {
+    const { host, fox } = await room();
+    await host.click("Наряди ёлку");
+    await host.click(/Начать, играют/);
+    await wait(3500);
+    for (let i = 0; i < 12; i++) {
+      for (const c of [host, fox]) {
+        const word = c.find("[data-testid=tree-word]");
+        if (word) await c.fill(word, 'input[aria-label="Печатай слово сюда"]');
+      }
+      await wait(250);
+    }
+    await wait(6000);
+    for (const c of [host, fox]) {
+      expect(c.text()).toContain("Ёлка наряжена!");
+      expect(c.text()).toContain("Вместе: 24 игрушки");
+    }
+  });
+
+  it("код на странице «Игры» открывает нужную игру", async () => {
+    const { host } = await room();
+    sessionStorage.clear();
+    const bee = await open("Ёжик", "/games");
+    expect(bee.text()).toContain("Введи код");
+    await bee.fill("1000", 'input[inputmode="numeric"]');
+    await bee.click("Войти");
+    await wait(4000);
+    expect(bee.text()).toContain("Комнаты 1000 нет");
+    await bee.fill(host.room(), 'input[inputmode="numeric"]');
+    await bee.click("Войти");
+    await wait(1500);
+    expect(bee.text()).toContain(`Ты в комнате ${host.room()}`);
+    expect(host.text()).toContain("Ёжик");
   });
 });

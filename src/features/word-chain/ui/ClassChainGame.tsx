@@ -117,7 +117,7 @@ export function ClassChainGame() {
         setCodeError(`Комнаты ${code} нет. Проверь цифры у ведущего.`);
         return;
       }
-      if (found.kind === "race" || found.kind === "chain") {
+      if (found.kind !== null && found.kind !== "party") {
         toast.info("Это комната другой игры — открываю её");
         setSearchParams({ game: found.kind, room: code });
         return;
@@ -308,7 +308,7 @@ export function ClassChainGame() {
             </span>
             <p className="max-w-md text-base text-text-secondary">
               {leading
-                ? "Назови эти цифры детям. Они открывают «Игры», потом «Цепочка классом», и вводят код."
+                ? "Назови эти цифры детям. Они жмут «Игры», пишут имя и вводят код сверху."
                 : `Ждём, пока ${room.leader?.name ?? "ведущий"} начнёт игру.`}
             </p>
             <div className="flex flex-wrap justify-center gap-2">

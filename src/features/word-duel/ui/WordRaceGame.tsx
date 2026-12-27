@@ -600,14 +600,9 @@ export function WordRaceGame() {
         setJoinError(`Комнаты ${code} нет. Проверь цифры у ведущего.`);
         return;
       }
-      if (lookup.kind === "chain") {
-        toast.info("Это комната «Цепочки слов» — открываю её");
-        setSearchParams({ game: "chain", room: code });
-        return;
-      }
-      if (lookup.kind === "party") {
-        toast.info("Это цепочка всем классом — открываю её");
-        setSearchParams({ game: "party", room: code });
+      if (lookup.kind !== null && lookup.kind !== "race") {
+        toast.info("Это комната другой игры — открываю её");
+        setSearchParams({ game: lookup.kind, room: code });
         return;
       }
       openRoom(code);
@@ -1146,7 +1141,7 @@ export function WordRaceGame() {
                 </div>
                 <p className="max-w-md text-base text-text-secondary">
                   {isHost
-                    ? "Назови эти цифры детям. Они открывают «Игры» → «Гонка печати», пишут имя, вводят код и жмут «Войти»."
+                    ? "Назови эти цифры детям. Они жмут «Игры», пишут имя и вводят код сверху."
                     : racing.length > 0
                       ? "Ты в комнате."
                       : "Ты в комнате. Подожди, пока ведущий начнёт гонку."}

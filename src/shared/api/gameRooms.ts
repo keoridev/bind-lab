@@ -2,9 +2,9 @@ import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
 /** Игры с комнатами по коду. */
-export type RoomKind = "chain" | "race" | "party";
+export type RoomKind = "chain" | "race" | "party" | "class";
 
-const CHANNEL_PREFIX: Record<RoomKind, string> = { chain: "chain", race: "duel", party: "party" };
+const CHANNEL_PREFIX: Record<RoomKind, string> = { chain: "chain", race: "duel", party: "party", class: "class" };
 
 /** Имя Realtime-канала комнаты. Одно место для всех игр, чтобы код не «разъезжался». */
 export function roomChannelName(kind: RoomKind, code: string): string {
@@ -18,7 +18,7 @@ export interface RoomLookup {
   kind: RoomKind | null;
 }
 
-const KINDS: RoomKind[] = ["chain", "race", "party"];
+const KINDS: RoomKind[] = ["chain", "race", "party", "class"];
 
 /**
  * Узнаёт, существует ли комната с таким кодом и в какой она игре.

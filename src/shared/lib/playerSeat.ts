@@ -1,6 +1,7 @@
 import { profileKey } from "./profile";
 
-export type RoomGame = "race" | "chain" | "party";
+const ROOM_GAMES = ["race", "chain", "party", "class"] as const;
+export type RoomGame = (typeof ROOM_GAMES)[number];
 
 /** Место в комнате: по нему ребёнок возвращается тем же игроком, а не новым. */
 export interface RoomSeat {
@@ -32,7 +33,7 @@ function parseSeat(raw: string | null): RoomSeat | null {
   try {
     const s = JSON.parse(raw ?? "null") as Partial<RoomSeat> | null;
     if (!s || typeof s.room !== "string" || typeof s.id !== "string" || typeof s.joinedAt !== "number") return null;
-    if (s.game !== "race" && s.game !== "chain" && s.game !== "party") return null;
+    if (!s.game || !ROOM_GAMES.includes(s.game)) return null;
     const at = typeof s.at === "number" ? s.at : 0;
     if (Date.now() - at > SEAT_LIFE_MS) return null;
     return { game: s.game, room: s.room, id: s.id, joinedAt: s.joinedAt, host: s.host === true, spectator: s.spectator === true, at };
