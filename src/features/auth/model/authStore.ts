@@ -20,6 +20,14 @@ interface AuthState {
   clearError: () => void;
 }
 
+/** Чьи данные уже загружены. До этого писать в облако нельзя: там может быть больше, чем здесь. */
+let loadedUserId: string | null = null;
+
+async function loadAccount(userId: string): Promise<void> {
+  await pullAndMergeFromCloud(userId);
+  loadedUserId = userId;
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   initialized: false,
@@ -38,7 +46,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user, initialized: true });
       if (user) {
         set({ syncStatus: "syncing" });
-        pullAndMergeFromCloud(user.id)
+        loadAccount(user.id)
           .then(() => set({ syncStatus: "synced" }))
           .catch(() => set({ syncStatus: "error" }));
       }
@@ -49,7 +57,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user });
       if (user) {
         set({ syncStatus: "syncing" });
-        pullAndMergeFromCloud(user.id)
+        loadAccount(user.id)
           .then(() => set({ syncStatus: "synced" }))
           .catch(() => set({ syncStatus: "error" }));
       } else {
@@ -111,7 +119,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!user || !supabase) return;
     set({ syncStatus: "syncing" });
     try {
-      await pushToCloud(user.id);
+      await (loadedUserId === user.id ? pushToCloud(user.id) : loadAccount(user.id));
       set({ syncStatus: "synced" });
     } catch {
       set({ syncStatus: "error" });

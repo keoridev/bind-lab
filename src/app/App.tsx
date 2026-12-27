@@ -6,6 +6,7 @@ import { useAuthStore } from "@/features/auth";
 import { useLeaderboardAutoSync } from "@/features/leaderboard";
 import { useStudentSync } from "@/features/profiles";
 import { useRaceTopSync } from "@/features/word-duel";
+import { useAppearance } from "@/shared/lib";
 import { BootLoader } from "@/shared/ui";
 import { FestiveLayer } from "@/widgets/festive-layer";
 
@@ -17,6 +18,7 @@ export function App() {
   const speedRecords = useSessionStore((s) => s.speedTestRecords);
   const gameStats = useSessionStore((s) => s.gameStats);
   const artbook = useSessionStore((s) => s.artbook);
+  const { palette, radius, font } = useAppearance();
   useLeaderboardAutoSync();
   useRaceTopSync();
   useStudentSync();
@@ -30,14 +32,14 @@ export function App() {
     void refreshLevelContent();
   }, []);
 
-  // Автосохранение прогресса в Supabase при изменении пройденных уровней или рекордов
+  // Автосохранение в Supabase: пройденные уровни, рекорды и оформление
   useEffect(() => {
     if (!user) return;
     const timer = window.setTimeout(() => {
       void syncNow();
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [user, completedCount, speedRecords, gameStats, artbook, syncNow]);
+  }, [user, completedCount, speedRecords, gameStats, artbook, palette, radius, font, syncNow]);
 
   return (
     <>

@@ -16,9 +16,7 @@ import {
   FONT_STORAGE_KEY,
   PALETTE_STORAGE_KEY,
   RADIUS_STORAGE_KEY,
-  type FontPreset,
   type PaletteId,
-  type RadiusPreset,
 } from "@/shared/lib";
 
 function mergeSpeedRecords(
@@ -48,22 +46,49 @@ function mergeTypingStats(
   };
 }
 
-function readLocalAppearance(): {
-  palette: PaletteId;
-  radius: RadiusPreset;
-  font: FontPreset;
-} {
+/** Чей аккаунт уже отдал оформление этому компьютеру: дальше главнее выбор, сделанный здесь. */
+const LOOK_OWNER_KEY = "bindlab-look-account";
+
+function stored(key: string): string | null {
   try {
-    const palette =
-      (localStorage.getItem(PALETTE_STORAGE_KEY) as PaletteId | null) ??
-      "mono-light";
-    const radius =
-      (localStorage.getItem(RADIUS_STORAGE_KEY) as RadiusPreset | null) ?? "md";
-    const font =
-      (localStorage.getItem(FONT_STORAGE_KEY) as FontPreset | null) ?? "sans";
-    return { palette, radius, font };
+    return localStorage.getItem(key);
   } catch {
-    return { palette: "mono-light", radius: "md", font: "sans" };
+    return null;
+  }
+}
+
+/** Только то, что выбрано на этом компьютере. Не выбранное не должно затереть выбор в аккаунте. */
+function readLocalAppearance(): { palette?: string; radius?: string; font?: string } {
+  const palette = stored(PALETTE_STORAGE_KEY);
+  const radius = stored(RADIUS_STORAGE_KEY);
+  const font = stored(FONT_STORAGE_KEY);
+  return { ...(palette && { palette }), ...(radius && { radius }), ...(font && { font }) };
+}
+
+/** Берёт оформление из аккаунта, но только при первом входе на этом компьютере. */
+function adoptAppearance(userId: string, profile: Record<string, unknown> | null): void {
+  if (stored(LOOK_OWNER_KEY) !== userId && profile) {
+    const { palette, radius, font } = profile;
+    // Обычное оформление в аккаунте значит «не выбирали»: своё на компьютере остаётся
+    const wins = (key: string, value: unknown, usual: string) =>
+      value !== usual || stored(key) === null;
+    if (typeof palette === "string" && wins(PALETTE_STORAGE_KEY, palette, "mono-light")) {
+      applyPalette(palette as PaletteId);
+    }
+    if (
+      (radius === "none" || radius === "sm" || radius === "md") &&
+      wins(RADIUS_STORAGE_KEY, radius, "md")
+    ) {
+      applyRadius(radius);
+    }
+    if ((font === "sans" || font === "mono") && wins(FONT_STORAGE_KEY, font, "sans")) {
+      applyFont(font);
+    }
+  }
+  try {
+    localStorage.setItem(LOOK_OWNER_KEY, userId);
+  } catch {
+    // без localStorage оформление и так живёт до перезагрузки
   }
 }
 
@@ -76,15 +101,12 @@ export async function pushToCloud(userId: string): Promise<void> {
   // Уроки ученика с именем не должны попасть в чужой аккаунт
   if (!supabase || activeProfile()) return;
   const state = useSessionStore.getState();
-  const appearance = readLocalAppearance();
   const now = new Date().toISOString();
 
   await Promise.all([
     supabase.from("profiles").upsert({
       id: userId,
-      palette: appearance.palette,
-      radius: appearance.radius,
-      font: appearance.font,
+      ...readLocalAppearance(),
       sound_enabled: state.soundEnabled,
       mascot_enabled: state.mascotEnabled,
       exam_mode: state.examMode,
@@ -116,7 +138,7 @@ export async function pullAndMergeFromCloud(userId: string): Promise<void> {
   // Уроки ученика с именем не должны попасть в чужой аккаунт
   if (!supabase || activeProfile()) return;
 
-  const [{ data: profile }, { data: progress }] = await Promise.all([
+  const [profileAnswer, progressAnswer] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase
       .from("user_progress")
@@ -125,17 +147,11 @@ export async function pullAndMergeFromCloud(userId: string): Promise<void> {
       .maybeSingle(),
   ]);
 
-  if (profile) {
-    if (typeof profile.palette === "string") {
-      applyPalette(profile.palette as PaletteId);
-    }
-    if (profile.radius === "none" || profile.radius === "sm" || profile.radius === "md") {
-      applyRadius(profile.radius);
-    }
-    if (profile.font === "sans" || profile.font === "mono") {
-      applyFont(profile.font);
-    }
-  }
+  // Без ответа базы продолжать нельзя: пустые данные записались бы поверх сохранённых
+  const failed = profileAnswer.error ?? progressAnswer.error;
+  if (failed) throw new Error(failed.message);
+  const progress = progressAnswer.data;
+  adoptAppearance(userId, profileAnswer.data);
 
   if (progress) {
     const local = useSessionStore.getState();
