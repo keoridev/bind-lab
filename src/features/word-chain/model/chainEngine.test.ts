@@ -50,6 +50,15 @@ describe("word-chain engine (шахматные часы и 5 попыток н�
     expect(state2.players[0].wordsCount).toBe(1);
   });
 
+  it("за забытую раскладку не наказывает, а подсказывает", () => {
+    const before = createTestGame("П", 0);
+    const after = submitChainWord(before, "gjxnf", 4_000);
+    expect(after.lastFeedback?.text).toContain("Переключи клавиатуру на русский язык");
+    expect(after.players).toEqual(before.players);
+    expect(after.turnStartedAtMs).toBe(before.turnStartedAtMs);
+    expect(submitChainWord(before, "123", 4_000).lastFeedback?.text).toContain("русскими буквами");
+  });
+
   it("пропускает неигровые окончания ь/ъ/ы/й (тетрадь -> Д)", () => {
     let state = createTestGame("Т", 0);
     state = submitChainWord(state, "тетрадь", 2_000);

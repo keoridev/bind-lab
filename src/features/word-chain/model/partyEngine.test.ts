@@ -103,7 +103,7 @@ describe("цепочка всем классом", () => {
     const s = game(["Сова", "Лиса"]);
     expect(partyWordProblem(s, "кот")).toBeNull();
     expect(partyWordProblem(s, "тигр")).toContain("«К»");
-    expect(partyWordProblem(s, "rjn")).toContain("раскладку");
+    expect(partyWordProblem(s, "rjn")).toContain("русский язык");
     expect(partyWordProblem(s, "кщщщ")).toContain("словаре");
     expect(upcoming(s, 5).map((p) => p.id)).toEqual(["Лиса"]);
   });

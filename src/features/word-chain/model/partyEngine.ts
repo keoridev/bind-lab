@@ -131,7 +131,7 @@ function passTurn(s: PartyState, nowMs: number): PartyState {
 export function partyWordProblem(s: PartyState, raw: string): string | null {
   const word = normalizeChainWord(raw);
   if (!word) return `Напиши слово на «${s.letter}»`;
-  if (!/^[а-я]+( [а-я]+)*$/.test(word)) return "Пиши русскими буквами. Проверь раскладку";
+  if (!/^[а-я]+( [а-я]+)*$/.test(word)) return "Переключи клавиатуру на русский язык";
   if (word.length < 2) return "Слишком короткое слово";
   if (word[0] !== s.letter.toLowerCase()) return `Нужна буква «${s.letter}»`;
   const used = new Set(s.words.map((w) => w.word));

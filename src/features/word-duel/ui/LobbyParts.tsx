@@ -25,9 +25,9 @@ export function PlayerChip({ name, you, host, action }: { name: string; you?: bo
   return (
     <li className="flex items-center gap-2.5 rounded-xl border border-border-subtle bg-bg-elevated px-3 py-2">
       <Avatar name={name} />
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary">{name}</span>
-      {you && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-text-primary">ты</span>}
-      {host && <span className="rounded-full bg-warning/20 px-2 py-0.5 text-[11px] font-semibold text-warning">ведущий</span>}
+      <span className="min-w-0 flex-1 truncate text-base font-semibold text-text-primary">{name}</span>
+      {you && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-sm font-semibold text-text-primary">ты</span>}
+      {host && <span className="rounded-full bg-warning/20 px-2 py-0.5 text-sm font-semibold text-warning">ведущий</span>}
       {action}
     </li>
   );
@@ -39,7 +39,7 @@ export function StepTitle({ n, children }: { n: number; children: ReactNode }) {
       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
         {n}
       </span>
-      <span className="text-sm font-semibold text-text-primary">{children}</span>
+      <span className="text-base font-semibold text-text-primary">{children}</span>
     </div>
   );
 }
@@ -64,7 +64,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           className={cn(
-            "flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+            "flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-base font-semibold transition-colors",
             value === o.value ? "bg-bg-card text-text-primary shadow-card" : "text-text-secondary hover:text-text-primary",
           )}
         >
@@ -77,7 +77,7 @@ export function Segmented<T extends string>({
 
 export function PackPicker({ value, onChange }: { value: WordPackId; onChange: (id: WordPackId) => void }) {
   return (
-    <div role="group" aria-label="Какие слова печатаем" className="grid grid-cols-2 gap-2">
+    <div role="group" aria-label="Какие слова печатаем" className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
       {WORD_PACKS.map((p) => (
         <button
           key={p.id}
@@ -93,9 +93,9 @@ export function PackPicker({ value, onChange }: { value: WordPackId; onChange: (
         >
           <span className="flex items-center justify-between gap-2 text-base font-bold text-text-primary">
             {p.title}
-            <span className="rounded bg-bg-card px-1.5 py-px font-mono text-[10px] text-text-muted">{p.lang}</span>
+            <span className="rounded bg-bg-card px-1.5 py-px font-mono text-sm text-text-muted">{p.lang}</span>
           </span>
-          <span className="text-sm leading-snug text-text-muted">{p.desc}</span>
+          <span className="text-base leading-snug text-text-muted">{p.desc}</span>
         </button>
       ))}
     </div>

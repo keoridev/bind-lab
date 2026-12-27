@@ -27,6 +27,7 @@ import {
   forgetSeat,
   readSharedNick,
   soundSynth,
+  useTypeAnywhere,
   writeSharedNick,
 } from "@/shared/lib";
 import { ConnectionHelp } from "@/shared/ui";
@@ -512,6 +513,7 @@ function PartyBoard({ room }: { room: ReturnType<typeof usePartyRoom> }) {
 
   const active = activeParty(state);
   const myTurn = active?.id === myId;
+  useTypeAnywhere(boardRef, myTurn);
   const me = state.players.find((p) => p.id === myId) ?? null;
   const limit = turnLimitMs(state);
   const leftMs = Math.max(0, Math.min(limit, limit - (now - state.turnStartedAtMs)));

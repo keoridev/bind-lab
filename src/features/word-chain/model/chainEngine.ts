@@ -380,7 +380,7 @@ function consumeAttemptOnError(
     turnStartedAtMs: nowMs,
     lastFeedback: {
       kind: "error",
-      text: `${reasonText} Штраф −${Math.round(ERROR_TIME_PENALTY_MS / 1000)} сек · осталось попыток на игру: ${player.attemptsLeft} из ${MAX_ATTEMPTS}.`,
+      text: `${reasonText} Минус ${Math.round(ERROR_TIME_PENALTY_MS / 1000)} секунды, осталось попыток: ${player.attemptsLeft} из ${MAX_ATTEMPTS}.`,
     },
   };
 }
@@ -412,11 +412,14 @@ export function submitChainWord(
 
   // 1. Проверка раскладки и символов
   if (!/^[а-я]+( [а-я]+)*$/.test(clean)) {
-    return consumeAttemptOnError(
-      state,
-      "Пиши только русскими буквами (проверь раскладку RU).",
-      nowMs
-    );
+    // Забыли переключить язык: слово не засчитываем, но и не наказываем
+    return {
+      ...state,
+      lastFeedback: {
+        kind: "error",
+        text: `${/[a-z]/i.test(trimmed) ? "Переключи клавиатуру на русский язык" : "Пиши только русскими буквами"}. Попытка не потрачена.`,
+      },
+    };
   }
 
   if (clean.length < 2) {

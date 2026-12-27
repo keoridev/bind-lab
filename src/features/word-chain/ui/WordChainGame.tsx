@@ -57,8 +57,10 @@ import {
   PLAYER_NAME_MAX,
   playerIdOfTab,
   readSeat,
+  cleanPlayerName,
   readSharedNick,
   soundSynth,
+  useTypeAnywhere,
   writeSeat,
   writeSharedNick,
 } from "@/shared/lib";
@@ -135,7 +137,7 @@ export function WordChainGame() {
     initialRoomParam || isSupabaseConfigured ? "online" : "local",
   );
   const [playerOneName, setPlayerOneName] = useState(
-    () => readSharedNick() || "Игрок 1",
+    () => cleanPlayerName(readSharedNick()),
   );
   /** Кто ещё играет за этим же компьютером. */
   const [localNames, setLocalNames] = useState(readLocalNames);
@@ -185,9 +187,8 @@ export function WordChainGame() {
     const clean = val.slice(0, 18);
     setPlayerOneName(clean);
     setNameError(false);
-    const saved = clean.trim() || "Игрок 1";
-    writeSharedNick(saved);
-    connRef.current?.updatePresenceName(saved);
+    writeSharedNick(cleanPlayerName(clean));
+    connRef.current?.updatePresenceName(cleanPlayerName(clean) || "Игрок 1");
   };
 
   const changeLocalNames = (names: string[]) => {
@@ -534,6 +535,9 @@ export function WordChainGame() {
   const myTurn =
     game.phase === "playing" && (mode === "local" || canControlCurrentTurn);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  useTypeAnywhere(rootRef, canControlCurrentTurn);
+
   const handleSubmitWord = (e: FormEvent) => {
     e.preventDefault();
     if (!canControlCurrentTurn) return;
@@ -554,7 +558,7 @@ export function WordChainGame() {
         next.phase === "finished"
       ) {
         setDraft("");
-      }
+      } else if (/[a-z]/i.test(draft)) setDraft("");
     }
 
     applyAndSyncState(next);
@@ -633,18 +637,18 @@ export function WordChainGame() {
   const places = chainPlaces(game);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={rootRef} className="flex flex-col gap-4">
       {/* Плашка комнаты во время игры */}
       {mode === "online" && inRoom && game.phase !== "lobby" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-card px-4 py-2.5">
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-base">
             {connected ? (
-              <Wifi className="h-3.5 w-3.5 text-success" />
+              <Wifi className="h-4 w-4 text-success" />
             ) : (
-              <WifiOff className="h-3.5 w-3.5 text-warning" />
+              <WifiOff className="h-4 w-4 text-warning" />
             )}
             <span className="text-text-secondary">Онлайн-комната:</span>
-            <strong className="tabular-nums text-sm text-text-primary">
+            <strong className="tabular-nums text-base text-text-primary">
               {roomCode}
             </strong>
             <span className="text-text-muted">в сети {peers.length}</span>
@@ -654,19 +658,19 @@ export function WordChainGame() {
             <button
               type="button"
               onClick={() => void handleCopyInvite()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-xs font-medium text-text-primary hover:bg-surface-hover"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated min-h-10 px-3 text-base font-medium text-text-primary hover:bg-surface-hover"
             >
               {copiedLink ? (
-                <Check className="h-3.5 w-3.5 text-success" />
+                <Check className="h-4 w-4 text-success" />
               ) : (
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-4 w-4" />
               )}
               {copiedLink ? "Скопировано" : "Пригласить друзей"}
             </button>
             <button
               type="button"
               onClick={leaveOnlineRoom}
-              className="cursor-pointer rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-xs text-text-secondary hover:border-border-strong hover:text-text-primary"
+              className="cursor-pointer rounded-lg border border-border-subtle bg-bg-elevated min-h-10 px-3 text-base text-text-secondary hover:border-border-strong hover:text-text-primary"
             >
               Выйти
             </button>
@@ -689,13 +693,17 @@ export function WordChainGame() {
               Цепочка слов
             </h1>
             <p className="mt-1.5 text-base text-text-secondary">
-              У каждого свой таймер и {MAX_ATTEMPTS} попыток на всю игру. Написал
-              слово — твоё время встаёт, идёт время следующего игрока.
+              Каждое слово начинается с последней буквы прошлого. Побеждает
+              тот, кто написал больше слов.
             </p>
-            <p className="mt-0.5 text-sm text-text-muted">
-              Ошибка: −{Math.round(ERROR_TIME_PENALTY_MS / 1000)} сек и −1
-              попытка · побеждает тот, кто написал больше слов
-            </p>
+            <ul className="mx-auto mt-3 flex max-w-lg list-disc flex-col gap-1 pl-5 text-left text-base text-text-secondary">
+              <li>Пока ты думаешь, идёт твоё время. Кончилось, и ты выбываешь.</li>
+              <li>
+                За ошибку минус {Math.round(ERROR_TIME_PENALTY_MS / 1000)} секунды и одна попытка. Всего
+                попыток {MAX_ATTEMPTS}.
+              </li>
+              <li>На Ь, Ъ, Ы, Й слов нет: берём букву перед ней, «соль» даёт «Л». В странах и городах так же с Я.</li>
+            </ul>
           </header>
 
           {!inRoom && (
@@ -713,7 +721,7 @@ export function WordChainGame() {
                   setMode("local");
                 }}
                 className={cn(
-                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-base font-semibold transition-colors",
                   mode === "local"
                     ? "bg-bg-card text-text-primary shadow-card"
                     : "text-text-secondary hover:text-text-primary",
@@ -729,7 +737,7 @@ export function WordChainGame() {
                 aria-checked={mode === "online"}
                 onClick={() => setMode("online")}
                 className={cn(
-                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-base font-semibold transition-colors",
                   mode === "online"
                     ? "bg-bg-card text-text-primary shadow-card"
                     : "text-text-secondary hover:text-text-primary",
@@ -748,7 +756,7 @@ export function WordChainGame() {
                   setMode("bot");
                 }}
                 className={cn(
-                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-base font-semibold transition-colors",
                   mode === "bot"
                     ? "bg-bg-card text-text-primary shadow-card"
                     : "text-text-secondary hover:text-text-primary",
@@ -763,13 +771,13 @@ export function WordChainGame() {
           {mode === "online" && inRoom ? (
             <section className="flex flex-col gap-5 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-card">
               <div className="flex flex-col items-center gap-2 text-center">
-                <span className="text-xs font-semibold text-text-muted">
+                <span className="text-base font-semibold text-text-muted">
                   Код комнаты
                 </span>
                 <div className="tabular-nums text-5xl font-bold tracking-[0.2em] text-text-primary sm:text-6xl">
                   {roomCode}
                 </div>
-                <p className="max-w-md text-sm text-text-secondary">
+                <p className="max-w-md text-base text-text-secondary">
                   Назови эти 4 цифры друзьям или отправь ссылку. Играть можно
                   вдвоём, компанией и целым классом.
                 </p>
@@ -777,12 +785,12 @@ export function WordChainGame() {
                   <button
                     type="button"
                     onClick={() => void handleCopyInvite()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated min-h-10 px-3 text-base font-semibold text-text-primary hover:bg-surface-hover"
                   >
                     {copiedLink ? (
-                      <Check className="h-3.5 w-3.5 shrink-0 text-success" />
+                      <Check className="h-4 w-4 shrink-0 text-success" />
                     ) : (
-                      <Copy className="h-3.5 w-3.5 shrink-0" />
+                      <Copy className="h-4 w-4 shrink-0" />
                     )}
                     <span>
                       {copiedLink ? "Ссылка скопирована" : "Скопировать ссылку"}
@@ -791,7 +799,7 @@ export function WordChainGame() {
                   <button
                     type="button"
                     onClick={leaveOnlineRoom}
-                    className="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                    className="cursor-pointer rounded-lg border border-border-subtle min-h-10 px-3 text-base font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary"
                   >
                     Выйти из комнаты
                   </button>
@@ -799,11 +807,11 @@ export function WordChainGame() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-text-secondary">
+                <div className="flex items-center justify-between text-base font-semibold text-text-secondary">
                   <span>В комнате: {peers.length}</span>
                   {connected && (
                     <span className="inline-flex items-center gap-1 text-success">
-                      <Wifi className="h-3.5 w-3.5 shrink-0" /> на связи
+                      <Wifi className="h-4 w-4 shrink-0" /> на связи
                     </span>
                   )}
                 </div>
@@ -812,12 +820,12 @@ export function WordChainGame() {
                   {peers.map((p, idx) => (
                     <li
                       key={p.id}
-                      className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-elevated px-3.5 py-2.5 text-sm"
+                      className="flex items-center justify-between rounded-xl border border-border-subtle bg-bg-elevated px-3.5 py-2.5 text-base"
                     >
                       <span className="truncate font-medium text-text-primary">
                         {idx + 1}. {peerNames[p.id] ?? p.name}
                         {p.id === playerId && (
-                          <span className="ml-1.5 text-xs text-text-muted">
+                          <span className="ml-1.5 text-base text-text-muted">
                             (ты)
                           </span>
                         )}
@@ -849,7 +857,7 @@ export function WordChainGame() {
               {!isStarter ? (
                 <div
                   role="status"
-                  className="rounded-xl border border-border-subtle bg-bg-elevated px-4 py-3 text-center text-sm text-text-secondary"
+                  className="rounded-xl border border-border-subtle bg-bg-elevated px-4 py-3 text-center text-base text-text-secondary"
                 >
                   Ждём, пока {peers[0].name} начнёт игру…
                 </div>
@@ -890,7 +898,7 @@ export function WordChainGame() {
                 <div className="min-w-0">
                   <label
                     htmlFor="chain-p1"
-                    className="mb-1.5 block text-sm font-semibold text-text-secondary"
+                    className="mb-1.5 block text-base font-semibold text-text-secondary"
                   >
                     {mode === "local" ? "Имя 1-го игрока" : "Твоё имя"}
                   </label>
@@ -913,7 +921,7 @@ export function WordChainGame() {
                     )}
                   />
                   {nameError && (
-                    <p className="mt-1 text-xs text-error">
+                    <p className="mt-1 text-base text-error">
                       Без имени другие не поймут, кто ты.
                     </p>
                   )}
@@ -924,7 +932,7 @@ export function WordChainGame() {
                     <div key={i} className="min-w-0">
                       <label
                         htmlFor={`chain-p${i + 2}`}
-                        className="mb-1.5 block text-sm font-semibold text-text-secondary"
+                        className="mb-1.5 block text-base font-semibold text-text-secondary"
                       >
                         Имя {i + 2}-го игрока
                       </label>
@@ -971,7 +979,7 @@ export function WordChainGame() {
               {mode === "online" ? (
                 <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
                   <div className="flex flex-col gap-2">
-                    <span className="text-sm font-semibold text-text-secondary">
+                    <span className="text-base font-semibold text-text-secondary">
                       Введи 4 цифры от друга
                     </span>
                     <div className="flex gap-2">
@@ -998,7 +1006,7 @@ export function WordChainGame() {
                         disabled={
                           joinInput.length < ROOM_CODE_LENGTH || checking
                         }
-                        className="h-12 shrink-0 cursor-pointer rounded-xl bg-accent px-5 text-sm font-bold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+                        className="h-12 shrink-0 cursor-pointer rounded-xl bg-accent px-5 text-base font-bold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {checking ? "Ищу…" : "Войти"}
                       </button>
@@ -1006,14 +1014,14 @@ export function WordChainGame() {
                     {joinError && (
                       <p
                         role="alert"
-                        className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm font-semibold text-error"
+                        className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-base font-semibold text-error"
                       >
                         {joinError}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs text-text-faint">
+                  <div className="flex items-center gap-3 text-base text-text-faint">
                     <span className="h-px flex-1 bg-border-subtle" />
                     <span>или</span>
                     <span className="h-px flex-1 bg-border-subtle" />
@@ -1023,7 +1031,7 @@ export function WordChainGame() {
                     type="button"
                     onClick={() => void createOnlineRoom()}
                     disabled={checking}
-                    className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover"
+                    className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 text-base font-semibold text-text-primary transition-colors hover:bg-surface-hover"
                   >
                     <Users className="h-4 w-4 shrink-0" />
                     <span>Создать комнату для игры</span>
@@ -1042,10 +1050,6 @@ export function WordChainGame() {
             </section>
           )}
 
-          <p className="text-center text-sm text-text-muted">
-            Буква выпадает сама. Слово на Ь, Ъ, Ы, Й — берём букву перед ней (соль
-            → Л). В странах и городах так же с Я: Англия → И.
-          </p>
         </div>
       )}
 
@@ -1083,7 +1087,7 @@ export function WordChainGame() {
               {game.history.length === 0 && (
                 <span
                   className={cn(
-                    "mt-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
+                    "mt-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-base font-semibold",
                     myTurn ? "bg-black/20" : "bg-accent/15 text-accent-soft",
                   )}
                 >
@@ -1166,10 +1170,10 @@ export function WordChainGame() {
                     disabled={!canControlCurrentTurn}
                     onClick={handleSkipTurn}
                     title="Пропустить слово и потерять 1 сердечко"
-                    className="inline-flex h-14 cursor-pointer items-center justify-center gap-1.5 rounded-xl border whitespace-nowrap border-border-subtle bg-bg-elevated px-3 sm:px-4 text-sm font-semibold text-text-secondary transition-colors hover:border-error/60 hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-14 cursor-pointer items-center justify-center gap-1.5 rounded-xl border whitespace-nowrap border-border-subtle bg-bg-elevated px-3 sm:px-4 text-base font-semibold text-text-secondary transition-colors hover:border-error/60 hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <SkipForward className="h-4 w-4" />
-                    Пропустить (-1)
+                    Пропустить (осталось {activePlayer.hearts})
                   </button>
                 </div>
               </form>
@@ -1315,7 +1319,7 @@ export function WordChainGame() {
 
           {/* История цепочки слов (без повторов) */}
           <div className="flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-bg-card p-4">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-base">
               <span className="text-base font-semibold text-text-primary">
                 Цепочка названных слов ({game.history.length})
               </span>
@@ -1323,7 +1327,7 @@ export function WordChainGame() {
                 <button
                   type="button"
                   onClick={handleReturnToLobby}
-                  className="cursor-pointer text-sm text-text-muted hover:text-text-primary"
+                  className="cursor-pointer text-base text-text-muted hover:text-text-primary"
                 >
                   Завершить игру
                 </button>
@@ -1331,9 +1335,10 @@ export function WordChainGame() {
             </div>
 
             {game.history.length === 0 ? (
-              <p className="text-sm text-text-muted">
-                Пока не названо ни одного слова. {" "}
-                {letterShown
+              <p className="text-base text-text-muted">
+                {game.phase === "finished"
+                  ? "Ни одного слова не назвали."
+                  : letterShown
                   ? `Начни цепочку с буквы «${game.currentLetter}»!`
                   : "Сейчас выпадет первая буква."}
               </p>
@@ -1351,7 +1356,7 @@ export function WordChainGame() {
                         </span>
                         {item.word.slice(1)}
                       </span>
-                      <span className="text-xs text-text-muted">
+                      <span className="text-base text-text-muted">
                         ({item.playerName})
                       </span>
                     </span>

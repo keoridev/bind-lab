@@ -1,6 +1,6 @@
 import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { Timer } from "lucide-react";
-import { cn, soundSynth } from "@/shared/lib";
+import { cn, soundSynth, useTypeAnywhere } from "@/shared/lib";
 import type { ClassRound } from "../model/classRoom";
 import { CLASS_GAME_META, type ClassGameId } from "../model/games";
 import { readRound, writeRound } from "../model/roundSave";
@@ -39,6 +39,7 @@ export function RoundView({ game, round, playerId, watching, total, onScore }: R
   const [saved] = useState(() => readRound<unknown>(saveKey));
   const [now, setNow] = useState(() => Date.now());
   const rootRef = useRef<HTMLDivElement>(null);
+  useTypeAnywhere(rootRef, !watching);
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(id);

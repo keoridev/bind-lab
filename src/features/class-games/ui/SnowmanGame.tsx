@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn, soundSynth } from "@/shared/lib";
+import { countLabel } from "../model/games";
 import { shuffledBy } from "../model/random";
 import {
   ALPHABET, guess, isOpen, MELT_STEPS, misses, nextRiddle, RIDDLES, riddleStatus, SNOWMAN_START, type SnowmanState,
@@ -121,7 +122,7 @@ export function SnowmanGame({ seed, saved, onProgress }: GameProps<SnowmanState>
             ? "Растаял. Сейчас будет новое слово"
             : layout
               ? "Переключи клавиатуру на русский язык"
-              : `Можно ошибиться ещё: ${MELT_STEPS - lost}`}
+              : `Растает через ${countLabel(MELT_STEPS - lost, ["ошибку", "ошибки", "ошибок"])}`}
       </Say>
       <div className="flex max-w-xl flex-wrap justify-center gap-1.5" role="group" aria-label="Буквы">
         {ALPHABET.map((letter) => {

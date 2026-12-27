@@ -615,6 +615,21 @@ describe("игры классом", () => {
     expect(fox.text()).toContain("Сейчас будет");
   });
 
+  it("рекорд не пропадает, если ведущий сразу начинает новую игру", async () => {
+    const { host, fox } = await room();
+    await host.click(/Начать, играют/);
+    await wait(3500);
+    await fix(fox, 3);
+    await fix(host, 3);
+    for (let i = 0; i < 260 && !fox.text().includes("Считаем очки класса"); i++) await wait(250);
+    expect(fox.text()).toContain("Считаем очки класса");
+    await host.click("Другая игра");
+    await host.click(/Начать, играют/);
+    await wait(500);
+    const saved = JSON.parse(localStorage.getItem("bindlab-progress-v3")!) as { state: { gameStats: { typoBest: number } } };
+    expect(saved.state.gameStats.typoBest).toBe(3);
+  });
+
   it("закрыл вкладку посреди раунда: счёт и место остаются", async () => {
     const { host, fox, url, device } = await room();
     await host.click(/Начать, играют/);

@@ -9,5 +9,5 @@ export function typedPrefix(word: string, text: string): string {
   return text.slice(0, n);
 }
 
-/** Печатает русское слово на английской раскладке. */
-export const wrongLayout = (text: string): boolean => /[a-z]/i.test(text);
+/** Печатает русское слово на английской раскладке. Знаки стоят там, где у нас х, ъ, ж, э и ё. */
+export const wrongLayout = (text: string): boolean => /[a-z[\]{};'`]/i.test(text);

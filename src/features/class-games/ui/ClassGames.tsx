@@ -433,6 +433,15 @@ function PlayedRound({ game, round, playerId, rows, total, together, watching, s
     return () => window.clearTimeout(id);
   }, [endsAt]);
 
+  const recorded = useRef(false);
+  const treeRecorded = useRef(false);
+  const treeDone = game === "tree" && over && witnessed && !watching && total >= round.goal;
+  useEffect(() => {
+    if (!treeDone || treeRecorded.current) return;
+    treeRecorded.current = true;
+    recordGame({ treesDone: 1 });
+  }, [treeDone, recordGame]);
+
   // Последние значения для итогов: сам итог подводится один раз
   const latest = useRef({ rows, total, mine, onScore });
   useEffect(() => {
@@ -441,23 +450,31 @@ function PlayedRound({ game, round, playerId, rows, total, together, watching, s
   useEffect(() => {
     if (!over || !witnessed) return;
     const score = latest.current.mine;
-    if (!watching) latest.current.onScore(score, true);
+    let before: "new" | number | null = null;
+    if (!watching) {
+      latest.current.onScore(score, true);
+      // Свой счёт уже известен: записываем сразу, пока ведущий не начал новую игру
+      if (!recorded.current) {
+        recorded.current = true;
+        if (game === "tree") recordGame({ treeToys: score });
+        else {
+          const key = `${game}Best` as BestKey;
+          const best = useSessionStore.getState().gameStats[key];
+          before = score > best ? "new" : best;
+          recordGame({ [key]: score });
+        }
+      }
+    }
     // Последние очки остальных ещё в пути
     const wait = together ? finalSpreadMs(latest.current.rows.length + 1) + 800 : 0;
-    const begin = window.setTimeout(() => setCounting(wait > 0), 0);
+    const begin = window.setTimeout(() => {
+      setCounting(wait > 0);
+      if (before !== null) setRecord(before);
+    }, 0);
     const id = window.setTimeout(() => {
       setCounting(false);
       const now = latest.current;
       const full = game === "tree" && now.total >= round.goal;
-      if (!watching) {
-        if (game === "tree") recordGame({ treeToys: score, treesDone: full ? 1 : 0 });
-        else {
-          const key = `${game}Best` as BestKey;
-          const best = useSessionStore.getState().gameStats[key];
-          setRecord(score > best ? "new" : best);
-          recordGame({ [key]: score });
-        }
-      }
       const first = together && now.rows.length > 1 && now.rows[0].score > 0 && now.rows[0].score === now.mine;
       if (full || (game !== "tree" && !watching && first)) {
         soundSynth.playFanfare();

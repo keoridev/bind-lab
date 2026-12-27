@@ -42,7 +42,9 @@ export function TreeGame({ seed, playerId, saved, onProgress, toys, goal }: Game
   useEffect(() => inputRef.current?.focus({ preventScroll: true }), []);
   const word = words[index % words.length];
 
-  const change = (text: string) => {
+  const change = (raw: string) => {
+    // После слова привычно жмут пробел: это не ошибка
+    const text = raw.replace(/\s/g, "");
     const good = typedPrefix(word, text);
     setLayout(wrongLayout(text));
     if (good.length < text.length) {

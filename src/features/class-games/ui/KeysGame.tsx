@@ -29,8 +29,8 @@ export function KeysGame({ seed, playerId, saved, onProgress }: GameProps<null>)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isModifier(e.code)) return;
-      // Иначе браузер откроет печать, поиск или сохранение страницы
-      if ((e.ctrlKey || e.metaKey) && HOTKEYS.some((k) => k.code === e.code)) e.preventDefault();
+      // Иначе браузер откроет печать, закладки или историю, даже если клавиши не те
+      if ((e.ctrlKey || e.metaKey) && e.code !== "KeyR" && /^Key[A-Z]$/.test(e.code)) e.preventDefault();
       else if (["Tab", "Escape", "Enter", "Space", "F5", "F11", "F12"].includes(e.code) || (e.ctrlKey && e.code === "KeyR")) return;
       if (e.repeat) return;
       if (isHotkey(task, e)) {

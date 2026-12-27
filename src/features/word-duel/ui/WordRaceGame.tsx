@@ -36,6 +36,7 @@ import {
   soundSynth,
   writeSeat,
   writeSharedNick,
+  useTypeAnywhere,
 } from "@/shared/lib";
 import {
   type DuelPhase,
@@ -63,6 +64,7 @@ import {
   type TeamMap,
   teamScores,
 } from "../model/teams";
+import { typingProblem } from "../model/typingProblem";
 import {
   generateRoomCode,
   generateRoundWords,
@@ -646,10 +648,11 @@ export function WordRaceGame() {
     };
   }, []);
 
-  // Гонка началась — показываем её с начала, даже если список игроков был прокручен
+  // Гонка началась или закончилась: показываем её с начала, даже если страница была прокручена
   const rootRef = useRef<HTMLDivElement>(null);
+  useTypeAnywhere(rootRef, phase === "playing" && !spectating);
   useEffect(() => {
-    if (phase === "countdown") rootRef.current?.scrollIntoView({ block: "start" });
+    if (phase === "countdown" || phase === "finished") rootRef.current?.scrollIntoView({ block: "start" });
   }, [phase]);
 
   // Обратный отсчёт 3 -> 2 -> 1 -> GO
@@ -941,7 +944,7 @@ export function WordRaceGame() {
         )}
       />
       {nameError && (
-        <p className="text-xs text-error">
+        <p className="text-base text-error">
           Без имени друзья не узнают, кто ты в гонке.
         </p>
       )}
@@ -949,17 +952,17 @@ export function WordRaceGame() {
   );
 
   return (
-    <div ref={rootRef} className="flex scroll-mt-20 flex-col gap-4">
+    <div ref={rootRef} className="flex scroll-mt-40 flex-col gap-4 sm:scroll-mt-18">
       {inRoom && phase !== "lobby" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-card px-4 py-2.5">
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-base">
             {connected ? (
-              <Wifi className="h-3.5 w-3.5 text-success" />
+              <Wifi className="h-4 w-4 text-success" />
             ) : (
-              <WifiOff className="h-3.5 w-3.5 text-warning" />
+              <WifiOff className="h-4 w-4 text-warning" />
             )}
             <span className="text-text-secondary">Комната гонки:</span>
-            <strong className="font-mono text-sm text-text-primary">
+            <strong className="font-mono text-base text-text-primary">
               {roomCode}
             </strong>
             {!connected && (
@@ -971,7 +974,7 @@ export function WordRaceGame() {
           <button
             type="button"
             onClick={leaveRoom}
-            className="cursor-pointer rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 text-xs text-text-secondary hover:border-border-strong hover:text-text-primary"
+            className="cursor-pointer rounded-lg border border-border-subtle bg-bg-elevated min-h-10 px-3 text-base text-text-secondary hover:border-border-strong hover:text-text-primary"
           >
             Выйти из комнаты
           </button>
@@ -1027,7 +1030,7 @@ export function WordRaceGame() {
               </div>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-sm font-semibold text-text-secondary">
+                  <span className="text-base font-semibold text-text-secondary">
                     Сколько слов
                   </span>
                   <Segmented
@@ -1041,7 +1044,7 @@ export function WordRaceGame() {
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-sm font-semibold text-text-secondary">
+                  <span className="text-base font-semibold text-text-secondary">
                     Какой бот
                   </span>
                   <Segmented
@@ -1103,14 +1106,14 @@ export function WordRaceGame() {
                 {joinError && (
                   <p
                     role="alert"
-                    className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm font-semibold text-error"
+                    className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-base font-semibold text-error"
                   >
                     {joinError}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center gap-3 text-xs text-text-faint">
+              <div className="flex items-center gap-3 text-base text-text-faint">
                 <span className="h-px flex-1 bg-border-subtle" />
                 или
                 <span className="h-px flex-1 bg-border-subtle" />
@@ -1120,7 +1123,7 @@ export function WordRaceGame() {
                 type="button"
                 onClick={() => void createRoom()}
                 disabled={checking}
-                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover"
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 text-base font-semibold text-text-primary transition-colors hover:bg-surface-hover"
               >
                 <Users className="h-4 w-4" />Я веду урок: создать комнату
               </button>
@@ -1130,7 +1133,7 @@ export function WordRaceGame() {
           {gameMode === "friend" && inRoom && (
             <section className="flex flex-col gap-5 rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-card">
               <div className="flex flex-col items-center gap-2 text-center">
-                <span className="text-xs font-semibold text-text-muted">
+                <span className="text-base font-semibold text-text-muted">
                   Код комнаты
                 </span>
                 <div
@@ -1150,7 +1153,7 @@ export function WordRaceGame() {
                   ["localhost", "127.0.0.1"].includes(
                     window.location.hostname,
                   ) && (
-                    <p className="max-w-md rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning">
+                    <p className="max-w-md rounded-lg bg-warning/15 px-3 py-2 text-base text-warning">
                       Сайт открыт по адресу localhost: на других компьютерах он
                       не откроется. Открой боевой адрес сайта.
                     </p>
@@ -1159,19 +1162,19 @@ export function WordRaceGame() {
                   <button
                     type="button"
                     onClick={() => void handleCopyInvite()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-elevated min-h-10 px-3 text-base font-semibold text-text-primary hover:bg-surface-hover"
                   >
                     {copiedLink ? (
-                      <Check className="h-3.5 w-3.5 text-success" />
+                      <Check className="h-4 w-4 text-success" />
                     ) : (
-                      <Copy className="h-3.5 w-3.5" />
+                      <Copy className="h-4 w-4" />
                     )}
                     {copiedLink ? "Ссылка скопирована" : "Скопировать ссылку"}
                   </button>
                   <button
                     type="button"
                     onClick={leaveRoom}
-                    className="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                    className="cursor-pointer rounded-lg border border-border-subtle min-h-10 px-3 text-base font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary"
                   >
                     Выйти из комнаты
                   </button>
@@ -1199,12 +1202,12 @@ export function WordRaceGame() {
 
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-text-primary">
+                  <span className="text-base font-semibold text-text-primary">
                     Участники: {sortedPlayers.length}
                   </span>
                   {connected && (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-success">
-                      <Wifi className="h-3.5 w-3.5" /> на связи
+                    <span className="inline-flex items-center gap-1.5 text-base text-success">
+                      <Wifi className="h-4 w-4" /> на связи
                     </span>
                   )}
                 </div>
@@ -1234,7 +1237,7 @@ export function WordRaceGame() {
                   data-testid="lobby-players"
                 >
                   {sortedPlayers.length === 0 && (
-                    <li className="rounded-xl border border-dashed border-border-subtle px-3 py-3 text-sm text-text-muted sm:col-span-2">
+                    <li className="rounded-xl border border-dashed border-border-subtle px-3 py-3 text-base text-text-muted sm:col-span-2">
                       Пока никого нет. Ждём детей…
                     </li>
                   )}
@@ -1255,7 +1258,7 @@ export function WordRaceGame() {
                 {teamMode ? kickPanel : isHost && <BannedList people={banned} onReturn={(id) => connRef.current?.unkick(id)} />}
                 {isHost && isOwner && <RaceTopHint />}
                 {isHost && spectating && (
-                  <p className="text-xs text-text-muted">
+                  <p className="text-base text-text-muted">
                     Ты ведёшь урок и сам не печатаешь, поэтому тебя нет в
                     списке.
                   </p>
@@ -1265,13 +1268,13 @@ export function WordRaceGame() {
               {canControl ? (
                 <>
                   <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
-                    <span className="text-sm font-semibold text-text-primary">
+                    <span className="text-base font-semibold text-text-primary">
                       Настройки гонки
                     </span>
                     <PackPicker value={packId} onChange={setPackId} />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-text-secondary">
+                        <span className="text-base font-semibold text-text-secondary">
                           Слов:
                         </span>
                         <Segmented
@@ -1285,14 +1288,14 @@ export function WordRaceGame() {
                         />
                       </div>
                       {isHost && (
-                        <label className="flex cursor-pointer items-center gap-2 text-xs text-text-secondary">
+                        <label className="flex cursor-pointer items-center gap-2 text-base text-text-secondary">
                           <input
                             type="checkbox"
                             checked={spectating}
                             onChange={(e) => toggleSpectating(e.target.checked)}
                             className="h-4 w-4 cursor-pointer accent-[var(--bl-accent)]"
                           />
-                          <Eye className="h-3.5 w-3.5" />Я только смотрю, не
+                          <Eye className="h-4 w-4" />Я только смотрю, не
                           печатаю
                         </label>
                       )}
@@ -1311,7 +1314,7 @@ export function WordRaceGame() {
               ) : (
                 <div
                   role="status"
-                  className="flex items-center justify-center gap-3 rounded-xl border border-border-subtle bg-bg-elevated px-4 py-4 text-sm text-text-secondary"
+                  className="flex items-center justify-center gap-3 rounded-xl border border-border-subtle bg-bg-elevated px-4 py-4 text-base text-text-secondary"
                 >
                   {hostInfo && <Avatar name={hostInfo.name} />}
                   <span>
@@ -1342,7 +1345,7 @@ export function WordRaceGame() {
                 </span>
               )}
               <span className="mt-3 text-base text-text-secondary">
-                Набор: {activePack.title} · раскладка {activePack.lang}
+                {activePack.title}. Печатаем на {activePack.lang === "RU" ? "русском" : "английском"}
               </span>
             </div>
           )}
@@ -1374,7 +1377,7 @@ export function WordRaceGame() {
                 )}
               >
                 {needsFix || wrongInput
-                  ? "Ошибка! Сотри её клавишей Backspace"
+                  ? (typingProblem(words[wordIdx] ?? "", typed, activePack.lang) ?? "Допиши слово до конца, потом жми Пробел")
                   : "Печатай текст и жми Пробел после каждого слова"}
               </p>
 
@@ -1456,7 +1459,7 @@ export function WordRaceGame() {
 
                 {!inputFocused && (
                   <div className="absolute inset-0 flex items-center justify-center bg-bg-card/80 font-sans text-lg font-semibold text-text-primary backdrop-blur-[2px]">
-                    Нажми сюда, чтобы печатать
+                    Печатай дальше или нажми сюда
                   </div>
                 )}
               </div>
@@ -1585,17 +1588,17 @@ export function WordRaceGame() {
                       )}
                       {shownNames[p.id] ?? p.name}
                       {isSelf && (
-                        <span className="text-sm font-normal text-text-muted">
+                        <span className="text-base font-normal text-text-muted">
                           (ты)
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-sm text-text-secondary tabular-nums">
+                    <span className="text-base text-text-secondary tabular-nums">
                       <strong className="text-base text-text-primary">
                         {p.wordIndex} из {words.length}
                       </strong>{" "}
-                      слов · {p.wpm} сл/мин
-                      {finished ? ` · ${formatFinishMs(p.finishedMs!)}` : ""}
+                      слов, {p.wpm} в минуту
+                      {finished ? `, время ${formatFinishMs(p.finishedMs!)}` : ""}
                     </span>
                   </div>
                   <div className="h-4 w-full overflow-hidden rounded-full bg-bg-elevated">
